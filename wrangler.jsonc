@@ -1,0 +1,10 @@
+// Cloudflare Workers: hanya menyajikan file statis dari web/ (PWA). Tanpa kode server, tanpa database.
+// Data toko tetap tersimpan di IndexedDB perangkat masing-masing.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "laptop-bengkulu-app",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./web"
+  }
+}
