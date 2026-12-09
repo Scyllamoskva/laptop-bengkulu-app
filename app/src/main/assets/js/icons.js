@@ -55,18 +55,8 @@
   };
 
   // Logo LB LAPTOP BENGKULU
-  const LOGO_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="100%" height="100%">
-    <defs>
-      <linearGradient id="lbRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF3B3B"/><stop offset="1" stop-color="#C80000"/></linearGradient>
-      <linearGradient id="lbBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3FC3FF"/><stop offset="1" stop-color="#0B5BD3"/></linearGradient>
-    </defs>
-    <path d="M14 6h22v104h70v22H14z" fill="url(#lbRed)"/>
-    <path d="M44 6h8v96h54v8H44z" fill="url(#lbRed)"/>
-    <rect x="72" y="6" width="18" height="126" fill="url(#lbBlue)"/>
-    <path d="M81 15H130C160 15 160 62 130 62H81" fill="none" stroke="url(#lbBlue)" stroke-width="18"/>
-    <path d="M81 62H136C172 62 172 123 136 123H81" fill="none" stroke="url(#lbBlue)" stroke-width="18"/>
-    <path d="M97 32H128C138 32 138 45 128 45H97M97 79H134C148 79 148 106 134 106H97" fill="none" stroke="#3FC3FF" stroke-width="3"/>
-  </svg>`;
+  // Logo resmi LB (huruf L merah, B biru kehijauan)
+  const LOGO_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="385 366 545 418" width="100%" height="100%"><path d="M393 372H458V730H522L570 778H393Z" fill="#DE5F6E"/><path d="M590 374H778C845 374 888 422 888 482C888 515 875 542 852 560C897 585 922 627 922 668C922 730 872 778 800 778H590Z" fill="#289EB8"/><path d="M655 425H775C805 425 826 450 826 484C826 517 805 543 775 543H708L685 585H775C822 585 858 615 858 655C858 668 853 678 846 686H655Z" fill="#FFFFFF"/><path d="M585 686H846L816 712H585Z" fill="#FFFFFF"/><path d="M585 722H766L754 732H585Z" fill="#FFFFFF"/><path d="M585 732H592L634 778H585Z" fill="#FFFFFF"/><path d="M466 372H477V712H758L790 686H808L765 722H466Z" fill="#289EB8"/><path d="M661 443H672V688H661Z" fill="#DE5F6E"/><path d="M560 731H577L627 778H608Z" fill="#DE5F6E"/></svg>`;
 
   window.ICONS = { SPEC, SPEC_LIST, FEAT, BRAND, LOGO_MARK };
 })();

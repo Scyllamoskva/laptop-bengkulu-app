@@ -150,7 +150,7 @@ details summary { font-weight: 700; color: var(--navy); cursor: pointer; padding
 .nota .nh { text-align: center; border-bottom: 2px dashed #B9C3DE; padding-bottom: 10px; }
 .nota .nh .lg { width: 80px; height: 56px; margin: 0 auto; }
 .nota .nh .nm { font-weight: 800; font-size: 20px; letter-spacing: .5px; }
-.nota .nh .nm .r { color: #E10600; } .nota .nh .nm .b { color: #1565C0; }
+.nota .nh .nm .r { color: #DE5F6E; } .nota .nh .nm .b { color: #289EB8; }
 .nota .nh .ad { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .nota .ttl { text-align: center; font-weight: 800; color: var(--navy); margin: 10px 0 6px; letter-spacing: 2px; }
 .nota .meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13.5px; margin-bottom: 10px; }

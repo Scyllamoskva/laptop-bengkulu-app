@@ -1,32 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo LB: huruf L merah, huruf B biru (area aman 66dp di tengah kanvas 108dp) -->
+<!-- Logo LB Laptop Bengkulu (area aman 66dp di tengah kanvas 108dp) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- L merah -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#E10600"
-        android:strokeWidth="6"
-        android:strokeLineCap="square"
-        android:pathData="M33,30 L33,76 L62,76" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#E10600"
-        android:strokeWidth="2"
-        android:pathData="M40,30 L40,69 L62,69" />
-    <!-- B biru -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#1565C0"
-        android:strokeWidth="6"
-        android:strokeLineJoin="round"
-        android:pathData="M52,30 L66,30 C80,30 80,51 66,51 L52,51 M60,51 L68,51 C84,51 84,76 68,76 L60,76" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#29B6F6"
-        android:strokeWidth="2"
-        android:pathData="M52,37 L52,51" />
+    <group
+        android:scaleX="0.11"
+        android:scaleY="0.11"
+        android:translateX="-18.35"
+        android:translateY="-9.48">
+        <path android:fillColor="#DE5F6E" android:pathData="M393 372H458V730H522L570 778H393Z" />
+        <path android:fillColor="#289EB8" android:pathData="M590 374H778C845 374 888 422 888 482C888 515 875 542 852 560C897 585 922 627 922 668C922 730 872 778 800 778H590Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M655 425H775C805 425 826 450 826 484C826 517 805 543 775 543H708L685 585H775C822 585 858 615 858 655C858 668 853 678 846 686H655Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M585 686H846L816 712H585Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M585 722H766L754 732H585Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M585 732H592L634 778H585Z" />
+        <path android:fillColor="#289EB8" android:pathData="M466 372H477V712H758L790 686H808L765 722H466Z" />
+        <path android:fillColor="#DE5F6E" android:pathData="M661 443H672V688H661Z" />
+        <path android:fillColor="#DE5F6E" android:pathData="M560 731H577L627 778H608Z" />
+    </group>
 </vector>

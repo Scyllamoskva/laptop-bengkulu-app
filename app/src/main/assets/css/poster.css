@@ -19,16 +19,16 @@
 
 /* ---------- HEADER ---------- */
 .poster .p-logo { position: absolute; left: 48px; top: 36px; width: 230px; text-align: center; }
-.poster .p-logo .mark { width: 186px; height: 130px; margin: 0 auto; }
+.poster .p-logo .mark { width: 176px; height: 135px; margin: 0 auto; }
 .poster .p-logo .name {
-  font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 700; font-size: 31px;
+  font-family: 'Barlow', Arial, sans-serif; font-weight: 600; font-size: 25px;
   letter-spacing: 0.3px; line-height: 1; margin-top: 8px; white-space: nowrap;
 }
-.poster .p-logo .name .r { color: #E10600; }
-.poster .p-logo .name .b { color: #1565C0; }
+.poster .p-logo .name .r { color: #DE5F6E; }
+.poster .p-logo .name .b { color: #289EB8; }
 .poster .p-logo .uline { position: relative; height: 16px; margin: 4px 18px 0; }
-.poster .p-logo .uline:before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: #E10600; }
-.poster .p-logo .uline:after { content: ''; position: absolute; left: 50%; top: 6px; width: 10px; height: 10px; margin-left: -5px; border: 2.5px solid #1565C0; border-radius: 50%; background: #fff; }
+.poster .p-logo .uline:before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: #DE5F6E; }
+.poster .p-logo .uline:after { content: ''; position: absolute; left: 50%; top: 6px; width: 10px; height: 10px; margin-left: -5px; border: 2.5px solid #289EB8; border-radius: 50%; background: #fff; }
 .poster .p-dots { position: absolute; left: 112px; top: 238px; width: 96px; height: 96px; }
 
 .poster .p-head { position: absolute; left: 272px; top: 30px; width: 540px; height: 320px; }
