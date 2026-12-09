@@ -11,7 +11,9 @@
   const HIST_KEY = 'lb_nota_riwayat';
   const MODAL_FIELDS = ['hargaModal', 'modal_kib'];
   const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'total', 'sub'];
-  const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID'];
+  const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID', 'SERVIS_BARU', 'SERVIS_UPDATE'];
+  const CREATES = ['TAMBAH', 'NOTA_BARU', 'SERVIS_BARU'];
+  K.last = 'dev_last_packet';
 
   const st = () => Object.assign({ seq: 0, lastN: 0, sentPhotos: [] }, Store.LS.get(K.state, {}));
   const norm = (v) => JSON.stringify(v == null || v === '' ? null : v);
@@ -92,7 +94,7 @@
     Ent.cctv.all().forEach((x) => (x.deletedAt
       ? out.push({ changeId: 'full-' + (++i), entity: 'cctv', entityId: x.id, itemTitle: Ent.cctv.title(x), updateType: 'HAPUS', changedAt: x.deletedAt, diff: [{ field: 'deletedAt', before: null, after: x.deletedAt }] })
       : mk('cctv', x, 'TAMBAH', Ent.cctv.view(x))));
-    notas().slice().reverse().forEach((x) => mk('nota', x, 'NOTA_BARU', x));
+    notas().slice().reverse().forEach((x) => mk('nota', x, x.jenis === 'servis' ? 'SERVIS_BARU' : 'NOTA_BARU', x));
     return out;
   }
   /** buang harga modal bila "Sertakan Harga Modal" mati */
@@ -126,10 +128,23 @@
       full: !!full, includeModal: !!includeModal, changes, photos, checksum: '',
     };
     packet.checksum = await checksumOf(packet);
-    // catat sebagai terkirim
-    Store.LS.set(K.state, { seq: packet.seq, lastN: maxN, sentPhotos: [...new Set([...(s.sentPhotos || []), ...Object.keys(photos)])].slice(-5000) });
-    addLog({ dir: 'out', at: packet.createdAt, packetId: packet.packetId, peer: dev.label, seq: packet.seq, changes: changes.length, photos: Object.keys(photos).length, full: !!full, modal: !!includeModal });
+    // HANYA draf di memori: seq, cursor delta & Riwayat Paket baru berubah saat Bagikan/Unduh (commitPacket)
+    drafts.set(packet.packetId, { maxN, photos: Object.keys(photos) });
     return packet;
+  }
+  const drafts = new Map();
+  /** dipanggil saat user benar-benar mengeluarkan paket (Bagikan / Unduh). Aman dipanggil berkali-kali. */
+  function commitPacket(packet, json, name, text) {
+    const d = drafts.get(packet.packetId);
+    if (!d) return false; // sudah di-commit / paket kirim ulang
+    drafts.delete(packet.packetId);
+    const s = st();
+    Store.LS.set(K.state, { seq: Math.max(s.seq, packet.seq), lastN: Math.max(s.lastN, d.maxN), sentPhotos: [...new Set([...(s.sentPhotos || []), ...d.photos])].slice(-5000) });
+    addLog({ dir: 'out', at: packet.createdAt, packetId: packet.packetId, peer: packet.senderLabel, seq: packet.seq, changes: packet.changes.length, photos: d.photos.length, full: !!packet.full, modal: !!packet.includeModal });
+    // snapshot untuk "Kirim Ulang Paket Terakhir" (packetId & seq sama)
+    Store.LS.set(K.last, { packetId: packet.packetId, seq: packet.seq, at: packet.createdAt, changes: packet.changes.length, photos: d.photos.length, name, text, json });
+    renderSync();
+    return true;
   }
   function addLog(e) { const l = Store.LS.get(K.log, []); l.unshift(e); Store.LS.set(K.log, l.slice(0, 100)); }
 
@@ -143,22 +158,33 @@
     if (!packet) { toast('Tidak ada perubahan baru sejak paket terakhir. Centang "Paket Penuh" untuk mengirim semua data.'); return; }
     const json = JSON.stringify(packet);
     const name = `LB_${App.slug(packet.senderLabel)}_${String(packet.seq).padStart(4, '0')}_${App.fileStamp()}${EXT}`;
-    const url = toDataUrl(json);
-    const nPh = Object.keys(packet.photos).length;
-    const text = `Paket update Laptop Bengkulu dari ${packet.senderLabel} (#${packet.seq}, ${packet.changes.length} perubahan). Buka aplikasi → Pengaturan → Impor Paket Update.`;
-    renderSync();
-    App.sheet('Paket Update Siap', `
-      <div class="sy-sum"><b>${esc(name)}</b><br>${packet.full ? 'Paket Penuh' : 'Perubahan baru'} • ${packet.changes.length} perubahan • ${nPh} foto • ${Store.fmtBytes(json.length)}
-      <br>${packet.includeModal ? '⚠️ <b>Harga modal IKUT</b> dalam paket ini' : '🔒 Harga modal tidak ikut'}</div>
+    const text = `Paket update Laptop Bengkulu dari ${packet.senderLabel} (#${packet.seq}, ${packet.changes.length} perubahan). Buka aplikasi → Opsi → Impor Paket Update.`;
+    outSheet('Paket Update Siap', { packet, json, name, text, nPh: Object.keys(packet.photos).length, draft: true });
+  }
+  /** lembar Bagikan / Unduh. Draf baru di-commit saat salah satu tombol ditekan; Tutup = tidak mengubah apa pun. */
+  function outSheet(title, o) {
+    const url = toDataUrl(o.json);
+    App.sheet(title, `
+      <div class="sy-sum"><b>${esc(o.name)}</b><br>${o.packet.full ? 'Paket Penuh' : 'Perubahan baru'} • #${esc(o.packet.seq)} • ${o.packet.changes.length} perubahan • ${o.nPh} foto • ${Store.fmtBytes(o.json.length)}
+      <br>${o.packet.includeModal ? '⚠️ <b>Harga modal IKUT</b> dalam paket ini' : '🔒 Harga modal tidak ikut'}
+      ${o.draft ? '' : '<br>↻ Kirim ulang: packetId & nomor paket sama dengan pengiriman sebelumnya'}</div>
       <div class="action-row mt">
         <button class="btn green" id="syShare" type="button">📤 Bagikan (WhatsApp)</button>
         <button class="btn ghost" id="syDl" type="button">💾 ${App.isApp ? 'Simpan ke Download' : 'Unduh File'}</button>
       </div>
-      <p class="hint">Penerima membuka file ini lewat <b>Pengaturan → Impor Paket Update</b> di aplikasi/web Laptop Bengkulu.</p>`,
+      <p class="hint">${o.draft ? 'Nomor paket & riwayat baru tercatat setelah Anda menekan Bagikan atau Unduh. Tutup = batal, tidak ada yang berubah.' : ''}
+      Penerima membuka file ini lewat <b>Opsi → Impor Paket Update</b> di aplikasi/web Laptop Bengkulu.</p>`,
     (root) => {
-      root.querySelector('#syShare').addEventListener('click', () => App.shareFile(url, name, text));
-      root.querySelector('#syDl').addEventListener('click', () => App.saveFile(url, name));
+      const go = (fn) => { if (o.draft) commitPacket(o.packet, o.json, o.name, o.text); fn(); };
+      root.querySelector('#syShare').addEventListener('click', () => go(() => App.shareFile(url, o.name, o.text)));
+      root.querySelector('#syDl').addEventListener('click', () => go(() => App.saveFile(url, o.name)));
     });
+  }
+  function resendFlow() {
+    const last = Store.LS.get(K.last, null);
+    if (!last || !last.json) { toast('Belum ada paket terkirim'); return; }
+    let packet; try { packet = JSON.parse(last.json); } catch (e) { toast('Snapshot paket rusak'); return; }
+    outSheet('Kirim Ulang Paket Terakhir', { packet, json: last.json, name: last.name, text: last.text, nPh: last.photos || 0, draft: false });
   }
 
   // ---------------- impor & tinjau ----------------
@@ -182,7 +208,7 @@
       const real = Ent[c.entity].get(c.entityId);
       const lv = virt.has(vk) ? virt.get(vk) : real ? viewOf(c.entity, real) : null;
       const local = lv;
-      const creates = c.updateType === 'TAMBAH' || c.updateType === 'NOTA_BARU';
+      const creates = CREATES.includes(c.updateType);
       const fields = c.diff.map((d) => {
         const cur = lv ? lv[d.field] : undefined;
         let s;
@@ -204,17 +230,17 @@
     });
   }
 
-  const LABEL = { nama: 'Nama', kondisi: 'Kondisi', harga: 'Harga Jual', hargaModal: 'Harga Modal', modal_kib: 'Modal K.I.B', harga_user: 'Harga USER',
+  const LABEL = { kategori: 'Kategori', qty: 'Qty', jenis: 'Jenis', perangkat: 'Perangkat', unit: 'Unit', keluhan: 'Keluhan', tindakan: 'Tindakan', jasa: 'Biaya Jasa', garansiServis: 'Garansi Servis (hari)', statusKerja: 'Status Kerja', statusBayar: 'Status Bayar', tglDiambil: 'Tgl Diambil', nama: 'Nama', kondisi: 'Kondisi', harga: 'Harga Jual', hargaModal: 'Harga Modal', modal_kib: 'Modal K.I.B', harga_user: 'Harga USER',
     status: 'Status', sn: 'SN', specs: 'Spesifikasi', deskripsi: 'Deskripsi', garansi: 'Garansi', part: 'Part Garansi', photoHash: 'Foto', deletedAt: 'Dihapus',
     merek: 'Merek', kode: 'Kode', tipe: 'Tipe', satuan: 'Satuan', no: 'No. Nota', tanggal: 'Tanggal', total: 'Total', sub: 'Subtotal', items: 'Item',
     voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', catatan: 'Catatan' };
-  const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId'];
-  const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID' };
+  const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId', 'updatedAt', 'stokDitawarkan'];
+  const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS' };
   const ENT_IC = { laptop: '💻', cctv: '📹', nota: '🧾' };
   const tgl = (iso) => { const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   function fv(field, v) {
     if (v == null || v === '') return '<i>kosong</i>';
-    if (PRICE_FIELDS.includes(field) || field === 'diskon' || field === 'bayar') return rp(v);
+    if (PRICE_FIELDS.includes(field) || field === 'diskon' || field === 'bayar' || field === 'jasa') return rp(v);
     if (field === 'specs' && Array.isArray(v)) return esc(v.map((s) => s.value).filter(Boolean).join(' • ').slice(0, 120));
     if (field === 'items' && Array.isArray(v)) return esc(v.map((x) => `${x.qty || 1}× ${x.nama}`).join(', ').slice(0, 140));
     if (field === 'photoHash') return '📷 foto ' + esc(String(v).slice(3, 9));
@@ -233,12 +259,12 @@
         <div><small>Paket</small><b>#${esc(p.seq)}${p.full ? ' • Penuh' : ''}</b></div>
       </div>
       ${warns.map((w) => `<div class="sy-warn">⚠️ ${w}</div>`).join('')}
-      <div class="sy-counts">${rows.length} perubahan • <span class="ok">${cnt('baru') + cnt('ok')} siap</span>${cnt('bentrok') ? ` • <span class="bt">${cnt('bentrok')} BENTROK</span>` : ''}${cnt('sama') ? ` • ${cnt('sama')} sudah sama` : ''}${cnt('hilang') ? ` • ${cnt('hilang')} data tidak ada` : ''} • ${Object.keys(p.photos || {}).length} foto${p.includeModal ? ' • termasuk harga modal' : ''}</div>`;
+      <div class="sy-counts"><b>${rows.length} perubahan:</b> <span class="ok">${cnt('baru') + cnt('ok')} siap diterapkan</span> • ${cnt('sama')} dilewati (sudah sama) • <span class="bt">${cnt('bentrok')} konflik</span> • <span class="gg">${cnt('hilang')} gagal (data tidak ada)</span> • ${Object.keys(p.photos || {}).length} foto${p.includeModal ? ' • termasuk harga modal' : ''}</div>`;
     const body = rows.length ? rows.map((r) => {
       const c = r.c;
       const shown = r.fields.filter((f) => !HIDE_IN_REVIEW.includes(f.field) && (r.status !== 'baru' || f.after != null));
-      const fl = (c.updateType === 'NOTA_BARU' && r.status === 'baru'
-        ? shown.filter((f) => ['no', 'tanggal', 'nama', 'items', 'total', 'lunas', 'voidedAt'].includes(f.field)) : shown).map((f) => {
+      const fl = ((c.updateType === 'NOTA_BARU' || c.updateType === 'SERVIS_BARU') && r.status === 'baru'
+        ? shown.filter((f) => ['no', 'tanggal', 'nama', 'items', 'total', 'lunas', 'voidedAt', 'perangkat', 'keluhan', 'statusKerja', 'statusBayar'].includes(f.field)) : shown).map((f) => {
         const lbl = LABEL[f.field] || f.field;
         if (f.s === 'bentrok') {
           return `<div class="sy-f bentrok"><span class="fl">${esc(lbl)} <em>BENTROK</em></span>
@@ -268,21 +294,25 @@
       new MutationObserver((m, obs) => { if (!document.body.contains(wrap)) { obs.disconnect(); cleanup(); } }).observe(document.body, { childList: true });
       root.querySelector('#syCancel').addEventListener('click', close);
       root.querySelector('#syApply').addEventListener('click', async () => {
-        let nApplied = 0, nFields = 0, nSkip = 0;
+        // hitungan terpisah (setiap perubahan masuk tepat satu kelompok): diterapkan / dilewati / konflik / gagal
+        let nApplied = 0, nFields = 0, nSkip = 0, nKonflik = 0, nGagal = 0;
         App.loading(true, 'Menerapkan update...');
         try {
           for (const r of rows) {
             const el = root.querySelector(`.sy-item[data-i="${r.idx}"]`);
-            if (!el || !el.querySelector('[data-on]').checked) { nSkip++; continue; }
+            if (r.status === 'hilang') { nGagal++; continue; }
+            if (!el || !el.querySelector('[data-on]').checked) { if (r.status === 'bentrok') nKonflik++; else nSkip++; continue; }
             const fields = r.fields.filter((f) => {
               if (f.s === 'sama' || f.s === 'nofoto') return false;
               if (f.s === 'bentrok') { const ch = root.querySelector(`input[name="b${r.idx}_${f.field}"]:checked`); return ch && ch.value === 'masuk'; }
               return true;
             });
-            const creates = r.c.updateType === 'TAMBAH' || r.c.updateType === 'NOTA_BARU';
-            if (!fields.length || (!creates && !Ent[r.c.entity].get(r.c.entityId))) { nSkip++; continue; }
-            Ent[r.c.entity].apply(r.c.entityId, fields);
-            nApplied++; nFields += fields.length;
+            const creates = CREATES.includes(r.c.updateType);
+            if (!creates && !Ent[r.c.entity].get(r.c.entityId)) { nGagal++; continue; }
+            if (!fields.length) { if (r.fields.some((f) => f.s === 'bentrok')) nKonflik++; else nSkip++; continue; }
+            // perubahan yang punya nilai BENTROK selalu dihitung sebagai konflik (sudah dipilih manual), walau sebagian kolomnya diterapkan
+            try { Ent[r.c.entity].apply(r.c.entityId, fields); if (r.status === 'bentrok') nKonflik++; else nApplied++; nFields += fields.length; }
+            catch (err) { console.error('gagal menerapkan', r.c, err); nGagal++; }
           }
           applied = true;
           const peers = Store.LS.get(K.peers, {});
@@ -290,7 +320,7 @@
           peers[p.senderDeviceId] = { label: p.senderLabel, lastSeq: Math.max(Number(pr.lastSeq) || 0, Number(p.seq) || 0), lastAt: new Date().toISOString() };
           Store.LS.set(K.peers, peers);
           Store.LS.set(K.recv, [p.packetId].concat(Store.LS.get(K.recv, [])).slice(0, 500));
-          addLog({ dir: 'in', at: new Date().toISOString(), packetId: p.packetId, peer: p.senderLabel, seq: p.seq, changes: rows.length, applied: nApplied, skipped: nSkip, photos: Object.keys(p.photos || {}).length, full: !!p.full });
+          addLog({ dir: 'in', at: new Date().toISOString(), packetId: p.packetId, peer: p.senderLabel, seq: p.seq, changes: rows.length, applied: nApplied, skipped: nSkip, conflict: nKonflik, failed: nGagal, photos: Object.keys(p.photos || {}).length, full: !!p.full });
           Store.LS.set(K.pending, []);
           await Store.LS.flush();
           await Store.LaptopPhotos.gc();
@@ -298,7 +328,7 @@
           document.dispatchEvent(new CustomEvent('stokchange'));
           document.dispatchEvent(new CustomEvent('syncapplied'));
           renderSync();
-          toast(`${nApplied} perubahan diterapkan dari ${p.senderLabel}` + (nSkip ? `, ${nSkip} dilewati` : ''));
+          toast(`Dari ${p.senderLabel}: ${nApplied} diterapkan • ${nSkip} dilewati • ${nKonflik} konflik • ${nGagal} gagal`);
         } catch (e) { toast('Gagal menerapkan: ' + e.message); }
         finally { App.loading(false); }
       });
@@ -345,11 +375,14 @@
     if (document.activeElement !== $('#syCode')) $('#syCode').value = dev.code;
     const n = pendingChanges().length;
     $('#syPending').innerHTML = n ? `<b>${n}</b> perubahan belum dikirim` : 'Semua perubahan sudah dikirim';
+    const last = Store.LS.get(K.last, null);
+    $('#syResend').hidden = !(last && last.json);
+    if (last) $('#syResend').textContent = `↻ Kirim Ulang Paket Terakhir (#${last.seq})`;
     const log = Store.LS.get(K.log, []);
     $('#syLog').innerHTML = log.length ? log.slice(0, 15).map((e) => `<div class="sy-log ${e.dir}">
       <span class="d">${e.dir === 'out' ? '⬆ Kirim' : '⬇ Terima'}</span>
       <span class="w">${esc(tgl(e.at))} • ${e.dir === 'out' ? 'sebagai ' : 'dari '}<b>${esc(e.peer || '-')}</b> #${esc(e.seq)}${e.full ? ' (penuh)' : ''}</span>
-      <span class="c">${e.dir === 'out' ? `${e.changes} perubahan • ${e.photos} foto${e.modal ? ' • +modal' : ''}` : `${e.applied}/${e.changes} diterapkan • ${e.photos} foto`}</span></div>`).join('')
+      <span class="c">${e.dir === 'out' ? `${e.changes} perubahan • ${e.photos} foto${e.modal ? ' • +modal' : ''}` : (e.conflict != null ? `${e.changes} perubahan: <b>${e.applied}</b> diterapkan • ${e.skipped} dilewati • ${e.conflict} konflik • ${e.failed} gagal • ${e.photos} foto` : `${e.applied}/${e.changes} diterapkan • ${e.photos} foto`)}</span></div>`).join('')
       : '<p class="hint">Belum ada paket dikirim/diterima.</p>';
   }
   $('#sySaveDev').addEventListener('click', () => {
@@ -357,6 +390,7 @@
     renderSync(); toast(`Perangkat: ${d.label} • kode nota ${d.code}`);
   });
   $('#syExport').addEventListener('click', exportFlow);
+  $('#syResend').addEventListener('click', resendFlow);
   $('#syImport').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (f) importFlow(f);
@@ -366,5 +400,5 @@
   // bersihkan foto paket yang tertinggal (mis. aplikasi ditutup saat meninjau)
   if ((Store.LS.get(K.pending, []) || []).length) { Store.LS.set(K.pending, []); Store.LaptopPhotos.gc(); }
 
-  App.Sync = { buildPacket, readPacket, analyze, importFlow, pendingChanges };
+  App.Sync = { commitPacket, resendFlow, renderSync, buildPacket, readPacket, analyze, importFlow, pendingChanges };
 })();

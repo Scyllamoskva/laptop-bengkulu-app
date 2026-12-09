@@ -542,3 +542,51 @@ html[data-theme=dark] .sy-sum { background: #334155; }
   html[data-theme=dark] .nav-btn.active { background: #334155; }
   html[data-theme=dark] .nav-btn:hover { background: rgba(255,255,255,.06); }
 }
+
+/* ---------- PR 7: stok kategori, tampilan List, servis ---------- */
+.kat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-btn { border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--muted); border-radius: 20px; padding: 6px 12px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.chip-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.seg.mini { margin: 0; padding: 3px; flex: none; }
+.seg.mini button { padding: 6px 12px; font-size: 13px; }
+.badge.qty { background: #E0F2FE; color: #075985; }
+.kat-tag { display: inline-block; font-size: 11px; font-weight: 800; background: #EDE9FE; color: #5B21B6; border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
+.stok-rows { padding: 4px 6px; }
+.srow { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 11px 6px; border-bottom: 1px solid var(--sep, #EDF0F7); text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+.srow:last-child { border-bottom: 0; }
+.srow .ic { flex: none; font-size: 18px; }
+.srow .nm { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.srow .pr { flex: none; font-weight: 800; color: var(--red); font-size: 14px; }
+.srow .badge { flex: none; }
+.srow .go { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
+.srow.sold { opacity: .6; }
+.eye-row { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+.btn-eye.on { background: #FFF1D6 !important; color: #8A5A00 !important; }
+.preview-card { position: relative; }
+.preview-card.sample::after { content: 'CONTOH • stok masih kosong'; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(10,36,114,.88); color: #fff; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 4px 12px; pointer-events: none; }
+.prov.json { background: #475569; }
+.pv-2 { grid-template-columns: 1fr 1fr; }
+.qty-warn { color: #B42318; font-weight: 700; font-size: 12.5px; }
+.danger-card h3 { color: #B42318; }
+.clr-list { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
+.rw-filter { width: auto !important; padding: 6px 8px !important; font-size: 13.5px !important; border-radius: 8px; border: 1.5px solid var(--line); background: var(--input, #fff); color: var(--text); }
+.rw-st.sv { background: #E0E7FF; color: #3730A3; }
+.rw-st.sv.k-SELESAI { background: #DCFCE7; color: #166534; }
+.rw-st.sv.k-DIAMBIL { background: #E5E7EB; color: #374151; }
+.rw-st.sv.k-PROSES { background: #FEF3C7; color: #92400E; }
+.riwayat-item.servis .i b:first-child { color: #5B21B6; }
+.nota .sv-box { margin: 8px 0; padding: 8px 10px; background: #F4F6FC; border-radius: 8px; font-size: 13px; line-height: 1.45; color: #15183A; }
+.nota .sv-st { font-weight: 800; color: #0A2472; }
+.ut-SERVIS_BARU { background: #7C3AED; }
+.ut-SERVIS_UPDATE { background: #A855F7; }
+.sy-counts .gg { color: #B42318; font-weight: 700; }
+html[data-theme=dark] .chip-btn { background: #1E293B; border-color: #475569; color: #CBD5E1; }
+html[data-theme=dark] .chip-btn.active { background: #3B82F6; border-color: #3B82F6; color: #fff; }
+html[data-theme=dark] .srow .nm, html[data-theme=dark] .riwayat-item.servis .i b:first-child { color: #E2E8F0; }
+html[data-theme=dark] .kat-tag { background: #4C1D95; color: #EDE9FE; }
+html[data-theme=dark] .badge.qty { background: #0C4A6E; color: #E0F2FE; }
+html[data-theme=dark] .rw-st.sv { background: #312E81; color: #E0E7FF; }
+@media (min-width: 900px) {
+  #stokList.as-list { display: block; }
+}

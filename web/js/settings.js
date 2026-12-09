@@ -3,8 +3,6 @@
   const { $, esc, toast } = App;
 
   // ---------- tombol header: pengaturan & tema ----------
-  $('#btnSetelan').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-  $('#btnSetelan').addEventListener('click', () => App.show('setelan'));
   const sw = $('#themeSwitch');
   sw.addEventListener('click', () => Theme.toggle());
   function syncTheme() {
@@ -123,6 +121,52 @@
       toast('Data berhasil dipulihkan');
     } catch (err) { toast('Gagal memulihkan: ' + err.message); }
     finally { App.loading(false); }
+  });
+
+  // ---------- kosongkan semua data toko (2 langkah) ----------
+  // Dihapus: stok + foto, database CCTV, RAB, nota & servis, riwayat/status paket. Dipertahankan: akun, API key, tema, nama & kode perangkat.
+  async function kosongkanData() {
+    App.loading(true, 'Mengosongkan data toko...');
+    try {
+      await Store.Laptops.clear();
+      for (const k of await Store.LaptopPhotos.keys()) await Store.LaptopPhotos.del(k);
+      Store.LS.set('lb_cctv_db_v1', []);
+      Store.LS.set('lb_nota_riwayat', []);
+      ['lb_cctv_rab_v2', 'lb_nota_draft', 'lb_poster_draft', 'lb_grid_sel', 'dev_last_packet', 'dev_peers', 'dev_received_ids'].forEach((k) => Store.LS.del(k));
+      Store.LS.set('dev_changes', []); Store.LS.set('dev_sync_log', []); Store.LS.set('dev_pending_photos', []);
+      // nomor paket (seq) tetap naik agar perangkat lain tidak menganggap paket berikutnya sebagai paket lama
+      const s = Store.LS.get('dev_sync_state', {}) || {};
+      Store.LS.set('dev_sync_state', Object.assign({}, s, { lastN: Store.LS.get('dev_change_n', 0), sentPhotos: [] }));
+      await Store.LS.flush();
+      ['datarestored', 'datacleared', 'stokchange', 'syncapplied'].forEach((ev) => document.dispatchEvent(new CustomEvent(ev)));
+      if (App.NotaTab && App.NotaTab.reset) App.NotaTab.reset();
+      renderStorage();
+      toast('Semua data toko dikosongkan. Akun, API Key, tema & nama perangkat tetap tersimpan.');
+    } catch (e) { toast('Gagal mengosongkan: ' + e.message); }
+    finally { App.loading(false); }
+  }
+  $('#btnKosongkan').addEventListener('click', () => {
+    const stok = App.Stok.all().length, nota = Store.LS.get('lb_nota_riwayat', []).length, db = App.CctvDB ? App.CctvDB.all().length : 0;
+    App.sheet('Kosongkan Semua Data Toko?', `
+      <p>Langkah 1 dari 2. Data berikut akan <b>dihapus permanen dari perangkat ini</b>:</p>
+      <ul class="clr-list"><li>${stok} barang stok (laptop, printer, part) + semua foto</li><li>${db} produk database CCTV + RAB</li><li>${nota} nota & servis</li><li>Riwayat & status paket update</li></ul>
+      <p class="hint">Tetap disimpan: akun login, API Key Gemini/Groq, tema, nama & kode perangkat. Perangkat lain tidak ikut terhapus.</p>
+      <div class="action-row mt"><button class="btn ghost" id="kbBackup" type="button">⬆ Export Backup dulu</button><button class="btn danger" id="kbNext" type="button">Lanjut</button></div>`,
+    (root, close) => {
+      root.querySelector('#kbBackup').addEventListener('click', () => { close(); $('#btnBackup').click(); });
+      root.querySelector('#kbNext').addEventListener('click', () => {
+        App.sheet('Konfirmasi Terakhir', `
+          <p>Langkah 2 dari 2. Ketik <b>KOSONGKAN</b> untuk menghapus semua data toko di perangkat ini.</p>
+          <input id="kbKetik" type="text" autocomplete="off" autocapitalize="characters" placeholder="KOSONGKAN">
+          <div class="action-row mt"><button class="btn danger" id="kbGo" type="button" disabled>Hapus Semua Data Toko</button><button class="btn ghost" id="kbNo" type="button">Batal</button></div>`,
+        (r2, close2) => {
+          const inp = r2.querySelector('#kbKetik'), go = r2.querySelector('#kbGo');
+          inp.addEventListener('input', () => { go.disabled = inp.value.trim().toUpperCase() !== 'KOSONGKAN'; });
+          r2.querySelector('#kbNo').addEventListener('click', close2);
+          go.addEventListener('click', () => { if (go.disabled) return; close2(); kosongkanData(); });
+        });
+      });
+    });
   });
 
   // ---------- API key impor foto (Gemini utama + Groq cadangan) ----------

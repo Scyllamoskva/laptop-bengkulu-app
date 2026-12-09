@@ -41,10 +41,14 @@
     clearTimeout(rT);
     const run = () => {
       if (mode === 'grid') { renderGridPreview(); return; }
-      Poster.render(preview, state, photo); saveDraft();
+      // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
+      const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
+      $('.preview-card').classList.toggle('sample', !!sample);
+      Poster.render(preview, sample ? Object.assign({}, state, sample, { zoom: state.zoom, geserY: state.geserY }) : state, photo); saveDraft();
     };
     if (immediate) run(); else rT = setTimeout(run, 120);
   }
+  const isBlank = () => !String(state.nama || '').trim() && !(state.specs || []).some((x) => String(x.value || '').trim()) && !photo;
   function saveDraft() { Store.LS.set(DRAFT_KEY, state); }
   window.addEventListener('resize', scalePreview);
   document.addEventListener('tabshow', (e) => { if (e.detail === 'poster') { scalePreview(); refresh(true); } });
@@ -160,6 +164,7 @@
     loading(true, 'Membuat poster HD...');
     try {
       if (mode === 'grid') return await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value }, Number(F.scale.value) || 2);
+      if (!String(state.nama || '').trim()) throw new Error('Isi nama laptop dulu (pratinjau saat ini hanya contoh)');
       return await Poster.exportPNG(state, photo, Number(F.scale.value) || 2);
     }
     finally { loading(false); }
@@ -189,6 +194,7 @@
     if (!(state.nama || '').trim()) { toast('Isi nama laptop dulu'); F.nama.focus(); return; }
     const old = state.editingId ? App.Stok.get(state.editingId) : null;
     const item = Object.assign({}, old || {}, {
+      kategori: 'laptop',
       id: old ? old.id : Store.uid(), status: state.status === 'terjual' ? 'terjual' : 'ready', sn: state.sn || (old ? old.sn || '' : ''),
       created: old ? old.created : undefined,
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
@@ -221,9 +227,11 @@
     refresh(true);
   }
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  const readyStok = () => App.Stok.all().filter((x) => (x.status || 'ready') === 'ready');
+  // poster & katalog grid khusus kategori laptop
+  const laptops = () => App.Stok.all().filter((x) => App.kat(x) === 'laptop');
+  const readyStok = () => laptops().filter((x) => (x.status || 'ready') === 'ready');
   // daftar pilihan grid: unit ready dulu, lalu unit terjual (bisa dipajang dengan stempel SOLD OUT)
-  const gridStok = () => { const all = App.Stok.all(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
+  const gridStok = () => { const all = laptops(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
   async function gridItems() {
     const out = [];
     for (const id of gridSel) {
@@ -235,6 +243,11 @@
   let gT;
   async function renderGridPreview() {
     const items = await gridItems();
+    $('.preview-card').classList.toggle('sample', !items.length && !gridStok().length);
+    if (!items.length && !gridStok().length && (window.POSTER_SAMPLE || []).length) {
+      Poster.renderGrid(preview, window.POSTER_SAMPLE.slice(0, 6).map((x, i) => Object.assign({ id: 'contoh' + i, status: 'ready' }, x)), { judul: $('#gJudul').value });
+      return;
+    }
     if (!items.length) {
       preview.innerHTML = '<div style="padding:200px 80px;text-align:center;font:600 44px Barlow,sans-serif;color:#8A9AC8">Centang 4–9 unit dari daftar di bawah untuk membuat katalog grid</div>';
       return;
@@ -306,5 +319,10 @@
     refresh(true);
   })();
 
+  // "Kosongkan Semua Data Toko" di tab Opsi
+  document.addEventListener('datacleared', () => {
+    state = blank(); photo = null; gridSel = []; saveSel(); fillForm(); refresh(true);
+    if (mode === 'grid') renderGridList();
+  });
   App.PosterTab = { load, newItem };
 })();

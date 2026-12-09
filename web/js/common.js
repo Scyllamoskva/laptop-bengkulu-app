@@ -89,25 +89,41 @@
       .map((s) => ({ icon: ICONS.SPEC[s.icon] ? s.icon : iconFor(s.label, s.value), label: String(s.label || ''), value: String(s.value) }))
       .slice(0, 9);
   }
+  /** kategori stok dari teks bebas; kosong → laptop */
+  function parseKategori(v) {
+    const t = String(v || '').toLowerCase();
+    if (/printer|print/.test(t)) return 'printer';
+    if (/part|sparepart|aksesori|komponen|ram|ssd|hdd|charger|baterai|keyboard/.test(t)) return 'part';
+    return 'laptop';
+  }
+  const firstDef = (...v) => v.find((x) => x != null && x !== '');
   function normStok(o) {
-    const nama = o.nama || o.name || o.tipe || o.model || o.nama_laptop;
+    const nama = o.nama || o.name || o.nama_barang || o.tipe || o.model || o.nama_laptop;
     if (!nama) return null;
-    return {
-      id: Store.uid(), status: /terjual|sold/i.test(String(o.status || '')) ? 'terjual' : 'ready',
+    const kategori = parseKategori(firstDef(o.kategori, o.category, o.jenis, o.kategori_barang));
+    const base = {
+      id: Store.uid(), kategori, status: /terjual|sold|habis/i.test(String(o.status || '')) ? 'terjual' : 'ready',
       sn: String(o.sn || o.serial || o.serial_number || ''),
       nama: String(nama), kondisi: o.kondisi || '', warnaJudul: o.warnaJudul || 'navy',
       deskripsi: o.deskripsi || o.keunggulan || '',
       garansi: parseGaransi(o.garansi),
       part: o.part || 'SSD, LCD, RAM, Baterai',
-      hargaModal: num(o.harga_modal ?? o.hargaModal ?? o.modal ?? o.kib ?? 0),
-      harga: num(o.harga_jual ?? o.hargaJual ?? o.harga ?? o.jual ?? o.user ?? 0),
-      specs: normSpecs(o),
+      hargaModal: num(firstDef(o.harga_modal, o.hargaModal, o.modal, o.modal_kib, o.kib, 0)),
+      harga: num(firstDef(o.harga_jual, o.hargaJual, o.harga, o.jual, o.harga_user, o.user, 0)),
+      specs: kategori === 'part' ? [] : normSpecs(o),
     };
+    if (kategori !== 'laptop') { base.qty = Math.max(0, parseInt(firstDef(o.qty, o.stok, o.stock, o.jumlah, 1), 10) || 0); delete base.status; }
+    return base;
   }
   function normCctv(o) {
     const nama = o.nama_barang || o.nama || o.name || o.barang || o.produk;
     if (!nama) return null;
-    let tipe = o.tipe || o.kategori || o.type || '';
+    let tipe = String(o.tipe || o.kategori || o.type || '').trim();
+    let kode = String(o.kode || o.kode_barang || o.sku || '').trim();
+    // AI lain sering menaruh kode model di kolom "tipe" → pakai sebagai kode bila bukan nama kategori CCTV
+    const tipeKat = window.CCTV_TIPE.find((x) => x.toLowerCase() === tipe.toLowerCase());
+    if (tipeKat) tipe = tipeKat;
+    else if (tipe && !kode) { kode = tipe; tipe = ''; }
     const t = (tipe + ' ' + nama).toLowerCase();
     if (!window.CCTV_TIPE.includes(tipe)) {
       tipe = /dvr|xvr/.test(t) ? 'DVR' : /nvr/.test(t) ? 'NVR' : /hdd|hardisk|harddisk|purple|skyhawk/.test(t) ? 'HDD'
@@ -116,16 +132,19 @@
         : /jasa|instal|setting/.test(t) ? 'Jasa' : /kamera|camera|cam|bullet|dome|ipc|mp\b/.test(t) ? 'Kamera' : 'Lainnya';
     }
     return {
-      id: Store.uid(), merek: String(o.merek || o.brand || '').trim(), kode: String(o.kode || o.kode_barang || o.sku || '').trim(), tipe, nama: String(nama).trim(),
-      modal: num(o.harga_modal ?? o.modal ?? o.kib ?? o.KIB ?? 0),
-      jual: num(o.harga_jual_default ?? o.harga_jual ?? o.jual ?? o.user ?? o.USER ?? 0),
+      id: Store.uid(), merek: String(o.merek || o.brand || '').trim(), kode, tipe, nama: String(nama).trim(),
+      modal: num(firstDef(o.modal_kib, o.harga_modal, o.hargaModal, o.modal, o.kib, o.KIB, 0)),
+      jual: num(firstDef(o.harga_user, o.harga_jual_default, o.harga_jual, o.hargaJual, o.jual, o.user, o.USER, 0)),
       satuan: o.satuan || (tipe === 'Kabel' ? 'meter' : 'unit'),
     };
   }
   /** Ambil array dari teks JSON (toleran: ada teks lain di sekitarnya, atau objek {items:[...]}) */
   function parseJSONList(text) {
     let t = String(text || '').trim();
-    t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    // pagar markdown ``` (json) yang ikut tersalin dari chat AI, termasuk teks pembuka/penutup di luarnya
+    const fence = /```[a-zA-Z]*\s*([\s\S]*?)```/.exec(t);
+    if (fence) t = fence[1].trim();
+    t = t.replace(/^```[a-zA-Z]*/, '').replace(/```$/, '').trim();
     let data;
     try { data = JSON.parse(t); } catch (e) {
       const a = t.indexOf('['), b = t.lastIndexOf(']');
@@ -134,7 +153,7 @@
     }
     if (Array.isArray(data)) return data;
     if (data && typeof data === 'object') {
-      const arr = Object.values(data).find(Array.isArray);
+      const arr = ['items', 'data', 'produk', 'products', 'stok', 'list', 'rows'].map((k) => data[k]).find(Array.isArray) || Object.values(data).find(Array.isArray);
       if (arr) return arr;
       return [data];
     }
@@ -242,7 +261,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     if (!res.ok) {
       const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
       if (res.status === 401) throw new Error('API Key Groq salah atau tidak aktif');
-      if (res.status === 404 || /model/i.test(msg) && /not found|does not exist|decommission/i.test(msg)) throw new Error(`model "${model}" tidak ada di Groq. Ganti di Pengaturan → Model Vision Groq`);
+      if (res.status === 404 || /model/i.test(msg) && /not found|does not exist|decommission/i.test(msg)) throw new Error(`model "${model}" tidak ada di Groq. Ganti di Opsi → Model Vision Groq`);
       if (res.status === 413) throw new Error('foto terlalu besar untuk Groq');
       if (res.status === 429) throw new Error('kuota Groq habis, coba lagi nanti');
       throw new Error(msg);
@@ -254,7 +273,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   async function readPhoto(kind, file) {
     const gk = AIKeys.gemini(), qk = AIKeys.groq();
     curTimeout = TIMEOUT_MS[kind] || TIMEOUT_MS.stok;
-    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di Pengaturan (ikon ⚙)');
+    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
     // kompres foto di HP; kalau gagal (foto rusak/terlalu besar) JANGAN lanjut ke provider mana pun
     let dataUrl;
     try { dataUrl = await Store.compressImage(file, 1600, 0.85); }
@@ -282,16 +301,18 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   function previewSheet(kind, res, onImport, replace) {
     const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '');
     const cctv = kind === 'cctv';
+    const fromPhoto = res.provider !== 'JSON';
     const rows = res.list.map((o) => {
       if (cctv) { const n = normCctv(o); return n && { o, merek: n.merek, kode: n.kode, tipe: n.tipe, nama: n.nama, modal: n.modal, jual: n.jual }; }
-      // foto stok: harga yang terbaca = harga MODAL, harga jual dikosongkan
-      const n = normStok(o); return n && { o, nama: n.nama, kondisi: n.kondisi, modal: n.hargaModal || n.harga, jual: 0, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • ') };
+      // foto stok: harga yang terbaca = harga MODAL, harga jual dikosongkan. Tempel JSON: harga sesuai kolomnya
+      const n = normStok(o); return n && { o, nama: n.nama, kondisi: n.kondisi, kategori: n.kategori, qty: n.qty == null ? 1 : n.qty,
+        modal: fromPhoto ? (n.hargaModal || n.harga) : n.hargaModal, jual: fromPhoto ? 0 : n.harga, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • ') };
     }).filter(Boolean);
-    if (!rows.length) { toast('Tidak ada data yang dikenali dari foto'); return; }
-    const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">Dibaca oleh ${res.provider}</span><span id="pvCount">${rows.length} baris</span></div>
+    if (!rows.length) { toast(fromPhoto ? 'Tidak ada data yang dikenali dari foto' : 'Tidak ada baris yang dikenali (butuh kolom nama)'); return; }
+    const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">${fromPhoto ? 'Dibaca oleh ' + res.provider : 'Dari tempel JSON'}</span><span id="pvCount">${rows.length} baris</span></div>
       ${res.note ? `<p class="hint">⚠️ ${esc(res.note)}</p>` : ''}
-      <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : '. Harga dari foto masuk ke <b>Modal</b>; isi Harga Jual sendiri (boleh nanti)'}. Hapus centang untuk melewati baris.</p>
-      ${rows.length > 30 ? '<p class="hint">💡 Tabel panjang lebih akurat bila difoto per 25–30 baris.</p>' : ''}
+      <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : fromPhoto ? '. Harga dari foto masuk ke <b>Modal</b>; isi Harga Jual sendiri (boleh nanti)' : ''}. Hapus centang untuk melewati baris.</p>
+      ${rows.length > 30 && fromPhoto ? '<p class="hint">💡 Tabel panjang lebih akurat bila difoto per 25–30 baris.</p>' : ''}
       <label class="check pv-filter"><input type="checkbox" id="pvOnlyCheck"> Cuma yang perlu dicek <span class="pv-nchk" id="pvNChk"></span></label>`;
     const body = rows.map((r, i) => cctv ? `<div class="pv-row" data-i="${i}">
         <div class="pv-top"><input type="checkbox" data-k="on" checked><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama barang"><span class="pv-dup" hidden>DUPLIKAT</span></div>
@@ -306,7 +327,11 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         <div class="pv-top"><input type="checkbox" data-k="on" checked><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama laptop"><span class="pv-dup" hidden>DUPLIKAT</span></div>
         ${r.sp ? `<div class="pv-sp">${esc(r.sp)}</div>` : ''}
         <div class="pv-grid3">
+          <div><label>Kategori</label><select data-k="kategori">${Object.entries(App.KATEGORI).map(([k, l]) => `<option value="${k}" ${k === r.kategori ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           <div><label>Kondisi</label><input data-k="kondisi" value="${esc(r.kondisi)}"></div>
+          <div class="pv-qty" ${r.kategori === 'laptop' ? 'hidden' : ''}><label>Qty</label><input data-k="qty" type="number" min="0" value="${Number(r.qty) || 0}"></div>
+        </div>
+        <div class="pv-grid3 pv-2">
           <div><label>Modal</label><input data-k="modal" inputmode="numeric" value="${fmt(r.modal)}"></div>
           <div><label>Harga Jual</label><input data-k="jual" inputmode="numeric" value="${fmt(r.jual)}" placeholder="isi nanti"></div>
         </div></div>`).join('');
@@ -333,7 +358,10 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
       }
       root.querySelectorAll('input[data-k=modal], input[data-k=jual]').forEach((el) => el.addEventListener('input', () => { el.value = fmt(el.value); }));
       root.querySelector('.pv-list').addEventListener('input', mark);
-      root.querySelector('.pv-list').addEventListener('change', mark);
+      root.querySelector('.pv-list').addEventListener('change', (e) => {
+        if (e.target.dataset.k === 'kategori') e.target.closest('.pv-row').querySelector('.pv-qty').hidden = e.target.value === 'laptop';
+        mark();
+      });
       root.querySelector('#pvOnlyCheck').addEventListener('change', mark);
       mark();
       root.querySelector('#pvSave').addEventListener('click', () => {
@@ -346,9 +374,13 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         });
         const out = [...byKey.values()].map((row) => {
           const r = rows[+row.dataset.i];
-          if (cctv) return Object.assign({}, r.o, { merek: g(row, 'merek'), kode: g(row, 'kode'), tipe: g(row, 'tipe'), nama_barang: g(row, 'nama'), harga_modal: num(g(row, 'modal')), harga_jual_default: num(g(row, 'jual')) });
-          const o = Object.assign({}, r.o, { nama: g(row, 'nama'), kondisi: g(row, 'kondisi'), harga_modal: num(g(row, 'modal')), harga_jual: num(g(row, 'jual')) });
-          delete o.harga; delete o.hargaJual; delete o.jual; delete o.user;
+          if (cctv) {
+            const o = Object.assign({}, r.o, { merek: g(row, 'merek'), kode: g(row, 'kode'), tipe: g(row, 'tipe'), nama_barang: g(row, 'nama'), harga_modal: num(g(row, 'modal')), harga_jual_default: num(g(row, 'jual')) });
+            ['modal_kib', 'harga_user', 'hargaJual', 'harga_jual', 'modal', 'hargaModal', 'kib', 'KIB', 'jual', 'user', 'USER', 'kode_barang', 'sku'].forEach((k) => delete o[k]);
+            return o;
+          }
+          const o = Object.assign({}, r.o, { nama: g(row, 'nama'), kondisi: g(row, 'kondisi'), kategori: g(row, 'kategori'), qty: parseInt(g(row, 'qty'), 10) || 0, harga_modal: num(g(row, 'modal')), harga_jual: num(g(row, 'jual')) });
+          ['harga', 'hargaJual', 'jual', 'user', 'harga_user', 'modal', 'hargaModal', 'modal_kib', 'kib', 'category', 'jenis', 'stok', 'stock', 'jumlah'].forEach((k) => delete o[k]);
           return o;
         });
         if (!out.length) { toast('Tidak ada baris dipilih'); return; }
@@ -367,7 +399,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return {
       html: `<details class="card import-box" id="${id}">
         <summary>📥 Impor Cepat (Tempel JSON / Foto)</summary>
-        <p class="hint">Tempel data JSON di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di Pengaturan ⚙). Hasil foto muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
+        <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Hasil foto muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">
           <button type="button" class="btn navy small imp-go">Impor Data</button>
@@ -382,14 +414,11 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         const box = root.querySelector('#' + id);
         const ta = box.querySelector('.imp-text');
         box.querySelector('.imp-ex').addEventListener('click', () => { ta.value = exampleJSON; });
+        // tempel JSON (dari AI mana pun) → pratinjau yang sama dengan hasil foto, tidak langsung ditulis
         box.querySelector('.imp-go').addEventListener('click', () => {
-          try {
-            const list = parseJSONList(ta.value);
-            const r = onImport(list, box.querySelector('.imp-replace').checked);
-            const n = typeof r === 'number' ? r : r.n;
-            toast((r && r.msg) || `${n} data berhasil diimpor`);
-            if (n) ta.value = '';
-          } catch (e) { toast('Gagal impor: ' + e.message); }
+          let list;
+          try { list = parseJSONList(ta.value); } catch (e) { toast('Gagal membaca JSON: ' + e.message); return; }
+          previewSheet(kind, { provider: 'JSON', list, note: '' }, (arr, rep) => { const r = onImport(arr, rep); ta.value = ''; return r; }, box.querySelector('.imp-replace').checked);
         });
         box.querySelector('.imp-foto').addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; e.target.value = '';

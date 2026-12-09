@@ -148,8 +148,9 @@
       else if (after && after.deletedAt && !before.deletedAt) groups.push(['HAPUS', diff.filter((d) => d.field === 'deletedAt')]);
       else {
         const harga = diff.filter((d) => PRICE_FIELDS.includes(d.field));
-        const status = diff.filter((d) => d.field === 'status');
-        const spek = diff.filter((d) => !PRICE_FIELDS.includes(d.field) && d.field !== 'status');
+        const STATUS_FIELDS = ['status', 'qty'];
+        const status = diff.filter((d) => STATUS_FIELDS.includes(d.field));
+        const spek = diff.filter((d) => !PRICE_FIELDS.includes(d.field) && !STATUS_FIELDS.includes(d.field));
         if (harga.length) groups.push(['UBAH_HARGA', harga]);
         if (status.length) groups.push(['UBAH_STATUS', status]);
         if (spek.length) groups.push(['UBAH_SPEK', spek]);
@@ -188,6 +189,11 @@
 
   // ---------- data stok (IndexedDB store "laptops") ----------
   const titleOf = (it) => [it.nama, it.kondisi].filter(Boolean).join(' ');
+  /** kategori barang stok: laptop (default untuk data lama) | printer | part */
+  const KATEGORI = { laptop: 'Laptop', printer: 'Printer', part: 'Part' };
+  const kat = (it) => (it && KATEGORI[it.kategori] ? it.kategori : 'laptop');
+  /** barang ber-qty (printer/part) dianggap tersedia bila qty > 0; laptop memakai status ready/terjual */
+  const tersedia = (it) => (kat(it) === 'laptop' ? (it.status || 'ready') !== 'terjual' : (Number(it.qty) || 0) > 0);
   const Stok = {
     /** unit aktif (belum dihapus), terbaru di atas */
     all() { return Store.Laptops.all().filter((x) => !x.deletedAt).sort((a, b) => (b.created || 0) - (a.created || 0)); },
@@ -223,13 +229,23 @@
       return it;
     },
   };
-  if (!Store.LS.get('lb_seeded_v1', false)) {
-    const now = Date.now();
-    if (!Store.Laptops.all().length) {
-      (window.SEED_STOK || []).forEach((x, i) => Store.Laptops.put(Object.assign({ id: 'seed' + i, status: 'ready', created: now - i * 1000, updated: now - i * 1000 }, x)));
-    }
-    Store.LS.set('lb_seeded_v1', true);
-  }
+  // Instalasi baru = database kosong (tanpa data contoh). Data lama di IndexedDB tidak pernah disentuh,
+  // dan seed tidak dijalankan ulang walau semua barang dihapus.
+  if (!Store.LS.get('lb_seeded_v1', false)) Store.LS.set('lb_seeded_v1', true);
+
+  // ---------- sembunyikan modal (lokal per perangkat; tidak ikut backup / paket update) ----------
+  const HideModal = {
+    KEY: 'dev_hide_modal',
+    on() { return !!Store.LS.get(this.KEY, Store.LS.get('lb_hide_modal', false)); },
+    set(v) { Store.LS.set(this.KEY, !!v); Store.LS.del('lb_hide_modal'); this.apply(); },
+    apply() {
+      const h = this.on();
+      document.body.classList.toggle('hide-modal', h);
+      document.querySelectorAll('.btn-eye').forEach((b) => { b.textContent = h ? '🙈 Modal Disembunyikan' : '👁 Modal Tampil'; b.classList.toggle('on', h); });
+    },
+  };
+  document.addEventListener('click', (e) => { if (e.target.closest('.btn-eye')) HideModal.set(!HideModal.on()); });
+  HideModal.apply();
 
   function garansiLabel(g) { return g === 'non' ? 'Non Garansi' : `Garansi ${g === '3' ? 3 : 1} Bulan`; }
 
@@ -245,7 +261,10 @@
     (it.specs || []).filter((s) => (s.value || '').trim()).forEach((s) => lines.push(`• ${s.label ? s.label + ': ' : ''}${s.value}`));
     lines.push('');
     lines.push(`💰 *Harga: ${rp(it.harga)}*`);
-    if (it.garansi === 'non') lines.push('🔎 Unit lulus QC & siap pakai (Non-Garansi, cek sepuasnya di tempat)');
+    if (kat(it) !== 'laptop') {
+      lines.push(`📦 Stok: ${Number(it.qty) || 0} ${kat(it) === 'printer' ? 'unit' : 'pcs'}`);
+      if (it.garansi && it.garansi !== 'non') lines.push(`🛡️ Garansi Toko ${it.garansi === '3' ? 3 : 1} Bulan`);
+    } else if (it.garansi === 'non') lines.push('🔎 Unit lulus QC & siap pakai (Non-Garansi, cek sepuasnya di tempat)');
     else lines.push(`🛡️ Garansi Toko Amanah: Mesin & Part (${it.part || 'SSD, LCD, RAM, Baterai'}) ${it.garansi === '3' ? 3 : 1} Bulan`);
     lines.push('');
     lines.push(`📞 Hubungi/WA: ${TOKO.wa} (Fast Respon)`);
@@ -254,11 +273,12 @@
   }
 
   // ---------- navigasi tab ----------
-  const TITLES = { poster: 'Poster Katalog', stok: 'Stok Laptop', cctv: 'RAB CCTV', nota: 'Nota Penjualan', setelan: 'Pengaturan' };
+  const TITLES = { poster: 'Poster Katalog', stok: 'Stok Barang', cctv: 'RAB CCTV', nota: 'Nota & Servis', setelan: 'Opsi' };
   const NAV_IC = {
     poster: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="8.5" r="1.8"/><path d="M4 16l5-5 4 4 2-2 5 5"/></svg>',
     stok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 18h20"/></svg>',
     cctv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l13-3 2 6-13 3z"/><path d="M17.5 8.5l3.5-1v5l-3 .5"/><path d="M8 12.5l1 4H4v4"/></svg>',
+    setelan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
   };
   let current = 'poster';
@@ -290,6 +310,6 @@
 
   window.App = {
     $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
-    fileStamp, slug, elementToPNG, Stok, Changes, Device, stokWAText, garansiLabel, show, TOKO, isApp,
+    fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, TOKO, isApp,
   };
 })();
