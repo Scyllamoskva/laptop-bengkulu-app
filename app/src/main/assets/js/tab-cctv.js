@@ -1,225 +1,310 @@
-/* Tab CCTV: kalkulator RAB paket/titik kamera + jasa instalasi */
+/* Tab CCTV: Database produk (modal K.I.B & harga jual USER) + Kalkulator RAB dengan ringkasan laba */
 (function () {
   const { $, esc, num, rp, toast } = App;
-  const HARGA_KEY = 'lb_cctv_harga';
-  const FORM_KEY = 'lb_cctv_form';
-  const clone = (o) => JSON.parse(JSON.stringify(o));
-  let H = Object.assign(clone(window.DEFAULT_CCTV_HARGA), Store.LS.get(HARGA_KEY, {}));
-  let extras = Store.LS.get(FORM_KEY, {}).extras || [];
+  const DB_KEY = 'lb_cctv_db_v1';
+  const RAB_KEY = 'lb_cctv_rab_v2';
+  const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '0');
 
-  const el = {
-    nama: $('#cNama'), wa: $('#cWa'), lokasi: $('#cLokasi'), sistem: $('#cSistem'), tipe: $('#cTipe'),
-    indoor: $('#cIndoor'), outdoor: $('#cOutdoor'), hdd: $('#cHdd'), kabel: $('#cKabel'),
-    monitor: $('#cMonitor'), online: $('#cOnline'), jasa: $('#cJasa'), transport: $('#cTransport'), diskon: $('#cDiskon'),
+  // ======================= DATABASE =======================
+  const DB = {
+    all() { return Store.LS.get(DB_KEY, null) || []; },
+    save(l) { Store.LS.set(DB_KEY, l); },
+    get(id) { return this.all().find((x) => x.id === id); },
   };
+  if (Store.LS.get(DB_KEY, null) == null) DB.save(window.SEED_CCTV_DB || []);
+  App.CctvDB = DB;
 
-  function fillTipe() {
-    const sys = H[el.sistem.value];
-    const cur = el.tipe.value;
-    el.tipe.innerHTML = Object.entries(sys.kamera).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
-    if (sys.kamera[cur]) el.tipe.value = cur;
+  // ---------- sub menu ----------
+  function setMode(m) {
+    document.querySelectorAll('#cctvMode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+    $('#cctvRab').hidden = m !== 'rab';
+    $('#cctvDb').hidden = m !== 'db';
+    if (m === 'db') renderDb(); else { fillPickers(); render(); }
   }
+  document.querySelectorAll('#cctvMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
-  function recorderCh(n) { return n <= 4 ? 4 : n <= 8 ? 8 : n <= 16 ? 16 : 32; }
-
-  /** Hitung rincian RAB */
-  function hitung() {
-    const sysKey = el.sistem.value;
-    const sys = H[sysKey];
-    const tp = sys.kamera[el.tipe.value] || Object.values(sys.kamera)[0];
-    const nIn = Math.max(0, parseInt(el.indoor.value) || 0);
-    const nOut = Math.max(0, parseInt(el.outdoor.value) || 0);
-    const n = nIn + nOut;
-    const rows = [];
-    const add = (nama, qty, harga, sat = 'unit') => { if (qty > 0) rows.push({ nama, qty, sat, harga, total: qty * harga }); };
-    add(`Kamera Indoor ${tp.label}`, nIn, tp.indoor);
-    add(`Kamera Outdoor ${tp.label}`, nOut, tp.outdoor);
-    if (n > 0) {
-      const ch = recorderCh(n);
-      add(`${sys.recorderNama} ${ch} Channel`, 1, sys.recorder[ch] || 0);
-      if (el.hdd.value) add(`Hardisk ${el.hdd.value} (khusus CCTV)`, 1, H.hdd[el.hdd.value] || 0);
-      const m = n * Math.max(0, parseInt(el.kabel.value) || 0);
-      add(sys.kabelNama.replace(/ \(per meter\)/, ''), m, sys.kabel, 'meter');
-      add(sys.konektorNama.replace(/ \(per kamera\)/, ''), n, sys.konektor, 'set');
-      add(sys.powerNama.replace(/ \(per 8 kamera\)/, ''), Math.ceil(n / 8), sys.power);
-      add('Box, Pipa & Klem (per titik)', n, H.aksesoris, 'titik');
-      if (el.monitor.checked) add('Monitor LED 19"', 1, H.monitor);
-      if (el.jasa.checked) add('Jasa Instalasi (per titik kamera)', n, H.jasaPerTitik, 'titik');
-      if (el.online.checked) add('Setting Online ke HP (Android/iPhone)', 1, H.settingOnline, 'paket');
+  // ---------- daftar database ----------
+  $('#dbFilter').innerHTML = '<option value="">Semua Tipe</option>' + window.CCTV_TIPE.map((t) => `<option>${t}</option>`).join('');
+  function renderDb() {
+    const all = DB.all();
+    const q = $('#dbCari').value.trim().toLowerCase();
+    const t = $('#dbFilter').value;
+    const items = all.filter((x) => (!t || x.tipe === t) && (!q || (x.merek + ' ' + x.nama + ' ' + x.tipe).toLowerCase().includes(q)));
+    const tanpaModal = all.filter((x) => !Number(x.modal)).length;
+    $('#dbSummary').innerHTML = `<b>${all.length}</b> produk${tanpaModal ? ` • <span style="color:#C4420A">${tanpaModal} belum ada harga modal K.I.B</span>` : ''}`;
+    $('#dbList').innerHTML = items.length ? items.map((x) => `<div class="db-item" data-id="${x.id}">
+      <div class="i"><span class="tipe-chip">${esc(x.tipe)}</span><b>${esc(x.nama)}</b>
+        <div class="m">${esc(x.merek || '-')} • per ${esc(x.satuan || 'unit')}</div>
+        <div class="p"><span class="k owner-only">K.I.B ${rp(x.modal)} • </span><span class="u">USER ${rp(x.jual)}</span>
+        ${Number(x.modal) ? `<span class="owner-only" style="color:#137A3C"> • laba ${rp(x.jual - x.modal)}</span>` : ''}</div></div>
+      <button class="btn small ghost" data-a="edit">Edit</button>
+      <button class="btn small danger" data-a="del">✕</button></div>`).join('') : '<p class="hint">Tidak ada produk.</p>';
+  }
+  $('#dbCari').addEventListener('input', renderDb);
+  $('#dbFilter').addEventListener('change', renderDb);
+  let delPending = null;
+  $('#dbList').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const id = b.closest('[data-id]').dataset.id;
+    if (b.dataset.a === 'edit') dbSheet(DB.get(id));
+    else {
+      if (delPending !== id) { delPending = id; toast('Tekan ✕ sekali lagi untuk menghapus'); setTimeout(() => (delPending = null), 3000); return; }
+      DB.save(DB.all().filter((x) => x.id !== id)); renderDb(); toast('Produk dihapus');
     }
-    extras.forEach((x) => { if ((x.nama || '').trim()) add(x.nama, Math.max(1, Number(x.qty) || 1), num(x.harga)); });
-    const transport = num(el.transport.value);
-    if (transport) add('Biaya Transport', 1, transport, 'kali');
-    const subtotal = rows.reduce((a, r) => a + r.total, 0);
-    const diskon = num(el.diskon.value);
-    return { sysKey, sys, tp, nIn, nOut, n, rows, subtotal, diskon, total: Math.max(0, subtotal - diskon) };
+  });
+  $('#dbTambah').addEventListener('click', () => dbSheet(null));
+
+  function dbSheet(p) {
+    const isNew = !p;
+    p = p ? Object.assign({}, p) : { id: Store.uid(), merek: '', tipe: 'Kamera', nama: '', modal: 0, jual: 0, satuan: 'unit' };
+    App.sheet(isNew ? 'Tambah Produk CCTV' : 'Edit Produk CCTV', `
+      <div class="grid2">
+        <div><label>Merek</label><input id="pdMerek" type="text" value="${esc(p.merek)}"></div>
+        <div><label>Tipe</label><select id="pdTipe">${window.CCTV_TIPE.map((t) => `<option ${t === p.tipe ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <label>Nama Barang</label><input id="pdNama" type="text" value="${esc(p.nama)}">
+      <div class="grid2">
+        <div><label>Harga Modal (K.I.B)</label><input id="pdModal" type="text" inputmode="numeric" value="${fmt(p.modal)}"></div>
+        <div><label>Harga Jual Default (USER)</label><input id="pdJual" type="text" inputmode="numeric" value="${fmt(p.jual)}"></div>
+      </div>
+      <label>Satuan</label><input id="pdSatuan" type="text" value="${esc(p.satuan || 'unit')}" placeholder="unit / meter / set">
+      <div class="action-row mt"><button class="btn navy" id="pdSave" type="button">💾 Simpan</button></div>`,
+    (root, close) => {
+      App.bindRupiahInput(root.querySelector('#pdModal'));
+      App.bindRupiahInput(root.querySelector('#pdJual'));
+      root.querySelector('#pdSave').addEventListener('click', () => {
+        const nama = root.querySelector('#pdNama').value.trim();
+        if (!nama) { toast('Isi nama barang'); return; }
+        Object.assign(p, { merek: root.querySelector('#pdMerek').value.trim(), tipe: root.querySelector('#pdTipe').value, nama,
+          modal: num(root.querySelector('#pdModal').value), jual: num(root.querySelector('#pdJual').value), satuan: root.querySelector('#pdSatuan').value.trim() || 'unit' });
+        const l = DB.all(); const i = l.findIndex((x) => x.id === p.id);
+        if (i >= 0) l[i] = p; else l.unshift(p);
+        DB.save(l); close(); renderDb(); toast('Produk disimpan');
+      });
+    });
   }
 
-  function tanggal() {
-    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const EXAMPLE = JSON.stringify([
+    { merek: 'Hikvision', tipe: 'Kamera', nama_barang: 'DS-2CE16D0T-EXIPF 2MP Outdoor', harga_modal: 210000, harga_jual_default: 285000, satuan: 'unit' },
+    { merek: 'Hikvision', tipe: 'DVR', nama_barang: 'iDS-7204HQHI-M1/S DVR 4 Channel', harga_modal: 560000, harga_jual_default: 720000 },
+    { merek: 'WD', tipe: 'HDD', nama_barang: 'WD Purple 1TB', kib: 690000, user: 820000 },
+  ], null, 2);
+  const box = App.importBox('cctv', EXAMPLE, (arr, replace) => {
+    const items = arr.map(App.normCctv).filter(Boolean);
+    if (!items.length) throw new Error('Tidak ada produk yang dikenali (butuh kolom "nama_barang")');
+    DB.save(replace ? items : items.concat(DB.all()));
+    renderDb(); fillPickers();
+    return items.length;
+  });
+  $('#dbImport').innerHTML = box.html;
+  box.mount($('#dbImport'));
+
+  // ======================= KALKULATOR RAB =======================
+  const blankRab = () => ({ nama: '', wa: '', lokasi: '', rows: [], titik: 0, titikManual: false, jasa: 150000, transport: 0, diskon: 0 });
+  let R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {}));
+  const el = { nama: $('#cNama'), wa: $('#cWa'), lokasi: $('#cLokasi'), titik: $('#cTitik'), jasa: $('#cJasa'), transport: $('#cTransport'), diskon: $('#cDiskon') };
+
+  function autoTitik() {
+    return R.rows.filter((r) => r.tipe === 'Kamera').reduce((a, r) => a + (Number(r.qty) || 0), 0);
+  }
+  function hitung() {
+    const titik = R.titikManual ? Number(R.titik) || 0 : autoTitik();
+    const rows = R.rows.map((r) => ({ ...r, qty: Number(r.qty) || 0, jual: num(r.jual), modal: num(r.modal) }));
+    const lines = rows.filter((r) => r.qty > 0 && (r.nama || '').trim()).map((r) => ({ nama: r.nama, qty: r.qty, sat: r.satuan || 'unit', harga: r.jual, total: r.qty * r.jual, modal: r.qty * r.modal }));
+    if (titik && num(R.jasa)) lines.push({ nama: 'Jasa Pemasangan (per titik kamera)', qty: titik, sat: 'titik', harga: num(R.jasa), total: titik * num(R.jasa), modal: 0 });
+    if (num(R.transport)) lines.push({ nama: 'Biaya Transport', qty: 1, sat: 'kali', harga: num(R.transport), total: num(R.transport), modal: 0 });
+    const subtotal = lines.reduce((a, x) => a + x.total, 0);
+    const diskon = num(R.diskon);
+    const total = Math.max(0, subtotal - diskon);
+    const modal = lines.reduce((a, x) => a + x.modal, 0);
+    const tanpaModal = rows.filter((r) => r.qty > 0 && !r.modal).length;
+    return { titik, lines, subtotal, diskon, total, modal, laba: total - modal, tanpaModal };
+  }
+  const tanggal = () => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function renderRows() {
+    $('#cRows').innerHTML = R.rows.length ? R.rows.map((r, i) => `<div class="rab-row" data-i="${i}">
+      <div class="r1"><input data-k="nama" type="text" value="${esc(r.nama)}" placeholder="Nama barang"><button type="button" data-del>✕</button></div>
+      <div class="r2">
+        <div><label>Qty</label><input data-k="qty" type="number" min="0" value="${Number(r.qty) || 0}"></div>
+        <div><label>Satuan</label><input data-k="satuan" type="text" value="${esc(r.satuan || 'unit')}"></div>
+        <div class="owner-only"><label>Modal K.I.B</label><input data-k="modal" type="text" inputmode="numeric" value="${fmt(r.modal)}"></div>
+        <div><label>Harga Jual</label><input data-k="jual" type="text" inputmode="numeric" value="${fmt(r.jual)}"></div>
+      </div>
+      <div class="sub">Jumlah: <b>${rp((Number(r.qty) || 0) * num(r.jual))}</b></div></div>`).join('')
+      : '<p class="hint">Belum ada barang. Gunakan Paket Cepat atau tambah dari database.</p>';
+  }
+  $('#cRows').addEventListener('input', (e) => {
+    const row = e.target.closest('.rab-row'); if (!row) return;
+    const r = R.rows[+row.dataset.i]; const k = e.target.dataset.k;
+    if (k === 'modal' || k === 'jual') { r[k] = num(e.target.value); e.target.value = fmt(r[k]); }
+    else r[k] = e.target.value;
+    row.querySelector('.sub b').textContent = rp((Number(r.qty) || 0) * num(r.jual));
+    render();
+  });
+  $('#cRows').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-del]')) return;
+    R.rows.splice(+e.target.closest('.rab-row').dataset.i, 1); renderRows(); render();
+  });
+  const addRow = (p, qty) => {
+    const ex = R.rows.find((r) => r.dbId && p.id && r.dbId === p.id);
+    if (ex) ex.qty = (Number(ex.qty) || 0) + qty;
+    else R.rows.push({ dbId: p.id || null, tipe: p.tipe || 'Lainnya', nama: p.nama, qty, satuan: p.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 });
+  };
+  $('#cPilihDb').addEventListener('change', (e) => {
+    const p = DB.get(e.target.value); e.target.value = '';
+    if (!p) return;
+    addRow(p, 1); renderRows(); render(); toast('Ditambahkan: ' + p.nama);
+  });
+  $('#cAddManual').addEventListener('click', () => { R.rows.push({ tipe: 'Lainnya', nama: '', qty: 1, satuan: 'unit', modal: 0, jual: 0 }); renderRows(); render(); });
+
+  // ---------- pilihan dari database ----------
+  function optGroups(filterFn) {
+    const all = DB.all().filter(filterFn || (() => true));
+    return window.CCTV_TIPE.map((t) => {
+      const g = all.filter((x) => x.tipe === t);
+      return g.length ? `<optgroup label="${t}">${g.map((x) => `<option value="${x.id}">${esc((x.merek && x.merek !== 'Umum' ? x.merek + ' ' : '') + x.nama)} – ${rp(x.jual)}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+  }
+  function fillPickers() {
+    $('#cPilihDb').innerHTML = '<option value="">+ Tambah dari Database...</option>' + optGroups();
+    const cur = $('#pKamera').value;
+    $('#pKamera').innerHTML = optGroups((x) => x.tipe === 'Kamera') || '<option value="">(belum ada kamera di database)</option>';
+    if (cur && DB.get(cur)) $('#pKamera').value = cur;
+    const hd = $('#pHdd').value;
+    $('#pHdd').innerHTML = '<option value="">Tanpa HDD</option>' + DB.all().filter((x) => x.tipe === 'HDD').map((x) => `<option value="${x.id}">${esc(x.nama)} – ${rp(x.jual)}</option>`).join('');
+    if (hd && DB.get(hd)) $('#pHdd').value = hd; else if (!hd) { const h = DB.all().find((x) => x.tipe === 'HDD' && /1\s*tb/i.test(x.nama)); if (h) $('#pHdd').value = h.id; }
   }
 
+  // ---------- paket cepat ----------
+  const chOf = (x) => { const m = /(\d+)\s*(ch|channel)/i.exec(x.nama) || /(\d+)/.exec(x.nama); return m ? +m[1] : 0; };
+  $('#pTambah').addEventListener('click', () => {
+    const cam = DB.get($('#pKamera').value);
+    const n = Math.max(1, parseInt($('#pJumlah').value) || 1);
+    if (!cam) { toast('Tambahkan produk kamera di Database dulu'); return; }
+    const all = DB.all();
+    const isIP = /\bip\b|ipc|poe|nvr/i.test(cam.nama);
+    addRow(cam, n);
+    if ($('#pRecorder').value === 'auto') {
+      const tipe = isIP ? 'NVR' : 'DVR';
+      const recs = all.filter((x) => x.tipe === tipe).map((x) => ({ x, ch: chOf(x) })).filter((o) => o.ch >= n).sort((a, b) => a.ch - b.ch || a.x.jual - b.x.jual);
+      if (recs.length) addRow(recs[0].x, 1); else toast(`${tipe} untuk ${n} kamera belum ada di database`);
+    }
+    const hdd = DB.get($('#pHdd').value); if (hdd) addRow(hdd, 1);
+    const m = n * Math.max(0, parseInt($('#pKabel').value) || 0);
+    if (m) {
+      const kabel = all.find((x) => x.tipe === 'Kabel' && (isIP ? /utp|cat/i : /coax|rg|power/i).test(x.nama)) || all.find((x) => x.tipe === 'Kabel');
+      if (kabel) addRow(kabel, m);
+    }
+    if ($('#pKonektor').checked) {
+      const k = all.find((x) => x.tipe === 'Konektor' && (isIP ? /rj45/i : /bnc/i).test(x.nama)) || all.find((x) => x.tipe === 'Konektor');
+      if (k) addRow(k, n);
+    }
+    if ($('#pPsu').checked && !isIP) {
+      const p = all.find((x) => x.tipe === 'Power Supply' && /sentral|10a/i.test(x.nama)) || all.find((x) => x.tipe === 'Power Supply');
+      if (p) addRow(p, /sentral|10a/i.test(p.nama) ? Math.ceil(n / 8) : n);
+    }
+    if ($('#pAks').checked) { const a = all.find((x) => x.tipe === 'Aksesoris'); if (a) addRow(a, n); }
+    if ($('#pOnline').checked) { const o = all.find((x) => x.tipe === 'Jasa' && /online/i.test(x.nama)); if (o && !R.rows.some((r) => r.dbId === o.id)) addRow(o, 1); }
+    $('#cPaketBox').open = false;
+    renderRows(); render(); toast('Paket ditambahkan ke RAB');
+  });
+  document.querySelectorAll('#cPaketBox .stepper').forEach((st) => {
+    const inp = st.querySelector('input'); const [mi, pl] = st.querySelectorAll('button');
+    mi.addEventListener('click', () => { inp.value = Math.max(1, (parseInt(inp.value) || 1) - 1); });
+    pl.addEventListener('click', () => { inp.value = (parseInt(inp.value) || 0) + 1; });
+  });
+
+  // ---------- render ringkasan ----------
   function render() {
-    const r = hitung();
+    const h = hitung();
+    if (!R.titikManual) el.titik.value = h.titik;
+    $('#cTitikAuto').textContent = R.titikManual ? '(manual)' : '(otomatis)';
+    $('#cOwner').innerHTML = `<h3>🔒 Ringkasan Pemilik Toko</h3>
+      <div class="og">
+        <span>Total Modal (K.I.B)</span><b>${rp(h.modal)}</b>
+        <span>Total Harga Jual Konsumen</span><b>${rp(h.total)}</b>
+        <span>Estimasi Laba Bersih</span><b class="lab ${h.laba < 0 ? 'neg' : ''}">${rp(h.laba)}</b>
+      </div>
+      <div class="note">Tidak ikut terkirim ke WA maupun gambar RAB.${h.tanpaModal ? ` ${h.tanpaModal} barang belum punya harga modal.` : ''}</div>`;
     $('#rabCard').innerHTML = `<div class="rab-sheet" id="rabSheet">
       <div class="rab-head">
         <div class="lg">${ICONS.LOGO_MARK}</div>
         <div><div class="t">LAPTOP BENGKULU</div><div class="s">Jasa Pemasangan CCTV • WA ${App.TOKO.wa}</div></div>
-        <div class="tag">RAB CCTV</div>
+        <div class="tag">PENAWARAN CCTV</div>
       </div>
       <div class="rab-meta">
-        <b>Pelanggan:</b> ${esc(el.nama.value || '-')}${el.wa.value ? ' (' + esc(el.wa.value) + ')' : ''}<br>
-        <b>Lokasi:</b> ${esc(el.lokasi.value || '-')}<br>
-        <b>Paket:</b> ${r.n} Kamera ${esc(r.sys.label)} – ${esc(r.tp.label)}<br>
+        <b>Pelanggan:</b> ${esc(R.nama || '-')}${R.wa ? ' (' + esc(R.wa) + ')' : ''}<br>
+        <b>Lokasi:</b> ${esc(R.lokasi || '-')}<br>
+        ${h.titik ? `<b>Jumlah Titik Kamera:</b> ${h.titik}<br>` : ''}
         <b>Tanggal:</b> ${tanggal()}
       </div>
       <table class="tbl">
         <thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Harga</th><th class="r">Jumlah</th></tr></thead>
-        <tbody>${r.rows.length ? r.rows.map((x) => `<tr><td>${esc(x.nama)}</td><td class="c">${x.qty} ${x.sat === 'unit' ? '' : esc(x.sat)}</td><td class="r">${rp(x.harga)}</td><td class="r">${rp(x.total)}</td></tr>`).join('')
-          : '<tr><td colspan="4" class="c">Isi jumlah kamera dulu</td></tr>'}</tbody>
+        <tbody>${h.lines.length ? h.lines.map((x) => `<tr><td>${esc(x.nama)}</td><td class="c">${x.qty} ${x.sat === 'unit' ? '' : esc(x.sat)}</td><td class="r">${rp(x.harga)}</td><td class="r">${rp(x.total)}</td></tr>`).join('')
+          : '<tr><td colspan="4" class="c">Belum ada item</td></tr>'}</tbody>
         <tfoot>
-          <tr><td colspan="3">Subtotal</td><td class="r">${rp(r.subtotal)}</td></tr>
-          ${r.diskon ? `<tr><td colspan="3">Diskon</td><td class="r">- ${rp(r.diskon)}</td></tr>` : ''}
-          <tr class="grand"><td colspan="3">TOTAL BIAYA</td><td class="r">${rp(r.total)}</td></tr>
+          <tr><td colspan="3">Subtotal</td><td class="r">${rp(h.subtotal)}</td></tr>
+          ${h.diskon ? `<tr><td colspan="3">Diskon</td><td class="r">- ${rp(h.diskon)}</td></tr>` : ''}
+          <tr class="grand"><td colspan="3">TOTAL BIAYA</td><td class="r">${rp(h.total)}</td></tr>
         </tfoot>
       </table>
-      <div class="rab-note">• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>• Garansi unit kamera & perangkat sesuai garansi resmi, garansi instalasi 1 bulan.</div>
+      <div class="rab-note">• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>• Garansi unit sesuai garansi distributor, garansi instalasi 1 bulan.</div>
       <div class="rab-foot"><span>📞 ${App.TOKO.wa}</span><span>TikTok/IG @${App.TOKO.tiktok}</span></div>
     </div>`;
-    Store.LS.set(FORM_KEY, {
-      nama: el.nama.value, wa: el.wa.value, lokasi: el.lokasi.value, sistem: el.sistem.value, tipe: el.tipe.value,
-      indoor: el.indoor.value, outdoor: el.outdoor.value, hdd: el.hdd.value, kabel: el.kabel.value,
-      monitor: el.monitor.checked, online: el.online.checked, jasa: el.jasa.checked,
-      transport: el.transport.value, diskon: el.diskon.value, extras,
-    });
-    return r;
+    Store.LS.set(RAB_KEY, R);
+    return h;
   }
 
   function waText() {
-    const r = hitung();
-    const L = [];
-    L.push('*RAB PEMASANGAN CCTV*');
-    L.push('*LAPTOP BENGKULU* 📹');
-    L.push('');
-    if (el.nama.value) L.push(`👤 Pelanggan: ${el.nama.value}`);
-    if (el.lokasi.value) L.push(`📍 Lokasi: ${el.lokasi.value}`);
-    L.push(`📦 Paket: ${r.n} Kamera ${r.sys.label} – ${r.tp.label}`);
-    L.push(`🗓️ Tanggal: ${tanggal()}`);
-    L.push('');
-    L.push('*Rincian:*');
-    r.rows.forEach((x, i) => L.push(`${i + 1}. ${x.nama}\n    ${x.qty} ${x.sat} x ${rp(x.harga)} = *${rp(x.total)}*`));
-    L.push('');
-    L.push(`Subtotal: ${rp(r.subtotal)}`);
-    if (r.diskon) L.push(`Diskon: - ${rp(r.diskon)}`);
-    L.push(`*TOTAL: ${rp(r.total)}*`);
-    L.push('');
-    L.push('_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._');
-    L.push(`📞 Info & order: ${App.TOKO.wa}`);
+    const h = hitung();
+    const L = ['*PENAWARAN PEMASANGAN CCTV*', '*LAPTOP BENGKULU* 📹', ''];
+    if (R.nama) L.push(`👤 Pelanggan: ${R.nama}`);
+    if (R.lokasi) L.push(`📍 Lokasi: ${R.lokasi}`);
+    if (h.titik) L.push(`📷 Jumlah titik kamera: ${h.titik}`);
+    L.push(`🗓️ Tanggal: ${tanggal()}`, '', '*Rincian:*');
+    h.lines.forEach((x, i) => L.push(`${i + 1}. ${x.nama}\n    ${x.qty} ${x.sat} x ${rp(x.harga)} = *${rp(x.total)}*`));
+    L.push('', `Subtotal: ${rp(h.subtotal)}`);
+    if (h.diskon) L.push(`Diskon: - ${rp(h.diskon)}`);
+    L.push(`*TOTAL: ${rp(h.total)}*`, '', '_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._', `📞 Info & order: ${App.TOKO.wa}`);
     return L.join('\n');
   }
 
-  // ---------- item tambahan ----------
-  function renderExtras() {
-    $('#cExtras').innerHTML = extras.map((x, i) => `<div class="extra-row" data-i="${i}">
-      <input data-k="nama" type="text" placeholder="Nama item" value="${esc(x.nama)}">
-      <input data-k="qty" type="number" min="1" value="${x.qty || 1}">
-      <input data-k="harga" type="text" inputmode="numeric" placeholder="Harga" value="${esc(x.harga)}">
-      <button type="button" data-del>✕</button></div>`).join('') || '<p class="hint">Contoh: Bracket, Stop kontak, Mikrofon, dll.</p>';
-  }
-  $('#cExtras').addEventListener('input', (e) => {
-    const row = e.target.closest('.extra-row'); if (!row) return;
-    extras[+row.dataset.i][e.target.dataset.k] = e.target.value; render();
-  });
-  $('#cExtras').addEventListener('click', (e) => {
-    if (!e.target.closest('[data-del]')) return;
-    extras.splice(+e.target.closest('.extra-row').dataset.i, 1); renderExtras(); render();
-  });
-  $('#cAddExtra').addEventListener('click', () => { extras.push({ nama: '', qty: 1, harga: '' }); renderExtras(); });
-
-  // ---------- daftar harga ----------
-  function renderHargaForm() {
-    const f = (path, label, val) => `<label>${esc(label)}</label><input type="text" inputmode="numeric" data-path="${path}" value="${Number(val).toLocaleString('id-ID').replace(/,/g, '.')}">`;
-    let h = '<div class="harga-grid">';
-    ['analog', 'ip'].forEach((s) => {
-      const S = H[s];
-      h += `<div class="sec">${esc(S.label)}</div>`;
-      Object.entries(S.kamera).forEach(([k, v]) => {
-        h += f(`${s}.kamera.${k}.indoor`, `Kamera ${v.label} – Indoor`, v.indoor);
-        h += f(`${s}.kamera.${k}.outdoor`, `Kamera ${v.label} – Outdoor`, v.outdoor);
-      });
-      Object.entries(S.recorder).forEach(([ch, v]) => (h += f(`${s}.recorder.${ch}`, `${S.recorderNama} ${ch} Channel`, v)));
-      h += f(`${s}.kabel`, S.kabelNama, S.kabel);
-      h += f(`${s}.konektor`, S.konektorNama, S.konektor);
-      h += f(`${s}.power`, S.powerNama, S.power);
-    });
-    h += '<div class="sec">Lainnya</div>';
-    Object.entries(H.hdd).forEach(([k, v]) => (h += f(`hdd.${k}`, `Hardisk ${k}`, v)));
-    h += f('aksesoris', 'Box, Pipa & Klem (per titik)', H.aksesoris);
-    h += f('monitor', 'Monitor LED 19"', H.monitor);
-    h += f('jasaPerTitik', 'Jasa Instalasi (per titik)', H.jasaPerTitik);
-    h += f('settingOnline', 'Setting Online ke HP', H.settingOnline);
-    h += '</div>';
-    $('#cHargaForm').innerHTML = h;
-  }
-  $('#cHargaForm').addEventListener('input', (e) => {
-    const p = e.target.dataset.path; if (!p) return;
-    const keys = p.split('.'); let o = H;
-    keys.slice(0, -1).forEach((k) => (o = o[k]));
-    o[keys[keys.length - 1]] = num(e.target.value);
-    Store.LS.set(HARGA_KEY, H); render();
-  });
-  $('#cHargaForm').addEventListener('change', (e) => {
-    if (e.target.dataset.path) e.target.value = num(e.target.value).toLocaleString('id-ID').replace(/,/g, '.');
-  });
-  $('#cResetHarga').addEventListener('click', () => {
-    H = clone(window.DEFAULT_CCTV_HARGA); Store.LS.del(HARGA_KEY); renderHargaForm(); fillTipe(); render(); toast('Harga dikembalikan ke awal');
-  });
-
   // ---------- events ----------
-  document.querySelectorAll('#tab-cctv .stepper').forEach((st) => {
-    const inp = st.querySelector('input');
-    const [minus, plus] = st.querySelectorAll('button');
-    minus.addEventListener('click', () => { inp.value = Math.max(0, (parseInt(inp.value) || 0) - 1); render(); });
-    plus.addEventListener('click', () => { inp.value = (parseInt(inp.value) || 0) + 1; render(); });
-  });
-  ['nama', 'wa', 'lokasi', 'indoor', 'outdoor', 'kabel'].forEach((k) => el[k].addEventListener('input', render));
-  ['tipe', 'hdd', 'monitor', 'online', 'jasa'].forEach((k) => el[k].addEventListener('change', render));
-  el.sistem.addEventListener('change', () => { fillTipe(); render(); });
-  App.bindRupiahInput(el.transport, render);
-  App.bindRupiahInput(el.diskon, render);
+  const bindT = (k) => el[k].addEventListener('input', () => { R[k] = el[k].value; render(); });
+  ['nama', 'wa', 'lokasi'].forEach(bindT);
+  el.titik.addEventListener('input', () => { R.titikManual = el.titik.value.trim() !== ''; R.titik = parseInt(el.titik.value) || 0; render(); });
+  el.titik.addEventListener('change', () => { if (el.titik.value.trim() === '') { R.titikManual = false; render(); } });
+  App.bindRupiahInput(el.jasa, () => { R.jasa = num(el.jasa.value); render(); });
+  App.bindRupiahInput(el.transport, () => { R.transport = num(el.transport.value); render(); });
+  App.bindRupiahInput(el.diskon, () => { R.diskon = num(el.diskon.value); render(); });
+  $('#cBaru').addEventListener('click', () => { R = blankRab(); fillForm(); toast('RAB baru'); });
 
   $('#cKirimWa').addEventListener('click', () => {
-    if (!hitung().rows.length) { toast('Isi jumlah kamera dulu'); return; }
-    App.openWA(waText(), el.wa.value);
+    if (!hitung().lines.length) { toast('Tambahkan barang dulu'); return; }
+    App.openWA(waText(), R.wa);
   });
   $('#cSimpanGambar').addEventListener('click', async () => {
     App.loading(true, 'Membuat gambar RAB...');
     try {
       const url = await App.elementToPNG($('#rabSheet'));
-      await App.saveImage(url, `RAB_CCTV_${App.slug(el.nama.value || 'Pelanggan')}_${App.fileStamp()}.png`);
+      await App.saveImage(url, `RAB_CCTV_${App.slug(R.nama || 'Pelanggan')}_${App.fileStamp()}.png`);
     } catch (e) { toast('Gagal: ' + e.message); }
     finally { App.loading(false); }
   });
   $('#cJadikanNota').addEventListener('click', () => {
-    const r = hitung();
-    if (!r.rows.length) { toast('Isi jumlah kamera dulu'); return; }
-    App.NotaTab.fromCCTV({
-      nama: el.nama.value, wa: el.wa.value, alamat: el.lokasi.value,
-      items: r.rows.map((x) => ({ nama: x.nama, qty: x.qty, harga: x.harga })), diskon: r.diskon,
-    });
+    const h = hitung();
+    if (!h.lines.length) { toast('Tambahkan barang dulu'); return; }
+    App.NotaTab.fromCCTV({ nama: R.nama, wa: R.wa, alamat: R.lokasi, items: h.lines.map((x) => ({ nama: x.nama, qty: x.qty, harga: x.harga })), diskon: h.diskon });
     App.show('nota');
   });
 
-  // ---------- mulai ----------
-  (function init() {
-    const s = Store.LS.get(FORM_KEY, null);
-    if (s) {
-      ['nama', 'wa', 'lokasi', 'indoor', 'outdoor', 'hdd', 'kabel', 'transport', 'diskon'].forEach((k) => { if (s[k] != null) el[k].value = s[k]; });
-      if (s.sistem) el.sistem.value = s.sistem;
-      ['monitor', 'online', 'jasa'].forEach((k) => { if (s[k] != null) el[k].checked = s[k]; });
-    }
-    fillTipe();
-    if (s && s.tipe && H[el.sistem.value].kamera[s.tipe]) el.tipe.value = s.tipe;
-    renderExtras(); renderHargaForm(); render();
-  })();
+  function fillForm() {
+    el.nama.value = R.nama || ''; el.wa.value = R.wa || ''; el.lokasi.value = R.lokasi || '';
+    el.jasa.value = fmt(R.jasa); el.transport.value = fmt(R.transport); el.diskon.value = fmt(R.diskon);
+    el.titik.value = R.titikManual ? R.titik : '';
+    renderRows(); render();
+  }
+  document.addEventListener('datarestored', () => { R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {})); fillPickers(); fillForm(); renderDb(); });
+  fillPickers(); fillForm();
 })();

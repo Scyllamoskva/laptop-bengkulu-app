@@ -56,18 +56,8 @@
       <div class="txt">${x.label && x.label.trim() ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
   }
 
-  /** Membuat HTML poster ke dalam elemen el (ukuran 1080x1440). */
-  function render(el, s, photoUrl) {
-    const hasCap = !!(s.deskripsi || '').trim();
-    const zoom = Math.max(0.5, Math.min(1.6, Number(s.zoom) || 1));
-    const geser = Number(s.geserY) || 0;
-    const photo = photoUrl
-      ? `<div class="img" style="background-image:url('${photoUrl}');transform:translateY(${geser}px) scale(${zoom});"></div>`
-      : `<div class="ph"><div>FOTO LAPTOP</div><div style="font-size:26px;font-weight:600">Pilih foto dari galeri / kamera</div></div>`;
-    const kond = (s.kondisi || '').trim();
-
-    el.innerHTML = `
-      <div class="deco deco-tl">${DECO_TL}</div>
+  function headerHTML() {
+    return `      <div class="deco deco-tl">${DECO_TL}</div>
       <div class="deco deco-tr">${DECO_TR}</div>
       <div class="deco deco-bl">${DECO_BL}</div>
       <div class="deco deco-br">${DECO_BR}</div>
@@ -84,24 +74,10 @@
         <div class="h2">BERKUALITAS</div>
         <div class="ribbon">PERFORMA TERBAIK, HARGA BERSAHABAT</div>
         <div class="script">Untuk Kerja, <span class="red">Belajar</span> &amp; Hiburan</div>
-      </div></div>
-
-      ${badgeHTML(s.garansi, s.nonText)}
-      <div class="p-plane">${PLANE}</div>
-
-      <div class="p-card">
-        <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
-        <div class="p-left">
-          ${hasCap ? `<div class="p-capsule">${esc(s.deskripsi)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}</div>
-        </div>
-        <div class="p-specs">${specsHTML(s.specs)}</div>
-        <div class="p-price">RP. ${rupiah(s.harga)}</div>
-      </div>
-
-      ${garansiHTML(s)}
-
-      <div class="p-feat">
+      </div></div>`;
+  }
+  function footerHTML() {
+    return `      <div class="p-feat">
         <div class="it"><div class="fi">${I.FEAT.original}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
         <div class="it"><div class="fi">${I.FEAT.kualitas}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
         <div class="it"><div class="fi">${I.FEAT.harga}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
@@ -127,6 +103,35 @@
           </div>
         </div>
       </div>`;
+  }
+
+  /** Membuat HTML poster ke dalam elemen el (ukuran 1080x1440). */
+  function render(el, s, photoUrl) {
+    const hasCap = !!(s.deskripsi || '').trim();
+    const zoom = Math.max(0.5, Math.min(1.6, Number(s.zoom) || 1));
+    const geser = Number(s.geserY) || 0;
+    const photo = photoUrl
+      ? `<div class="img" style="background-image:url('${photoUrl}');transform:translateY(${geser}px) scale(${zoom});"></div>`
+      : `<div class="ph"><div>FOTO LAPTOP</div><div style="font-size:26px;font-weight:600">Pilih foto dari galeri / kamera</div></div>`;
+    const kond = (s.kondisi || '').trim();
+
+    el.innerHTML = `${headerHTML()}
+      ${badgeHTML(s.garansi, s.nonText)}
+      <div class="p-plane">${PLANE}</div>
+
+      <div class="p-card">
+        <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
+        <div class="p-left">
+          ${hasCap ? `<div class="p-capsule">${esc(s.deskripsi)}</div>` : ''}
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}</div>
+        </div>
+        <div class="p-specs">${specsHTML(s.specs)}</div>
+        <div class="p-price">RP. ${rupiah(s.harga)}</div>
+      </div>
+
+      ${garansiHTML(s)}
+
+      ${footerHTML()}`;
     fit(el);
   }
 
@@ -192,5 +197,85 @@
     return canvas.toDataURL('image/png');
   }
 
-  window.Poster = { render, exportPNG, rupiah };
+  // ======================= MODE B: KATALOG GRID =======================
+  function gridSpecs(it) {
+    const sp = (it.specs || []).filter((x) => (x.value || '').trim());
+    const pick = [];
+    ['cpu', 'ram', 'ssd', 'hdd', 'gpu', 'layar'].forEach((k) => sp.forEach((x) => { if (x.icon === k && !pick.includes(x) && pick.length < 3) pick.push(x); }));
+    sp.forEach((x) => { if (!pick.includes(x) && pick.length < 3) pick.push(x); });
+    return pick;
+  }
+  function gridGaransi(g) {
+    if (g === 'non') return '<span class="g-tag non">SIAP PAKAI</span>';
+    return `<span class="g-tag">GARANSI ${g === '3' ? 3 : 1} BLN</span>`;
+  }
+  /** items: [{...stok, photo}] 4–9 unit; opts: {judul} */
+  function renderGrid(el, items, opts) {
+    const n = items.length;
+    const cols = n <= 4 ? 2 : 3;
+    const rows = Math.max(1, Math.ceil(n / cols));
+    const judul = (opts && opts.judul) || 'KATALOG LAPTOP READY STOK';
+    el.innerHTML = `${headerHTML()}
+      <div class="p-badge"><div class="in"><div class="t1">READY</div><div class="t2">STOK</div></div></div>
+      <div class="p-plane">${PLANE}</div>
+      <div class="g-wrap">
+        <div class="g-title">${esc(judul)}</div>
+        <div class="g-grid c${cols}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);">
+          ${items.map((it) => `<div class="g-card">
+            <div class="g-photo">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${gridGaransi(it.garansi)}</div>
+            <div class="g-name">${esc(it.nama)}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</div>
+            <div class="g-specs">${gridSpecs(it).map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
+            <div class="g-price">RP. ${rupiah(it.harga)}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="g-note">Garansi Toko Amanah sesuai keterangan tiap unit • Stok terbatas, tanyakan ketersediaan via WhatsApp</div>
+      ${footerHTML()}`;
+    fitGrid(el, cols);
+  }
+  function fitGrid(el, cols) {
+    const base = cols === 2 ? 1 : 0.8;
+    el.querySelectorAll('.g-card').forEach((card) => {
+      const name = card.querySelector('.g-name');
+      const sp = card.querySelector('.g-specs');
+      const photo = card.querySelector('.g-photo');
+      const pr = card.querySelector('.g-price');
+      pr.style.fontSize = Math.round(44 * base) + 'px';
+      let fs = Math.round(38 * base);
+      const setName = () => { name.style.fontSize = fs + 'px'; };
+      setName();
+      // nama maksimal 2 baris
+      while (fs > 16 && name.offsetHeight > fs * 1.04 * 2 + 2) { fs--; setName(); }
+      let ss = Math.round(23 * base);
+      const apply = () => sp.querySelectorAll('.g-sp').forEach((r) => {
+        r.style.fontSize = ss + 'px';
+        const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.3) + 'px'; i.style.padding = Math.round(ss * 0.2) + 'px';
+      });
+      apply();
+      // foto minimal 38% tinggi kartu
+      const minPhoto = card.clientHeight * 0.34;
+      const floor = Math.round(18 * base);
+      while (ss > floor && photo.clientHeight < minPhoto) { ss--; apply(); }
+      const rows = [...sp.querySelectorAll('.g-sp')];
+      while (rows.length > 1 && photo.clientHeight < minPhoto) { rows.pop().remove(); }
+      while (fs > Math.round(26 * base) && photo.clientHeight < minPhoto) { fs--; setName(); }
+    });
+  }
+  async function exportGridPNG(items, opts, scale) {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const stage = document.getElementById('exportStage');
+    stage.innerHTML = '<div class="poster"></div>';
+    const el = stage.firstChild;
+    renderGrid(el, items, opts);
+    await Promise.all(items.filter((x) => x.photo).map((x) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = x.photo; })));
+    await new Promise((r) => setTimeout(r, 60));
+    const canvas = await html2canvas(el, {
+      scale: scale || 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+      width: 1080, height: 1440, windowWidth: 1200, windowHeight: 1600, scrollX: 0, scrollY: 0,
+    });
+    stage.innerHTML = '';
+    return canvas.toDataURL('image/png');
+  }
+
+  window.Poster = { render, exportPNG, renderGrid, exportGridPNG, rupiah };
 })();

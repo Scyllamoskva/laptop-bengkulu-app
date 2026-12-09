@@ -8,11 +8,11 @@
     { icon: 'ram', label: 'RAM', value: '' },
     { icon: 'ssd', label: 'Penyimpanan', value: '' },
     { icon: 'layar', label: 'Layar', value: '' },
-    { icon: 'keyboard', label: 'Keyboard', value: '' },
-    { icon: 'webcam', label: 'Fitur & Port', value: '' },
+    { icon: 'keyboard', label: 'Keyboard/OS', value: '' },
+    { icon: 'port', label: 'Fitur & Port', value: '' },
   ];
   const blank = () => ({
-    editingId: null, nama: '', kondisi: '', warnaJudul: 'navy', deskripsi: '', harga: 0, garansi: '1',
+    editingId: null, nama: '', kondisi: '', warnaJudul: 'navy', deskripsi: '', harga: 0, hargaModal: 0, garansi: '1',
     part: 'SSD, LCD, RAM, Baterai', nonText: 'UNIT SIAP PAKAI', zoom: 1, geserY: 0,
     specs: JSON.parse(JSON.stringify(DEFAULT_SPECS)),
   });
@@ -23,7 +23,7 @@
   const F = {
     nama: $('#fNama'), kondisi: $('#fKondisi'), warna: $('#fWarna'), deskripsi: $('#fDeskripsi'),
     harga: $('#fHarga'), garansi: $('#fGaransi'), part: $('#fPart'), nonText: $('#fNonText'),
-    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'),
+    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'),
   };
 
   // ---------- pratinjau ----------
@@ -39,7 +39,10 @@
   let rT;
   function refresh(immediate) {
     clearTimeout(rT);
-    const run = () => { Poster.render(preview, state, photo); saveDraft(); };
+    const run = () => {
+      if (mode === 'grid') { renderGridPreview(); return; }
+      Poster.render(preview, state, photo); saveDraft();
+    };
     if (immediate) run(); else rT = setTimeout(run, 120);
   }
   function saveDraft() { Store.LS.set(DRAFT_KEY, state); }
@@ -54,6 +57,7 @@
     F.deskripsi.value = state.deskripsi || '';
     F.harga.value = state.harga ? Number(state.harga).toLocaleString('id-ID').replace(/,/g, '.') : '';
     F.garansi.value = state.garansi || '1';
+    F.modal.value = state.hargaModal ? Number(state.hargaModal).toLocaleString('id-ID').replace(/,/g, '.') : '';
     F.part.value = state.part || 'SSD, LCD, RAM, Baterai';
     F.nonText.value = state.nonText || 'UNIT SIAP PAKAI';
     F.zoom.value = Math.round((state.zoom || 1) * 100);
@@ -80,6 +84,7 @@
   F.nonText.addEventListener('change', () => { state.nonText = F.nonText.value; refresh(); });
   F.garansi.addEventListener('change', () => { state.garansi = F.garansi.value; toggleGaransiFields(); refresh(); });
   App.bindRupiahInput(F.harga, () => { state.harga = num(F.harga.value); refresh(); });
+  App.bindRupiahInput(F.modal, () => { state.hargaModal = num(F.modal.value); saveDraft(); });
   F.zoom.addEventListener('input', () => { state.zoom = F.zoom.value / 100; $('#zoomVal').textContent = F.zoom.value + '%'; refresh(); });
   F.geser.addEventListener('input', () => { state.geserY = Number(F.geser.value); refresh(); });
 
@@ -147,22 +152,34 @@
   });
 
   // ---------- simpan / bagikan ----------
-  const posterName = () => `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`;
+  const posterName = () => mode === 'grid' ? `Katalog_LaptopBengkulu_${App.fileStamp()}.png` : `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`;
   async function makePNG() {
+    if (mode === 'grid' && (gridSel.length < 4 || gridSel.length > 9)) throw new Error('Pilih 4 sampai 9 unit untuk katalog grid');
     loading(true, 'Membuat poster HD...');
-    try { return await Poster.exportPNG(state, photo, Number(F.scale.value) || 2); }
+    try {
+      if (mode === 'grid') return await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value }, Number(F.scale.value) || 2);
+      return await Poster.exportPNG(state, photo, Number(F.scale.value) || 2);
+    }
     finally { loading(false); }
+  }
+  function gridWAText() {
+    const L = ['*KATALOG LAPTOP BENGKULU* 💻✅', ''];
+    gridSel.map((id) => App.Stok.get(id)).filter(Boolean).forEach((it, i) => {
+      L.push(`${i + 1}. *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}* – ${App.rp(it.harga)} (${App.garansiLabel(it.garansi)})`);
+    });
+    L.push('', `📞 Info & order: ${App.TOKO.wa}`, `📱 TikTok & IG @${App.TOKO.tiktok} | FB ${App.TOKO.fb}`);
+    return L.join('\n');
   }
   $('#btnSavePoster').addEventListener('click', async () => {
     try { const url = await makePNG(); loading(true, 'Menyimpan...'); await App.saveImage(url, posterName()); }
-    catch (e) { toast('Gagal membuat gambar: ' + e.message); }
+    catch (e) { toast(e.message); }
     finally { loading(false); }
   });
   $('#btnSharePoster').addEventListener('click', async () => {
     try {
       const url = await makePNG();
-      await App.shareImage(url, posterName(), App.stokWAText(state));
-    } catch (e) { toast('Gagal membagikan: ' + e.message); }
+      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : App.stokWAText(state));
+    } catch (e) { toast(e.message); }
   });
 
   // ---------- stok ----------
@@ -173,7 +190,7 @@
       id: old ? old.id : Store.uid(), status: old ? old.status : 'ready',
       created: old ? old.created : undefined,
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
-      harga: state.harga, garansi: state.garansi, part: state.part, nonText: state.nonText,
+      harga: state.harga, hargaModal: state.hargaModal || (old ? old.hargaModal : 0) || 0, garansi: state.garansi, part: state.part, nonText: state.nonText,
       zoom: state.zoom, geserY: state.geserY,
       specs: state.specs.filter((s) => (s.value || '').trim() || (s.label || '').trim()),
     };
@@ -189,8 +206,76 @@
     fillForm(); refresh(true); window.scrollTo(0, 0);
   });
 
+  // ---------- MODE: satuan / grid ----------
+  let mode = 'satuan';
+  let gridSel = Store.LS.get('lb_grid_sel', []);
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('#posterMode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+    $('#singlePanel').hidden = m !== 'satuan';
+    $('#gridPanel').hidden = m !== 'grid';
+    if (m === 'grid') renderGridList();
+    refresh(true);
+  }
+  document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  const readyStok = () => App.Stok.all().filter((x) => (x.status || 'ready') === 'ready');
+  async function gridItems() {
+    const out = [];
+    for (const id of gridSel) {
+      const it = App.Stok.get(id);
+      if (it) out.push(Object.assign({}, it, { photo: await Store.Photos.get(id) }));
+    }
+    return out;
+  }
+  let gT;
+  async function renderGridPreview() {
+    const items = await gridItems();
+    if (!items.length) {
+      preview.innerHTML = '<div style="padding:200px 80px;text-align:center;font:600 44px Barlow,sans-serif;color:#8A9AC8">Centang 4–9 unit dari daftar di bawah untuk membuat katalog grid</div>';
+      return;
+    }
+    Poster.renderGrid(preview, items, { judul: $('#gJudul').value });
+  }
+  function saveSel() {
+    gridSel = gridSel.filter((id) => App.Stok.get(id));
+    Store.LS.set('lb_grid_sel', gridSel);
+    $('#gridCount').textContent = `${gridSel.length} dipilih`;
+    $('#gridCount').style.background = gridSel.length >= 4 && gridSel.length <= 9 ? '#DDF5E5' : '#FFF1D6';
+  }
+  async function renderGridList() {
+    saveSel();
+    const list = readyStok();
+    $('#gridList').innerHTML = list.map((it) => {
+      const n = gridSel.indexOf(it.id);
+      return `<label class="g-pick"><input type="checkbox" data-id="${it.id}" ${n >= 0 ? 'checked' : ''}>
+        <span class="t" data-gt="${it.id}">💻</span>
+        <span class="i"><b>${esc(it.nama)} ${esc(it.kondisi || '')}</b>${App.rp(it.harga)} • ${App.garansiLabel(it.garansi)}</span>
+        ${n >= 0 ? `<span class="no">${n + 1}</span>` : ''}</label>`;
+    }).join('') || '<p class="hint">Belum ada stok ready.</p>';
+    for (const el of document.querySelectorAll('[data-gt]')) {
+      const p = await Store.Photos.get(el.dataset.gt);
+      if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
+    }
+  }
+  $('#gridList').addEventListener('change', (e) => {
+    const id = e.target.dataset.id; if (!id) return;
+    if (e.target.checked) {
+      if (gridSel.length >= 9) { e.target.checked = false; toast('Maksimal 9 unit'); return; }
+      gridSel.push(id);
+    } else gridSel = gridSel.filter((x) => x !== id);
+    renderGridList(); refresh();
+  });
+  $('#gAuto').addEventListener('click', () => {
+    gridSel = readyStok().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((x) => x.id);
+    renderGridList(); refresh(true);
+  });
+  $('#gClear').addEventListener('click', () => { gridSel = []; renderGridList(); refresh(true); });
+  $('#gJudul').addEventListener('input', () => refresh());
+  document.addEventListener('stokchange', () => { if (mode === 'grid') { renderGridList(); refresh(); } });
+
   /** Dipanggil dari tab Stok: muat unit ke form poster */
   async function load(item, asNew) {
+    if (mode !== 'satuan') setMode('satuan');
     state = Object.assign(blank(), JSON.parse(JSON.stringify(item)));
     state.editingId = asNew ? null : item.id;
     if (!state.specs || !state.specs.length) state.specs = JSON.parse(JSON.stringify(DEFAULT_SPECS));
@@ -201,6 +286,7 @@
     refresh(true);
   }
   function newItem() {
+    if (mode !== 'satuan') setMode('satuan');
     state = blank(); photo = null; Store.Photos.set('draft', null);
     fillForm(); App.show('poster'); refresh(true);
     setTimeout(() => F.nama.focus(), 200);
