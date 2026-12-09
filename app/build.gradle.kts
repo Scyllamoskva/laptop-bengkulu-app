@@ -11,8 +11,8 @@ android {
         applicationId = "id.laptopbengkulu.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
@@ -43,3 +43,13 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.biometric:biometric:1.1.0")
 }
+
+// Satu basis kode: aplikasi web ada di folder /web (juga dipakai PWA desktop di GitHub Pages).
+// Saat build Android, isi /web disalin otomatis ke src/main/assets agar dimuat WebView.
+val syncWebAssets by tasks.registering(Sync::class) {
+    from(rootProject.layout.projectDirectory.dir("web")) {
+        exclude("sw.js", "manifest.webmanifest")
+    }
+    into(layout.projectDirectory.dir("src/main/assets"))
+}
+tasks.named("preBuild") { dependsOn(syncWebAssets) }

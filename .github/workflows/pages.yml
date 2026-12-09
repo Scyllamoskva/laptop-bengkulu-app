@@ -1,0 +1,46 @@
+name: Deploy PWA (GitHub Pages)
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["web/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v5
+
+      - name: Siapkan service worker (versi cache + daftar file offline)
+        # versi cache diganti tiap deploy agar PWA di desktop otomatis mengambil file terbaru
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" web/sw.js
+          LIST=$(cd web && find . -type f ! -name 'sw.js' ! -name '*.map' | sed 's|^\./||' | sort | sed "s/.*/, '&'/" | tr -d '\n')
+          sed -i "s|/\*__ASSETS__\*/|${LIST}|" web/sw.js
+          node --check web/sw.js
+
+      - name: Siapkan Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload folder web
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+
+      - name: Deploy ke GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

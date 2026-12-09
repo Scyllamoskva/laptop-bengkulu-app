@@ -1,6 +1,6 @@
 /* Urutan start aplikasi: buka database IndexedDB dulu, baru muat modul-modul aplikasi. */
 (function () {
-  const SCRIPTS = ['js/poster.js', 'js/app.js', 'js/common.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/tab-cctv.js', 'js/tab-nota.js', 'js/settings.js', 'js/auth.js'];
+  const SCRIPTS = ['js/poster.js', 'js/app.js', 'js/common.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/tab-cctv.js', 'js/tab-nota.js', 'js/settings.js', 'js/sync.js', 'js/auth.js'];
   function load(src) {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
@@ -24,4 +24,9 @@
     }
     try { for (const src of SCRIPTS) await load(src); } catch (e) { console.error(e); fatal(e.message); }
   })();
+  // Versi web (PWA): service worker hanya untuk aset statis agar bisa dibuka offline. Tidak dipakai di aplikasi Android.
+  const inApp = !!(window.AndroidBridge && window.AndroidBridge.isApp);
+  if (!inApp && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/appassets\.androidplatform\.net/.test(location.host)) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW gagal', e)));
+  }
 })();

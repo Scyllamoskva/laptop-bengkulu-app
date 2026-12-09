@@ -4,19 +4,25 @@
   const DRAFT_KEY = 'lb_nota_draft';
   const HIST_KEY = 'lb_nota_riwayat';
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-  /** Nomor urut unik per hari: LB-YYMMDD-001, 002, ... (ambil nomor terbesar di riwayat + 1) */
+  /** Nomor unik per perangkat per hari: LB-YYMMDD-<KODE>-001, 002, ... (KODE = kode perangkat, mis. HP / PC)
+   *  sehingga nota dari HP & PC tidak pernah bentrok saat disinkronkan. */
   function nextNo() {
     const d = new Date(); const p = (x) => String(x).padStart(2, '0');
-    const base = `LB-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}`;
+    const base = `LB-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${App.Device.info().code}`;
     const max = Store.LS.get(HIST_KEY, []).reduce((m, x) => {
-      const mt = String(x.no || '').match(/^(LB-\d{6})-(\d+)$/);
-      return mt && mt[1] === base ? Math.max(m, +mt[2]) : m;
+      const no = String(x.no || '');
+      return no.startsWith(base + '-') && /^\d+$/.test(no.slice(base.length + 1)) ? Math.max(m, +no.slice(base.length + 1)) : m;
     }, 0);
     return `${base}-${String(max + 1).padStart(3, '0')}`;
   }
   const noDipakai = (no) => Store.LS.get(HIST_KEY, []).some((x) => x.no === no);
   /** Isi nota yang dibandingkan untuk mendeteksi simpan ganda */
   const sig = (x) => JSON.stringify(['tanggal', 'nama', 'wa', 'alamat', 'items', 'diskon', 'bayar', 'metode', 'garansi', 'catatan'].map((k) => x[k]));
+  // nota lama belum punya id → beri id tetap (dipakai sinkronisasi)
+  (function migrateIds() {
+    const h = Store.LS.get(HIST_KEY, []);
+    if (h.some((x) => !x.id)) Store.LS.set(HIST_KEY, h.map((x) => (x.id ? x : Object.assign({ id: 'nota-' + x.no + '-' + (x.saved || 0) }, x))));
+  })();
   const blank = () => ({ no: nextNo(), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '',
     metode: 'Tunai', garansi: 'Garansi 1 Bulan (Mesin & Part)', catatan: '', stokIds: [] });
 
@@ -180,12 +186,18 @@
     if (same && sig(same) === sig(n)) { toast(`Nota ${n.no} sudah tersimpan`); return; }
     // selalu tambah sebagai transaksi baru; jika nomor sudah dipakai, beri nomor berikutnya
     let info = '';
-    if (same || !n.no.trim()) { n.no = nextNo(); F.no.value = n.no; info = ` sebagai ${n.no}`; render(); }
+    // nomor otomatis dari kode perangkat lama (kode baru saja diganti) → pakai nomor dengan kode sekarang
+    const mt = /^LB-\d{6}-([A-Z0-9]+)-\d{3}$/.exec(n.no.trim());
+    const kodeLama = mt && mt[1] !== App.Device.info().code;
+    if (same || !n.no.trim() || kodeLama) { n.no = nextNo(); F.no.value = n.no; info = ` sebagai ${n.no}`; render(); }
     const t = totals();
-    const rec = JSON.parse(JSON.stringify(Object.assign({}, n, { total: t.total, sub: t.sub, lunas: t.sisa === 0, saved: Date.now() })));
+    const rec = JSON.parse(JSON.stringify(Object.assign({}, n, { id: Store.uid(), total: t.total, sub: t.sub, lunas: t.sisa === 0, saved: Date.now() })));
+    delete rec.voidedAt; delete rec.voidReason;
     rec.items.forEach((x) => { if (!x.div) x.div = guessDiv(x.nama); });
+    // riwayat nota hanya bertambah (append-only); pembatalan memakai VOID, bukan hapus
     hist.unshift(rec);
-    Store.LS.set(HIST_KEY, hist.slice(0, 1000));
+    Store.LS.set(HIST_KEY, hist);
+    App.Changes.log('nota', rec.id, rec.no, null, rec, 'NOTA_BARU');
     renderRiwayat(); renderFin();
     // tawarkan ubah status stok jadi TERJUAL bila nota lunas
     const units = (n.stokIds || []).map((id) => App.Stok.get(id)).filter((it) => it && it.status !== 'terjual');
@@ -266,10 +278,11 @@
   }
   const tglPendek = (ms) => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   function badgeGaransi(g) {
-    if (!g.hari) return '<span class="wb none">TANPA GARANSI</span>';
+    if (!g.hari) return '<span class="wb none">Tanpa Garansi</span>';
     if (g.sisa < 0) return '<span class="wb end">GARANSI HABIS</span>';
     return `<span class="wb ok">GARANSI AKTIF (${g.sisa === 0 ? 'Hari Terakhir' : `Sisa ${g.sisa} Hari`})</span>`;
   }
+  const notaVoid = (x) => !!x.voidedAt;
   const notaLunas = (x) => (x.lunas != null ? !!x.lunas : x.bayar === '' || x.bayar == null || num(x.bayar) >= num(x.total));
 
   function renderRiwayat() {
@@ -282,12 +295,13 @@
         return `<div class="wl"><span class="nm">${esc(it.nama.length > 46 ? it.nama.slice(0, 44) + '…' : it.nama)}</span>${it.sn ? ` • SN ${esc(it.sn)}` : ''}<br>
           ${g.hari ? `s/d ${tglPendek(g.end)} ` : ''}${badgeGaransi(g)}</div>`;
       }).join('') + (items.length > shown.length ? `<div class="wl">+${items.length - shown.length} item lainnya</div>` : '');
-      return `<div class="riwayat-item" data-i="${i}">
-      <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}<span class="rw-st ${notaLunas(x) ? 'l' : 'b'}">${notaLunas(x) ? 'LUNAS' : 'BELUM LUNAS'}</span>
+      const vd = notaVoid(x);
+      return `<div class="riwayat-item ${vd ? 'void' : ''}" data-i="${i}">
+      <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}${vd ? '<span class="rw-st v">DIBATALKAN (VOID)</span>' : `<span class="rw-st ${notaLunas(x) ? 'l' : 'b'}">${notaLunas(x) ? 'LUNAS' : 'BELUM LUNAS'}</span>`}
         <div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div>
-        <div class="gl">${gl}</div></div>
+        ${vd ? `<div class="vr">Dibatalkan ${esc(new Date(x.voidedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : `<div class="gl">${gl}</div>`}</div>
       <button class="btn small ghost" data-a="buka">Buka</button>
-      <button class="btn small danger" data-a="hapus">✕</button></div>`;
+      ${vd ? '' : '<button class="btn small danger" data-a="void" title="Batalkan nota (VOID)">VOID</button>'}</div>`;
     }).join('') : '<p class="hint">Belum ada nota tersimpan.</p>';
   }
 
@@ -314,7 +328,8 @@
     const m = +$('#finBulan').value, y = +$('#finTahun').value;
     const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
     const notas = Store.LS.get(HIST_KEY, []).filter((x) => String(x.tanggal || '').startsWith(prefix));
-    const lunas = notas.filter(notaLunas);
+    const aktif = notas.filter((x) => !notaVoid(x));
+    const lunas = aktif.filter(notaLunas);
     const D = { laptop: { o: 0, m: 0 }, cctv: { o: 0, m: 0 } };
     let tanpaModal = 0;
     lunas.forEach((x) => {
@@ -344,22 +359,39 @@
         ${row('💻 Laptop Seken', D.laptop)}
         ${row('📹 CCTV & Jasa Instalasi', D.cctv)}
       </div>
-      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} nota lunas dihitung${notas.length - lunas.length ? `, ${notas.length - lunas.length} nota belum lunas tidak dihitung` : ''}.${tanpaModal ? ` ⚠️ ${tanpaModal} barang belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
+      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} nota aktif & lunas dihitung${aktif.length - lunas.length ? `, ${aktif.length - lunas.length} belum lunas` : ''}${notas.length - aktif.length ? `, ${notas.length - aktif.length} nota VOID` : ''} tidak dihitung.${tanpaModal ? ` ⚠️ ${tanpaModal} barang belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
   }
   $('#finBulan').addEventListener('change', renderFin);
   $('#finTahun').addEventListener('change', renderFin);
 
-  let delPending = -1;
   $('#nRiwayat').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const i = +b.closest('.riwayat-item').dataset.i;
     const hist = Store.LS.get(HIST_KEY, []);
-    if (b.dataset.a === 'buka') { n = Object.assign(blank(), hist[i]); fill(); window.scrollTo(0, 0); toast('Nota dibuka'); }
-    else {
-      if (delPending !== i) { delPending = i; toast('Tekan ✕ sekali lagi untuk menghapus nota'); setTimeout(() => (delPending = -1), 3000); return; }
-      hist.splice(i, 1); Store.LS.set(HIST_KEY, hist); delPending = -1; renderRiwayat(); renderFin();
-    }
+    const x = hist[i]; if (!x) return;
+    if (b.dataset.a === 'buka') {
+      n = Object.assign(blank(), x); delete n.id; delete n.voidedAt; delete n.voidReason; fill(); window.scrollTo(0, 0);
+      toast(notaVoid(x) ? 'Nota VOID dibuka (simpan ulang = nota baru)' : 'Nota dibuka');
+    } else voidSheet(x);
   });
+  /** Batalkan nota: nota tetap ada di riwayat, ditandai VOID + alasan */
+  function voidSheet(x) {
+    App.sheet(`Batalkan Nota ${x.no}?`, `
+      <p>Nota <b>tidak dihapus</b>, hanya ditandai <b>DIBATALKAN (VOID)</b> dan tidak dihitung di rekap keuangan.</p>
+      <label>Alasan pembatalan</label><input id="vAlasan" type="text" placeholder="mis. salah input / pembeli batal">
+      <div class="action-row mt"><button class="btn danger" id="vYa" type="button">Ya, VOID nota</button><button class="btn ghost" id="vNo" type="button">Batal</button></div>`,
+    (root, close) => {
+      root.querySelector('#vNo').addEventListener('click', close);
+      root.querySelector('#vYa').addEventListener('click', () => {
+        const hist = Store.LS.get(HIST_KEY, []);
+        const rec = hist.find((h) => h.id === x.id); if (!rec || rec.voidedAt) { close(); return; }
+        rec.voidedAt = new Date().toISOString(); rec.voidReason = root.querySelector('#vAlasan').value.trim();
+        Store.LS.set(HIST_KEY, hist);
+        App.Changes.log('nota', rec.id, rec.no, { voidedAt: null, voidReason: null }, { voidedAt: rec.voidedAt, voidReason: rec.voidReason || null }, 'NOTA_VOID');
+        close(); renderRiwayat(); renderFin(); toast(`Nota ${rec.no} dibatalkan (VOID)`);
+      });
+    });
+  }
 
   document.addEventListener('stokchange', renderItems);
   document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRiwayat(); } });
@@ -367,6 +399,7 @@
   fill(); renderRiwayat(); finInit(); renderFin();
 
   document.addEventListener('datarestored', () => { n = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {})); fill(); renderRiwayat(); finInit(); renderFin(); });
+  document.addEventListener('syncapplied', () => { renderRiwayat(); finInit(); renderFin(); renderItems(); });
 
   App.NotaTab = { addFromStok, fromCCTV };
 })();

@@ -6,10 +6,65 @@
   const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '0');
 
   // ======================= DATABASE =======================
+  // kunci penggabungan: MEREK|KODE (huruf besar, spasi dirapikan, tanda "-" tetap). Tanpa kode → pakai nama barang.
+  const normKey = App.normKey;
+  const keyOf = (x) => normKey(x.merek) + '|' + normKey(x.kode || x.nama);
+  // nama kolom di paket update: modal → modal_kib, jual → harga_user
+  const view = (x) => x && ({ merek: x.merek || '', kode: x.kode || '', tipe: x.tipe || '', nama: x.nama || '', satuan: x.satuan || '',
+    modal_kib: Number(x.modal) || 0, harga_user: Number(x.jual) || 0, deletedAt: x.deletedAt || null });
+  const title = (x) => [x.merek, x.kode || x.nama].filter(Boolean).join(' ');
   const DB = {
-    all() { return Store.LS.get(DB_KEY, null) || []; },
+    raw() { return Store.LS.get(DB_KEY, null) || []; },
+    all() { return this.raw().filter((x) => !x.deletedAt); },
     save(l) { Store.LS.set(DB_KEY, l); },
     get(id) { return this.all().find((x) => x.id === id); },
+    keyOf, view, title,
+    /** cari produk aktif dengan kunci sama (atau produk lama tanpa kode yang namanya diawali kode tsb) */
+    findByKey(x) {
+      const k = keyOf(x), all = this.all();
+      let hit = all.find((y) => keyOf(y) === k);
+      if (!hit && x.kode) {
+        const m = normKey(x.merek), kd = normKey(x.kode);
+        hit = all.find((y) => !y.kode && normKey(y.merek) === m && (normKey(y.nama) === kd || normKey(y.nama).startsWith(kd + ' ')));
+      }
+      return hit;
+    },
+    upsert(p, opt) {
+      const l = this.raw(); const i = l.findIndex((x) => x.id === p.id);
+      const before = i >= 0 ? l[i] : null;
+      p = Object.assign({}, p, { updated: Date.now() });
+      if (i >= 0) l[i] = p; else l.unshift(p);
+      this.save(l);
+      if (!(opt && opt.silent)) App.Changes.log('cctv', p.id, title(p), before && !before.deletedAt ? view(before) : null, view(p));
+      return p;
+    },
+    /** hapus = soft delete */
+    remove(id) {
+      const p = this.raw().find((x) => x.id === id); if (!p || p.deletedAt) return;
+      this.upsert(Object.assign({}, p, { deletedAt: new Date().toISOString() }));
+    },
+    /** gabungkan hasil impor: kunci sama → perbarui produk lama (kolom kosong tidak menimpa nilai lama) */
+    merge(items, replace) {
+      const map = new Map(); let dup = 0;
+      items.forEach((x) => { const k = keyOf(x); if (map.has(k)) { map.delete(k); dup++; } map.set(k, x); }); // baris terakhir menang
+      const res = { tambah: 0, ubah: 0, sama: 0, dup };
+      const keep = new Set();
+      map.forEach((x) => {
+        const old = this.findByKey(x);
+        if (!old) { this.upsert(x); keep.add(x.id); res.tambah++; return; }
+        const merged = Object.assign({}, old);
+        // kolom kosong tidak menimpa; merek/kode yang sama (beda huruf/spasi saja) tetap memakai tulisan lama
+        ['merek', 'kode', 'nama', 'satuan'].forEach((f) => { if (String(x[f] || '').trim() && normKey(x[f]) !== normKey(old[f])) merged[f] = String(x[f]).trim(); });
+        if (x.tipe && (!old.tipe || old.tipe === 'Lainnya')) merged.tipe = x.tipe;
+        if (Number(x.modal)) merged.modal = Number(x.modal);
+        if (Number(x.jual)) merged.jual = Number(x.jual);
+        keep.add(old.id);
+        if (JSON.stringify(view(merged)) === JSON.stringify(view(old))) { res.sama++; return; }
+        this.upsert(merged); res.ubah++;
+      });
+      if (replace) this.all().forEach((x) => { if (!keep.has(x.id)) this.remove(x.id); });
+      return res;
+    },
   };
   if (Store.LS.get(DB_KEY, null) == null) DB.save(window.SEED_CCTV_DB || []);
   App.CctvDB = DB;
@@ -29,12 +84,12 @@
     const all = DB.all();
     const q = $('#dbCari').value.trim().toLowerCase();
     const t = $('#dbFilter').value;
-    const items = all.filter((x) => (!t || x.tipe === t) && (!q || (x.merek + ' ' + x.nama + ' ' + x.tipe).toLowerCase().includes(q)));
+    const items = all.filter((x) => (!t || x.tipe === t) && (!q || (x.merek + ' ' + (x.kode || '') + ' ' + x.nama + ' ' + x.tipe).toLowerCase().includes(q)));
     const tanpaModal = all.filter((x) => !Number(x.modal)).length;
     $('#dbSummary').innerHTML = `<b>${all.length}</b> produk${tanpaModal ? ` • <span style="color:#C4420A">${tanpaModal} belum ada harga modal K.I.B</span>` : ''}`;
     $('#dbList').innerHTML = items.length ? items.map((x) => `<div class="db-item" data-id="${x.id}">
       <div class="i"><span class="tipe-chip">${esc(x.tipe)}</span><b>${esc(x.nama)}</b>
-        <div class="m">${esc(x.merek || '-')} • per ${esc(x.satuan || 'unit')}</div>
+        <div class="m">${esc(x.merek || '-')}${x.kode ? ' • ' + esc(x.kode) : ''} • per ${esc(x.satuan || 'unit')}</div>
         <div class="p"><span class="k owner-only">K.I.B ${rp(x.modal)} • </span><span class="u">USER ${rp(x.jual)}</span>
         ${Number(x.modal) ? `<span class="owner-only" style="color:#137A3C"> • laba ${rp(x.jual - x.modal)}</span>` : ''}</div></div>
       <button class="btn small ghost" data-a="edit">Edit</button>
@@ -49,20 +104,23 @@
     if (b.dataset.a === 'edit') dbSheet(DB.get(id));
     else {
       if (delPending !== id) { delPending = id; toast('Tekan ✕ sekali lagi untuk menghapus'); setTimeout(() => (delPending = null), 3000); return; }
-      DB.save(DB.all().filter((x) => x.id !== id)); renderDb(); toast('Produk dihapus');
+      DB.remove(id); renderDb(); fillPickers(); toast('Produk dihapus');
     }
   });
   $('#dbTambah').addEventListener('click', () => dbSheet(null));
 
   function dbSheet(p) {
     const isNew = !p;
-    p = p ? Object.assign({}, p) : { id: Store.uid(), merek: '', tipe: 'Kamera', nama: '', modal: 0, jual: 0, satuan: 'unit' };
+    p = p ? Object.assign({}, p) : { id: Store.uid(), merek: '', kode: '', tipe: 'Kamera', nama: '', modal: 0, jual: 0, satuan: 'unit' };
     App.sheet(isNew ? 'Tambah Produk CCTV' : 'Edit Produk CCTV', `
       <div class="grid2">
         <div><label>Merek</label><input id="pdMerek" type="text" value="${esc(p.merek)}"></div>
         <div><label>Tipe</label><select id="pdTipe">${window.CCTV_TIPE.map((t) => `<option ${t === p.tipe ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div>
-      <label>Nama Barang</label><input id="pdNama" type="text" value="${esc(p.nama)}">
+      <div class="grid2">
+        <div><label>Kode / Tipe Produk</label><input id="pdKode" type="text" value="${esc(p.kode || '')}" placeholder="mis. DS-2CE16D0T-EXIPF" autocapitalize="characters"></div>
+        <div><label>Nama Barang</label><input id="pdNama" type="text" value="${esc(p.nama)}"></div>
+      </div>
       <div class="grid2">
         <div><label>Harga Modal (K.I.B)</label><input id="pdModal" type="text" inputmode="numeric" value="${fmt(p.modal)}"></div>
         <div><label>Harga Jual Default (USER)</label><input id="pdJual" type="text" inputmode="numeric" value="${fmt(p.jual)}"></div>
@@ -75,26 +133,26 @@
       root.querySelector('#pdSave').addEventListener('click', () => {
         const nama = root.querySelector('#pdNama').value.trim();
         if (!nama) { toast('Isi nama barang'); return; }
-        Object.assign(p, { merek: root.querySelector('#pdMerek').value.trim(), tipe: root.querySelector('#pdTipe').value, nama,
+        Object.assign(p, { merek: root.querySelector('#pdMerek').value.trim(), kode: root.querySelector('#pdKode').value.trim(), tipe: root.querySelector('#pdTipe').value, nama,
           modal: num(root.querySelector('#pdModal').value), jual: num(root.querySelector('#pdJual').value), satuan: root.querySelector('#pdSatuan').value.trim() || 'unit' });
-        const l = DB.all(); const i = l.findIndex((x) => x.id === p.id);
-        if (i >= 0) l[i] = p; else l.unshift(p);
-        DB.save(l); close(); renderDb(); toast('Produk disimpan');
+        const twin = DB.all().find((x) => x.id !== p.id && keyOf(x) === keyOf(p));
+        if (twin) { toast(`Sudah ada produk dengan merek & kode sama: ${twin.nama}`); return; }
+        DB.upsert(p); close(); renderDb(); fillPickers(); toast('Produk disimpan');
       });
     });
   }
 
   const EXAMPLE = JSON.stringify([
-    { merek: 'Hikvision', tipe: 'Kamera', nama_barang: 'DS-2CE16D0T-EXIPF 2MP Outdoor', harga_modal: 210000, harga_jual_default: 285000, satuan: 'unit' },
+    { merek: 'Hikvision', kode: 'DS-2CE16D0T-EXIPF', tipe: 'Kamera', nama_barang: 'DS-2CE16D0T-EXIPF 2MP Outdoor', harga_modal: 210000, harga_jual_default: 285000, satuan: 'unit' },
     { merek: 'Hikvision', tipe: 'DVR', nama_barang: 'iDS-7204HQHI-M1/S DVR 4 Channel', harga_modal: 560000, harga_jual_default: 720000 },
     { merek: 'WD', tipe: 'HDD', nama_barang: 'WD Purple 1TB', kib: 690000, user: 820000 },
   ], null, 2);
   const box = App.importBox('cctv', EXAMPLE, (arr, replace) => {
     const items = arr.map(App.normCctv).filter(Boolean);
     if (!items.length) throw new Error('Tidak ada produk yang dikenali (butuh kolom "nama_barang")');
-    DB.save(replace ? items : items.concat(DB.all()));
+    const r = DB.merge(items, replace);
     renderDb(); fillPickers();
-    return items.length;
+    return { n: r.tambah + r.ubah, msg: `${r.tambah} produk baru, ${r.ubah} diperbarui, ${r.sama} tidak berubah` + (r.dup ? ` • ${r.dup} baris duplikat: dipakai baris terakhir` : '') };
   });
   $('#dbImport').innerHTML = box.html;
   box.mount($('#dbImport'));
@@ -326,6 +384,7 @@
     el.titik.value = R.titikManual ? R.titik : '';
     renderRows(); render();
   }
+  document.addEventListener('syncapplied', () => { renderDb(); fillPickers(); });
   document.addEventListener('datarestored', () => { R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {})); fillPickers(); fillForm(); renderDb(); });
   fillPickers(); fillForm();
 })();

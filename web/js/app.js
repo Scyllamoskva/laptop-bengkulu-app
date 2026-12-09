@@ -124,26 +124,110 @@
     return type === 'canvas' ? canvas : canvas.toDataURL(type);
   }
 
-  // ---------- data stok ----------
-  const STOK_KEY = 'lb_stok_v1';
-  const Stok = {
-    all() { return Store.LS.get(STOK_KEY, []); },
-    save(list) { return Store.LS.set(STOK_KEY, list); },
-    get(id) { return this.all().find((x) => x.id === id); },
-    upsert(item) {
+  // ---------- catatan perubahan (untuk paket update WhatsApp) ----------
+  // Setiap tambah/ubah/hapus dicatat di "dev_changes" (khusus perangkat ini, tidak ikut backup).
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user'];
+  const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId'];
+  const same = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
+  const Changes = {
+    KEY: 'dev_changes',
+    all() { return Store.LS.get(this.KEY, []); },
+    /** before/after = objek (sudah memakai nama kolom paket); type opsional memaksa updateType */
+    log(entity, entityId, itemTitle, before, after, type) {
+      const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
+      const diff = [];
+      keys.forEach((k) => {
+        if (IGNORE_FIELDS.includes(k)) return;
+        const b = before ? before[k] : null, a = after ? after[k] : null;
+        if (!before || !same(b, a)) diff.push({ field: k, before: b == null ? null : b, after: a == null ? null : a });
+      });
+      if (!diff.length && !type) return;
+      const groups = [];
+      if (type) groups.push([type, diff]);
+      else if (!before) groups.push(['TAMBAH', diff]);
+      else if (after && after.deletedAt && !before.deletedAt) groups.push(['HAPUS', diff.filter((d) => d.field === 'deletedAt')]);
+      else {
+        const harga = diff.filter((d) => PRICE_FIELDS.includes(d.field));
+        const status = diff.filter((d) => d.field === 'status');
+        const spek = diff.filter((d) => !PRICE_FIELDS.includes(d.field) && d.field !== 'status');
+        if (harga.length) groups.push(['UBAH_HARGA', harga]);
+        if (status.length) groups.push(['UBAH_STATUS', status]);
+        if (spek.length) groups.push(['UBAH_SPEK', spek]);
+      }
       const list = this.all();
-      const i = list.findIndex((x) => x.id === item.id);
+      let n = Store.LS.get('dev_change_n', 0);
+      const now = new Date().toISOString();
+      groups.forEach(([updateType, d]) => {
+        n += 1;
+        list.push({ n, changeId: Store.uid() + n.toString(36), entity, entityId, itemTitle: String(itemTitle || ''), updateType, changedAt: now, diff: d });
+      });
+      Store.LS.set('dev_change_n', n);
+      Store.LS.set(this.KEY, list.slice(-3000));
+    },
+  };
+
+  // ---------- identitas perangkat (untuk nomor nota & paket update) ----------
+  const Device = {
+    info() {
+      let d = Store.LS.get('dev_info', null);
+      if (!d || !d.deviceId) {
+        const rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Store.uid() + Store.uid();
+        d = { deviceId: 'dev-' + rnd, label: isApp ? 'HP-Pemilik' : 'PC-Toko', code: isApp ? 'HP' : 'PC' };
+        Store.LS.set('dev_info', d);
+      }
+      return d;
+    },
+    set(label, code) {
+      const d = this.info();
+      d.label = String(label || '').trim().slice(0, 30) || d.label;
+      d.code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || d.code;
+      Store.LS.set('dev_info', d); return d;
+    },
+  };
+  Device.info();
+
+  // ---------- data stok (IndexedDB store "laptops") ----------
+  const titleOf = (it) => [it.nama, it.kondisi].filter(Boolean).join(' ');
+  const Stok = {
+    /** unit aktif (belum dihapus), terbaru di atas */
+    all() { return Store.Laptops.all().filter((x) => !x.deletedAt).sort((a, b) => (b.created || 0) - (a.created || 0)); },
+    get(id) { const it = Store.Laptops.get(id); return it && !it.deletedAt ? it : undefined; },
+    upsert(item, opt) {
+      const before = Store.Laptops.get(item.id) || null;
       item.updated = Date.now();
-      if (i >= 0) list[i] = item; else { item.created = Date.now(); list.unshift(item); }
-      this.save(list);
+      if (!before || item.created == null) item.created = (before && before.created) || Date.now();
+      Store.Laptops.put(item);
+      if (!(opt && opt.silent)) Changes.log('laptop', item.id, titleOf(item), before && !before.deletedAt ? before : null, item);
       return item;
     },
-    remove(id) { this.save(this.all().filter((x) => x.id !== id)); Store.Photos.del(id); },
+    /** hapus = soft delete (deletedAt), foto ikut dibersihkan bila tidak dipakai lagi */
+    remove(id) {
+      const before = Store.Laptops.get(id); if (!before || before.deletedAt) return;
+      const it = Object.assign({}, before, { deletedAt: new Date().toISOString(), updated: Date.now() });
+      Store.Laptops.put(it);
+      Changes.log('laptop', id, titleOf(it), before, it);
+      Store.LaptopPhotos.gc();
+    },
+    /** impor banyak unit sekaligus; replace = unit lama dihapus (soft delete) */
+    save(items, replace) {
+      if (replace) this.all().forEach((x) => { if (!items.some((y) => y.id === x.id)) this.remove(x.id); });
+      items.forEach((x) => this.upsert(x));
+    },
+    photo(it) { return it && it.photoId ? Store.LaptopPhotos.get(it.photoId) : Promise.resolve(null); },
+    /** simpan foto unit → key unik (hash isi foto) di laptop_photos */
+    async setPhoto(it, dataUrl) {
+      const id = dataUrl ? await Store.LaptopPhotos.add(dataUrl) : null;
+      if ((it.photoId || null) !== id) {
+        if (id) { it.photoId = id; it.photoHash = id; } else { delete it.photoId; delete it.photoHash; }
+      }
+      return it;
+    },
   };
   if (!Store.LS.get('lb_seeded_v1', false)) {
     const now = Date.now();
-    const seeded = (window.SEED_STOK || []).map((x, i) => Object.assign({ id: 'seed' + i, status: 'ready', created: now - i * 1000, updated: now - i * 1000 }, x));
-    if (!Stok.all().length) Stok.save(seeded);
+    if (!Store.Laptops.all().length) {
+      (window.SEED_STOK || []).forEach((x, i) => Store.Laptops.put(Object.assign({ id: 'seed' + i, status: 'ready', created: now - i * 1000, updated: now - i * 1000 }, x)));
+    }
     Store.LS.set('lb_seeded_v1', true);
   }
 
@@ -206,6 +290,6 @@
 
   window.App = {
     $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
-    fileStamp, slug, elementToPNG, Stok, stokWAText, garansiLabel, show, TOKO, isApp,
+    fileStamp, slug, elementToPNG, Stok, Changes, Device, stokWAText, garansiLabel, show, TOKO, isApp,
   };
 })();

@@ -1,4 +1,4 @@
-/* Tab STOK: stok laptop seken (localStorage) + harga modal, harga jual, margin, impor cepat */
+/* Tab STOK: stok laptop seken (IndexedDB) + harga modal, harga jual, margin, impor cepat */
 (function () {
   const { $, esc, rp, num, toast } = App;
   const list = $('#stokList');
@@ -74,7 +74,7 @@
       </div>`;
     }).join('');
     for (const el of list.querySelectorAll('[data-thumb]')) {
-      const p = await Store.Photos.get(el.dataset.thumb);
+      const p = await App.Stok.photo(App.Stok.get(el.dataset.thumb));
       if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
     }
   }
@@ -155,9 +155,9 @@
         App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY');
         document.dispatchEvent(new CustomEvent('stokchange')); break;
       case 'dup': {
+        // foto memakai key yang sama (hash isi foto), jadi tidak disalin ulang
         const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.status = 'ready'; copy.sn = ''; delete copy.created;
         App.Stok.upsert(copy);
-        const p = await Store.Photos.get(it.id); if (p) await Store.Photos.set(copy.id, p);
         render(); toast('Unit diduplikat'); break;
       }
       case 'del':
@@ -189,8 +189,8 @@
     const items = arr.map(App.normStok).filter(Boolean);
     if (!items.length) throw new Error('Tidak ada data laptop yang dikenali (butuh kolom "nama")');
     const now = Date.now();
-    items.forEach((x, i) => { x.created = x.updated = now - i; });
-    App.Stok.save(replace ? items : items.concat(App.Stok.all()));
+    items.forEach((x, i) => { x.created = now - i; });
+    App.Stok.save(items, replace);
     render(); document.dispatchEvent(new CustomEvent('stokchange'));
     return items.length;
   });

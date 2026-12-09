@@ -8,8 +8,8 @@ WA 0853-6862-5619 • TikTok/IG `laptop.bengkulu` • FB Laptop Bengkulu
 |---|---|
 | **Poster** | **Mode A – Poster Satuan**: poster katalog 1 harga (1080x1440) dengan logo LB, badge & teks garansi dinamis (1 Bulan / 3 Bulan / Non Garansi), kapsul deskripsi, foto dari galeri/kamera, 7 baris spesifikasi berikon yang bisa diedit, banner harga merah. **Mode B – Katalog Grid**: 4–9 unit dari stok dalam 1 gambar. Ekspor PNG 2x/3x (html2canvas) langsung ke galeri `Pictures/LaptopBengkulu` atau kirim ke WA. |
 | **Stok** | Stok laptop seken (localStorage, foto di IndexedDB): nama, spesifikasi, garansi, **harga modal** & **harga jual**, margin/laba per unit (internal, bisa disembunyikan). Tombol **Edit Harga / Spek**, **Jadikan Poster**, **Kirim Info ke WA**, Nota, Terjual, Duplikat, Hapus. **Impor Cepat** via tempel JSON atau foto (AI). |
-| **CCTV** | **Database Produk**: merek, tipe, nama barang, harga modal (K.I.B), harga jual default (USER); impor JSON/foto pricelist. **Kalkulator RAB**: paket cepat dari database (kamera, DVR/NVR otomatis sesuai jumlah, HDD, kabel, konektor, PSU), harga jual per baris bisa diubah, jasa per titik, transport, diskon, ringkasan pemilik (total modal, total jual, laba). Kirim penawaran ke WA (tanpa harga modal), gambar RAB, jadikan nota. |
-| **Nota** | Struk penjualan laptop/CCTV, item dari stok atau manual, lunas/DP, garansi, kirim WA, simpan gambar & **PDF** (bisa langsung dikirim ke WA), riwayat banyak transaksi dengan nomor unik `LB-YYMMDD-001`, `002`, dst. **Data & Pengaturan**: Export Backup / Restore Data (stok + foto, database CCTV, RAB, nota) dan API Key opsional untuk impor via foto. |
+| **CCTV** | **Database Produk**: merek, kode, tipe, nama barang, harga modal (K.I.B), harga jual default (USER); impor JSON/foto pricelist. **Kalkulator RAB**: paket cepat dari database (kamera, DVR/NVR otomatis sesuai jumlah, HDD, kabel, konektor, PSU), harga jual per baris bisa diubah, jasa per titik, transport, diskon, ringkasan pemilik (total modal, total jual, laba). Kirim penawaran ke WA (tanpa harga modal), gambar RAB, jadikan nota. |
+| **Nota** | Struk penjualan laptop/CCTV, item dari stok atau manual, lunas/DP, garansi, kirim WA, simpan gambar & **PDF** (bisa langsung dikirim ke WA), riwayat banyak transaksi dengan nomor unik `LB-YYMMDD-HP-001`, `002`, dst. (kode per perangkat) **Data & Pengaturan**: Export Backup / Restore Data (stok + foto, database CCTV, RAB, nota) dan API Key opsional untuk impor via foto. |
 
 ### Format impor JSON
 Stok laptop:
@@ -28,23 +28,24 @@ Atur di **Pengaturan ⚙ → Impor via Foto (AI)**:
 - **Gemini API Key** (utama, awalan `AQ.` atau `AIza`, dari https://aistudio.google.com/apikey). Dikirim ke `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` dengan header `x-goog-api-key` (`gemini-flash-latest` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` bila model tidak ada).
 - **Groq API Key** (cadangan, awalan `gsk_`, dari https://console.groq.com/keys). Dipakai otomatis bila Gemini kosong atau gagal (429, 5xx, timeout, JSON tidak valid, dll.) lewat `api.groq.com/openai/v1/chat/completions` (`Authorization: Bearer`). **Model Vision Groq** bisa diganti di Pengaturan (default `qwen/qwen3.8-27b`).
 - Foto yang gagal dibaca/dikompres di HP tidak dikirim ke provider mana pun.
-- Hasil tampil sebagai pratinjau yang bisa diedit (label provider Gemini/Groq, kolom K.I.B & USER) sebelum disimpan.
+- Hasil tampil sebagai pratinjau yang bisa diedit (label provider Gemini/Groq, kolom Kode, K.I.B & USER) sebelum disimpan. Judul & tombol simpan tetap di tempat, hanya daftar baris yang di-scroll.
+- **Foto stok**: harga yang terbaca masuk ke **harga modal**, harga jual dibiarkan kosong.
+- **Foto pricelist CCTV**: produk digabung berdasarkan kunci `MEREK|KODE` (huruf besar, spasi dirapikan, tanda `-` tetap). Baris berkunci sama ditandai **DUPLIKAT** (dipakai baris terakhir yang dicentang); filter **Cuma yang perlu dicek** = USER kosong atau DUPLIKAT. Kolom kosong tidak menimpa nilai lama. Batas waktu Gemini 60 detik untuk tabel padat; tabel panjang sebaiknya difoto per 25–30 baris.
 - Kunci disimpan terpisah (`sec_*`), tidak pernah ikut Export Backup.
 
-## Struktur
+## Struktur (satu kode untuk APK & web)
 ```
+web/                               # SATU-SATUNYA sumber kode tampilan (HTML/CSS/JS), dipakai APK & versi web
+web/index.html, css/, js/, img/, fonts/
+web/js/sync.js                     # paket update WhatsApp (.lbupdate.json) + layar Tinjau Update
+web/manifest.webmanifest, web/sw.js  # PWA (hanya versi web)
+app/build.gradle.kts               # tugas syncWebAssets: salin web/ → app/src/main/assets/ otomatis sebelum build
+app/src/main/java/id/laptopbengkulu/app/MainActivity.kt   # WebView, bridge simpan/bagikan, biometrik
+app/src/main/res/...                # ikon adaptif, tema, file_paths
 .github/workflows/build.yml        # build otomatis app-debug.apk
-app/build.gradle.kts
-app/src/main/AndroidManifest.xml
-app/src/main/java/id/laptopbengkulu/app/MainActivity.kt   # WebView, upload foto, simpan/bagikan PNG
-app/src/main/res/...                # ikon, tema, file_paths
-app/src/main/assets/index.html     # tampilan aplikasi
-app/src/main/assets/css/           # app.css, poster.css, fonts.css
-app/src/main/assets/js/            # app, poster, tab-*, data (stok awal & harga CCTV), icons
-app/src/main/assets/js/lib/html2canvas.min.js
-app/src/main/assets/fonts/         # Oswald, Barlow, Barlow Condensed, Kaushan Script (SIL OFL)
-build.gradle.kts, settings.gradle.kts, gradle.properties, gradlew
+.github/workflows/pages.yml        # deploy web/ ke GitHub Pages
 ```
+`app/src/main/assets/` tidak lagi disimpan di git (dibuat otomatis saat build). Ubah kode hanya di `web/`.
 
 ## Ambil APK
 1. Buka tab **Actions** di GitHub → workflow **Build APK** → run terbaru.
@@ -53,15 +54,20 @@ build.gradle.kts, settings.gradle.kts, gradle.properties, gradlew
 
 Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
-## Coba di browser
-Buka `app/src/main/assets/index.html` lewat server lokal, misalnya
-`python3 -m http.server -d app/src/main/assets 8000`, lalu buka `http://localhost:8000`.
+## Versi web / desktop (GitHub Pages)
+- Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
+- Online: workflow **Deploy PWA (GitHub Pages)** jalan otomatis setiap ada perubahan `web/` di `main`.
+  Aktifkan sekali di **Settings → Pages → Source: GitHub Actions** (Pages untuk repo privat butuh paket GitHub berbayar; repo publik gratis).
+- Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
+- Bisa di-*install* sebagai aplikasi (PWA). Service worker hanya meng-cache file statis; permintaan ke Gemini/Groq tidak pernah di-cache.
+- Fitur khusus Android dideteksi otomatis; di browser: login kata sandi/PIN, simpan file = unduhan biasa.
 
 ## Keamanan, tema & penyimpanan (v1.1)
 - **Login akun lokal (offline)**: saat pertama dibuka, buat akun (nama + kata sandi/PIN). Kata sandi disimpan sebagai hash PBKDF2-SHA256 + salt, bukan teks asli. Login berikutnya bisa pakai **sidik jari / wajah** (`BiometricPrompt`, bridge `AndroidBiometric`) atau kata sandi. Salah 5x → jeda bertahap. Kunci otomatis setelah 5 menit di latar belakang. Lupa sandi: reset via biometrik (jika aktif).
 - **Pengaturan** (ikon ⚙ di header): ubah kata sandi, sakelar biometrik, Kunci/Logout, tema Terang/Gelap/Ikuti HP, info kapasitas penyimpanan, Export Backup/Restore, API Key.
 - **Mode Gelap/Terang**: tombol matahari/bulan di header; warna status bar & navigation bar Android ikut berubah (`AndroidBridge.setSystemBars`). Poster, nota, dan RAB selalu berlatar terang.
-- **IndexedDB**: semua data (`kv`) dan foto (`photos`) di IndexedDB HP; data lama dari localStorage dipindah otomatis saat pertama dibuka. Foto dikompres otomatis (JPEG 1280px / WebP untuk gambar transparan). Backup tidak menyertakan akun & API Key.
+- **IndexedDB** (`laptop-bengkulu` v3): `kv` (data toko & pengaturan), `laptops` (1 record per unit), `laptop_photos` (foto WebP, key = hash isi foto). Hapus unit = *soft delete* (`deletedAt`); foto hanya dihapus bila tidak dipakai unit aktif, draf poster, atau paket yang sedang ditinjau. Pengaturan menampilkan perkiraan kapasitas.
+- **Backup** (v4) berisi data toko + stok + foto; tidak menyertakan akun login, API Key/model Groq (`sec_`), dan status perangkat/sinkron (`dev_`). Backup versi lama tetap bisa di-restore.
 
 ## Fitur toko (v1.1)
 - Status unit **READY / TERJUAL (SOLD)** + stempel **SOLD OUT** di poster satuan & katalog grid. Nota lunas menawarkan ubah status unit jadi TERJUAL.
@@ -69,3 +75,13 @@ Buka `app/src/main/assets/index.html` lewat server lokal, misalnya
 - **Ringkasan Keuangan** bulanan dari nota lunas: omzet, modal keluar, laba bersih, per divisi Laptop Seken dan CCTV & Jasa Instalasi.
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
+- **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.
+
+## Sinkron HP ⇄ PC lewat WhatsApp (v1.2)
+Tanpa server/cloud. Pengaturan → **Sinkron HP ⇄ PC lewat WhatsApp**:
+1. Beri nama & kode tiap perangkat (mis. `HP-Pemilik`/`HP`, `PC-Toko`/`PC`).
+2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati.
+3. Di perangkat lain: **Impor Paket Update** → layar **Tinjau Update** (pengirim, waktu, jenis perubahan, nilai lama → baru). Peringatan bila nomor paket melompat/paket ganda. Nilai yang **BENTROK** dipilih: *Pakai Paket Masuk* atau *Pertahankan Lokal*.
+4. Riwayat paket masuk/keluar tampil di kartu yang sama.
+
+Jenis perubahan: `TAMBAH`, `UBAH_HARGA`, `UBAH_STATUS`, `UBAH_SPEK`, `HAPUS`, `NOTA_BARU`, `NOTA_VOID`. Paket tidak pernah berisi API Key, model Groq, atau akun login.

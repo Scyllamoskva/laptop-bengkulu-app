@@ -63,7 +63,7 @@
   async function renderStorage() {
     const u = await Store.usage();
     const pct = u.quota ? Math.min(100, (u.used / u.quota) * 100) : 0;
-    const stok = App.Stok.all().length, nota = Store.LS.get('lb_nota_riwayat', []).length, db = (App.CctvDB ? App.CctvDB.all() : []).length;
+    const stok = App.Stok.all().length, nota = Store.LS.get('lb_nota_riwayat', []).filter((x) => !x.voidedAt).length, db = (App.CctvDB ? App.CctvDB.all() : []).length;
     $('#storageInfo').innerHTML = `
       <div class="st-bar"><span style="width:${Math.max(1.5, pct).toFixed(1)}%"></span></div>
       <div class="st-line"><b>${Store.fmtBytes(u.used)}</b> terpakai${u.quota ? ` dari ${Store.fmtBytes(u.quota)} tersedia` : ''}</div>
@@ -78,14 +78,14 @@
   }
 
   // ---------- backup & restore ----------
-  // akun & kunci API tidak ikut dibackup (kunci API memakai awalan sec_, jadi tidak pernah terambil filter lb_)
-  const NO_BACKUP = ['lb_akun', 'lb_ai_key', 'lb_auth_fail'];
+  // Hanya data toko (awalan lb_) + stok laptop + foto. TIDAK ikut: akun/kata sandi, kunci API (sec_), status perangkat & sinkron (dev_).
+  const NO_BACKUP = ['lb_akun', 'lb_ai_key', 'lb_auth_fail', 'lb_stok_v1'];
   $('#btnBackup').addEventListener('click', async () => {
     App.loading(true, 'Menyiapkan backup...');
     try {
       await Store.LS.flush();
-      const photos = await Store.Photos.all(); delete photos.draft;
-      const data = { app: 'laptop-bengkulu', versi: 3, waktu: new Date().toISOString(), data: {}, photos };
+      const photos = await Store.LaptopPhotos.all(); delete photos.draft;
+      const data = { app: 'laptop-bengkulu', versi: 4, waktu: new Date().toISOString(), data: {}, laptops: Store.Laptops.all(), laptop_photos: photos };
       Store.LS.keys().filter((k) => k.startsWith('lb_') && !NO_BACKUP.includes(k)).forEach((k) => { data.data[k] = Store.LS.get(k, null); });
       const msg = App.saveText(JSON.stringify(data), `Backup_LaptopBengkulu_${App.fileStamp()}.json`);
       if (msg === 'OK' && !App.isApp) toast('Backup diunduh');
@@ -98,14 +98,25 @@
     try {
       const d = JSON.parse(await f.text());
       if (d.app !== 'laptop-bengkulu') throw new Error('File bukan backup Laptop Bengkulu');
-      if (d.data) Object.entries(d.data).forEach(([k, v]) => { if (k.startsWith('lb_') && !NO_BACKUP.includes(k) && v != null) Store.LS.set(k, v); });
-      else { // backup versi 1
-        if (Array.isArray(d.stok)) Store.LS.set('lb_stok_v1', d.stok);
-        if (Array.isArray(d.nota)) Store.LS.set('lb_nota_riwayat', d.nota);
+      const src = d.data || {};
+      Object.entries(src).forEach(([k, v]) => { if (k.startsWith('lb_') && !NO_BACKUP.includes(k) && v != null) Store.LS.set(k, v); });
+      if (!d.data && Array.isArray(d.nota)) Store.LS.set('lb_nota_riwayat', d.nota); // backup versi 1
+      // stok laptop: versi 4 (store laptops) atau versi lama (lb_stok_v1 + foto per id unit)
+      const laptops = Array.isArray(d.laptops) ? d.laptops : Array.isArray(src.lb_stok_v1) ? src.lb_stok_v1 : Array.isArray(d.stok) ? d.stok : null;
+      if (laptops) {
+        await Store.Laptops.clear();
+        const now = Date.now();
+        for (let i = 0; i < laptops.length; i++) {
+          const it = laptops[i]; if (!it || !it.id) continue;
+          if (it.created == null) it.created = now - i;
+          if (d.laptop_photos) { if (it.photoId && d.laptop_photos[it.photoId]) await Store.LaptopPhotos.put(it.photoId, d.laptop_photos[it.photoId]); }
+          else if (d.photos && d.photos[it.id]) { it.photoId = it.photoHash = await Store.LaptopPhotos.add(d.photos[it.id]); }
+          Store.Laptops.put(it);
+        }
       }
-      for (const [k, v] of Object.entries(d.photos || {})) await Store.Photos.set(k, v);
       await Store.LS.flush();
-      if (d.data && d.data.lb_tema) Theme.sync();
+      await Store.LaptopPhotos.gc();
+      if (src.lb_tema) Theme.sync();
       document.dispatchEvent(new CustomEvent('datarestored'));
       document.dispatchEvent(new CustomEvent('stokchange'));
       renderStorage();

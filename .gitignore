@@ -9,3 +9,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 node_modules/
+
+# hasil salinan otomatis dari web/ saat build Android (jangan diedit langsung)
+app/src/main/assets/

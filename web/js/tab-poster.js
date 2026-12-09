@@ -143,14 +143,14 @@
     try {
       loading(true, 'Memproses foto...');
       photo = await Store.compressImage(f);
-      await Store.Photos.set('draft', photo);
+      await Store.LaptopPhotos.put('draft', photo);
       state.zoom = 1; state.geserY = 0; F.zoom.value = 100; F.geser.value = 0; $('#zoomVal').textContent = '100%';
       updateThumb(); refresh(true);
     } catch (e) { toast('Gagal membaca foto: ' + e.message); }
     finally { loading(false); }
   });
   $('#btnHapusFoto').addEventListener('click', async () => {
-    photo = null; await Store.Photos.set('draft', null); updateThumb(); refresh(true);
+    photo = null; await Store.LaptopPhotos.put('draft', null); updateThumb(); refresh(true);
   });
 
   // ---------- simpan / bagikan ----------
@@ -188,23 +188,24 @@
   $('#btnSaveStok').addEventListener('click', async () => {
     if (!(state.nama || '').trim()) { toast('Isi nama laptop dulu'); F.nama.focus(); return; }
     const old = state.editingId ? App.Stok.get(state.editingId) : null;
-    const item = {
+    const item = Object.assign({}, old || {}, {
       id: old ? old.id : Store.uid(), status: state.status === 'terjual' ? 'terjual' : 'ready', sn: state.sn || (old ? old.sn || '' : ''),
       created: old ? old.created : undefined,
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
       harga: state.harga, hargaModal: state.hargaModal || (old ? old.hargaModal : 0) || 0, garansi: state.garansi, part: state.part, nonText: state.nonText,
       zoom: state.zoom, geserY: state.geserY,
       specs: state.specs.filter((s) => (s.value || '').trim() || (s.label || '').trim()),
-    };
+    });
+    await App.Stok.setPhoto(item, photo);
     App.Stok.upsert(item);
-    await Store.Photos.set(item.id, photo);
+    Store.LaptopPhotos.gc();
     state.editingId = item.id; saveDraft();
     $('#editingChip').hidden = false; $('#editingChip').textContent = 'Mengedit stok';
     toast(old ? 'Stok diperbarui' : 'Tersimpan ke Stok');
     document.dispatchEvent(new CustomEvent('stokchange'));
   });
   $('#btnResetPoster').addEventListener('click', async () => {
-    state = blank(); photo = null; await Store.Photos.set('draft', null);
+    state = blank(); photo = null; await Store.LaptopPhotos.put('draft', null);
     fillForm(); refresh(true); window.scrollTo(0, 0);
   });
 
@@ -227,7 +228,7 @@
     const out = [];
     for (const id of gridSel) {
       const it = App.Stok.get(id);
-      if (it) out.push(Object.assign({}, it, { photo: await Store.Photos.get(id) }));
+      if (it) out.push(Object.assign({}, it, { photo: await App.Stok.photo(it) }));
     }
     return out;
   }
@@ -257,7 +258,7 @@
         ${n >= 0 ? `<span class="no">${n + 1}</span>` : ''}</label>`;
     }).join('') || '<p class="hint">Belum ada stok ready.</p>';
     for (const el of document.querySelectorAll('[data-gt]')) {
-      const p = await Store.Photos.get(el.dataset.gt);
+      const p = await App.Stok.photo(App.Stok.get(el.dataset.gt));
       if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
     }
   }
@@ -283,22 +284,22 @@
     state = Object.assign(blank(), JSON.parse(JSON.stringify(item)));
     state.editingId = asNew ? null : item.id;
     if (!state.specs || !state.specs.length) state.specs = JSON.parse(JSON.stringify(DEFAULT_SPECS));
-    photo = await Store.Photos.get(item.id);
-    await Store.Photos.set('draft', photo);
+    photo = await App.Stok.photo(item);
+    await Store.LaptopPhotos.put('draft', photo);
     fillForm();
     App.show('poster');
     refresh(true);
   }
   function newItem() {
     if (mode !== 'satuan') setMode('satuan');
-    state = blank(); photo = null; Store.Photos.set('draft', null);
+    state = blank(); photo = null; Store.LaptopPhotos.put('draft', null);
     fillForm(); App.show('poster'); refresh(true);
     setTimeout(() => F.nama.focus(), 200);
   }
 
   // ---------- mulai ----------
   (async function init() {
-    photo = await Store.Photos.get('draft');
+    photo = await Store.LaptopPhotos.get('draft');
     fillForm();
     scalePreview();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;

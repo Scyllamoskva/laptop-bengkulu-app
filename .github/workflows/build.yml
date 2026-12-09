@@ -23,12 +23,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build app-debug.apk
+        # Folder web/ disalin otomatis ke app/src/main/assets oleh task Gradle "syncWebAssets".
         # Android SDK sudah terpasang di runner ubuntu-latest (ANDROID_HOME)
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
+
+      - name: Cek aset web ikut di APK
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/(index.html|js/sync.js|js/store.js)"
+          if unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/sw.js"; then echo "sw.js tidak boleh ada di APK"; exit 1; fi
 
       - name: Upload app-debug.apk
         uses: actions/upload-artifact@v4
