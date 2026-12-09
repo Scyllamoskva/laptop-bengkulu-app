@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0A2472">
+  <title>Laptop Bengkulu</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/poster.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="tb-logo" id="tbLogo"></div>
+    <div class="tb-text">
+      <div class="tb-title" id="tbTitle">Poster Katalog</div>
+      <div class="tb-sub">Laptop Bengkulu &amp; Jasa CCTV</div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ======================= TAB POSTER ======================= -->
+    <section class="tab active" id="tab-poster">
+      <div class="card preview-card">
+        <div class="preview-wrap" id="previewWrap">
+          <div class="preview-scaler" id="previewScaler"><div class="poster" id="posterPreview"></div></div>
+        </div>
+      </div>
+
+      <div class="action-row sticky-actions">
+        <button class="btn red" id="btnSavePoster">⬇ Simpan Gambar</button>
+        <button class="btn green" id="btnSharePoster">Kirim ke WA</button>
+      </div>
+
+      <div class="card form">
+        <div class="form-head">
+          <h3>Data Laptop</h3>
+          <span class="chip" id="editingChip" hidden></span>
+        </div>
+
+        <label>Nama Laptop</label>
+        <input id="fNama" type="text" placeholder="contoh: Lenovo ThinkPad T14 Gen 3">
+
+        <div class="grid2">
+          <div>
+            <label>Kondisi (opsional)</label>
+            <input id="fKondisi" type="text" placeholder="(2ND) / (2ND MULUS)">
+          </div>
+          <div>
+            <label>Warna Judul</label>
+            <select id="fWarna">
+              <option value="navy">Biru Tua</option>
+              <option value="maroon">Merah Marun</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Deskripsi Keunggulan (kapsul biru)</label>
+        <textarea id="fDeskripsi" rows="2" placeholder="Laptop bisnis tangguh &amp; kencang untuk kerja profesional!"></textarea>
+
+        <label>Foto Laptop</label>
+        <div class="photo-pick">
+          <div class="thumb" id="photoThumb"><span>Belum ada foto</span></div>
+          <div class="photo-btns">
+            <label class="btn navy file-btn">📷 Pilih Foto
+              <input id="fFoto" type="file" accept="image/*" hidden>
+            </label>
+            <button class="btn ghost" id="btnHapusFoto" type="button">Hapus Foto</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>Ukuran Foto <b id="zoomVal">100%</b></label>
+            <input id="fZoom" type="range" min="50" max="160" value="100">
+          </div>
+          <div>
+            <label>Posisi Naik/Turun</label>
+            <input id="fGeser" type="range" min="-120" max="120" value="0">
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label>Harga (Rp)</label>
+            <input id="fHarga" type="text" inputmode="numeric" placeholder="8500000">
+          </div>
+          <div>
+            <label>Garansi</label>
+            <select id="fGaransi">
+              <option value="1">Garansi 1 Bulan</option>
+              <option value="3">Garansi 3 Bulan</option>
+              <option value="non">Non Garansi</option>
+            </select>
+          </div>
+        </div>
+        <div id="garansiPartBox">
+          <label>Part yang digaransi</label>
+          <input id="fPart" type="text" value="SSD, LCD, RAM, Baterai">
+        </div>
+        <div id="nonTextBox" hidden>
+          <label>Tulisan Badge Non Garansi</label>
+          <select id="fNonText">
+            <option>UNIT SIAP PAKAI</option>
+            <option>HARGA SPESIAL</option>
+          </select>
+        </div>
+
+        <div class="form-head mt">
+          <h3>Spesifikasi</h3>
+          <button class="btn small navy" id="btnAddSpec" type="button">+ Baris</button>
+        </div>
+        <p class="hint">Kosongkan "Judul" jika ingin gaya singkat (hanya isi). Baris kosong otomatis disembunyikan.</p>
+        <div id="specList"></div>
+
+        <div class="action-row mt">
+          <button class="btn navy" id="btnSaveStok">💾 Simpan ke Stok</button>
+          <button class="btn ghost" id="btnResetPoster">Form Baru</button>
+        </div>
+        <div class="grid2 mt">
+          <div>
+            <label>Resolusi Gambar</label>
+            <select id="fScale">
+              <option value="2">Tajam (2160 x 2880)</option>
+              <option value="3">Sangat Tajam (3240 x 4320)</option>
+              <option value="1.5">Ringan (1620 x 2160)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB STOK ======================= -->
+    <section class="tab" id="tab-stok">
+      <div class="card">
+        <div class="stok-tools">
+          <input id="stokCari" type="search" placeholder="Cari laptop...">
+          <select id="stokFilter">
+            <option value="ready">Ready</option>
+            <option value="terjual">Terjual</option>
+            <option value="semua">Semua</option>
+          </select>
+        </div>
+        <div class="stok-summary" id="stokSummary"></div>
+        <div class="action-row">
+          <button class="btn navy" id="btnTambahStok">+ Tambah Unit</button>
+          <button class="btn ghost" id="btnBackup">Backup</button>
+          <label class="btn ghost file-btn">Pulihkan<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
+        </div>
+      </div>
+      <div id="stokList"></div>
+    </section>
+
+    <!-- ======================= TAB CCTV ======================= -->
+    <section class="tab" id="tab-cctv">
+      <div class="card form">
+        <h3>Data Pelanggan</h3>
+        <div class="grid2">
+          <div><label>Nama</label><input id="cNama" type="text" placeholder="Nama pelanggan"></div>
+          <div><label>No. WA</label><input id="cWa" type="tel" placeholder="08xxxxxxxxxx"></div>
+        </div>
+        <label>Lokasi Pemasangan</label>
+        <input id="cLokasi" type="text" placeholder="Rumah / Toko / Kantor, alamat">
+
+        <h3 class="mt">Paket Kamera</h3>
+        <div class="grid2">
+          <div>
+            <label>Sistem</label>
+            <select id="cSistem"><option value="analog">Analog (DVR)</option><option value="ip">IP Camera (NVR PoE)</option></select>
+          </div>
+          <div>
+            <label>Kualitas Kamera</label>
+            <select id="cTipe"></select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div><label>Kamera Indoor</label><div class="stepper" data-for="cIndoor"><button type="button">−</button><input id="cIndoor" type="number" min="0" value="2"><button type="button">+</button></div></div>
+          <div><label>Kamera Outdoor</label><div class="stepper" data-for="cOutdoor"><button type="button">−</button><input id="cOutdoor" type="number" min="0" value="2"><button type="button">+</button></div></div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>Hardisk</label>
+            <select id="cHdd"><option>500GB</option><option selected>1TB</option><option>2TB</option><option>4TB</option><option value="">Tanpa HDD</option></select>
+          </div>
+          <div><label>Kabel per Titik (meter)</label><input id="cKabel" type="number" min="0" value="20"></div>
+        </div>
+        <div class="checks">
+          <label class="check"><input id="cMonitor" type="checkbox"> Tambah Monitor</label>
+          <label class="check"><input id="cOnline" type="checkbox" checked> Setting Online ke HP</label>
+          <label class="check"><input id="cJasa" type="checkbox" checked> Jasa Instalasi</label>
+        </div>
+        <div class="grid2">
+          <div><label>Transport (Rp)</label><input id="cTransport" type="text" inputmode="numeric" value="0"></div>
+          <div><label>Diskon (Rp)</label><input id="cDiskon" type="text" inputmode="numeric" value="0"></div>
+        </div>
+
+        <div class="form-head mt"><h3>Item Tambahan</h3><button class="btn small navy" id="cAddExtra" type="button">+ Item</button></div>
+        <div id="cExtras"></div>
+
+        <details class="mt" id="cHargaBox">
+          <summary>⚙ Daftar Harga (bisa diubah)</summary>
+          <div id="cHargaForm"></div>
+          <button class="btn ghost small mt" id="cResetHarga" type="button">Kembalikan harga awal</button>
+        </details>
+      </div>
+
+      <div class="card rab" id="rabCard"></div>
+      <div class="action-row">
+        <button class="btn green" id="cKirimWa">Kirim RAB ke WA</button>
+        <button class="btn red" id="cSimpanGambar">⬇ Gambar RAB</button>
+      </div>
+      <div class="action-row">
+        <button class="btn navy" id="cJadikanNota">Jadikan Nota</button>
+      </div>
+    </section>
+
+    <!-- ======================= TAB NOTA ======================= -->
+    <section class="tab" id="tab-nota">
+      <div class="card form">
+        <div class="form-head"><h3>Nota Penjualan</h3><button class="btn small ghost" id="nBaru" type="button">Nota Baru</button></div>
+        <div class="grid2">
+          <div><label>No. Nota</label><input id="nNo" type="text"></div>
+          <div><label>Tanggal</label><input id="nTanggal" type="date"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama"></div>
+          <div><label>No. WA</label><input id="nWa" type="tel" placeholder="08xxxxxxxxxx"></div>
+        </div>
+        <label>Alamat (opsional)</label>
+        <input id="nAlamat" type="text">
+
+        <div class="form-head mt"><h3>Barang / Jasa</h3></div>
+        <div id="nItems"></div>
+        <div class="action-row">
+          <button class="btn small navy" id="nAddItem" type="button">+ Item Manual</button>
+          <select id="nPilihStok" class="grow"><option value="">+ Ambil dari Stok...</option></select>
+        </div>
+
+        <div class="grid2 mt">
+          <div><label>Diskon (Rp)</label><input id="nDiskon" type="text" inputmode="numeric" value="0"></div>
+          <div><label>Dibayar (Rp)</label><input id="nBayar" type="text" inputmode="numeric" placeholder="kosong = lunas"></div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>Pembayaran</label>
+            <select id="nMetode"><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option><option>Kredit / Cicilan</option></select>
+          </div>
+          <div>
+            <label>Garansi</label>
+            <select id="nGaransi">
+              <option value="Garansi 1 Bulan (Mesin & Part)">Garansi 1 Bulan</option>
+              <option value="Garansi 3 Bulan (Mesin & Part)">Garansi 3 Bulan</option>
+              <option value="Non Garansi (Lulus QC & Siap Pakai)">Non Garansi</option>
+              <option value="Garansi CCTV 1 Tahun (Unit) & 1 Bulan (Instalasi)">Garansi CCTV</option>
+              <option value="">Tanpa keterangan</option>
+            </select>
+          </div>
+        </div>
+        <label>Catatan</label>
+        <textarea id="nCatatan" rows="2" placeholder="contoh: Kelengkapan charger + tas"></textarea>
+      </div>
+
+      <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
+      <div class="action-row">
+        <button class="btn green" id="nKirimWa">Kirim ke WA</button>
+        <button class="btn red" id="nSimpanGambar">⬇ Gambar Nota</button>
+      </div>
+      <div class="action-row">
+        <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
+      </div>
+
+      <div class="card">
+        <h3>Riwayat Nota</h3>
+        <div id="nRiwayat"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottomnav">
+    <button class="nav-btn active" data-tab="poster"><span class="ni" data-ic="poster"></span>Poster</button>
+    <button class="nav-btn" data-tab="stok"><span class="ni" data-ic="stok"></span>Stok</button>
+    <button class="nav-btn" data-tab="cctv"><span class="ni" data-ic="cctv"></span>CCTV</button>
+    <button class="nav-btn" data-tab="nota"><span class="ni" data-ic="nota"></span>Nota</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+  <div id="loading" class="loading" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
+  <div id="exportStage" aria-hidden="true"></div>
+
+  <script src="js/lib/html2canvas.min.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/poster.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/tab-poster.js"></script>
+  <script src="js/tab-stok.js"></script>
+  <script src="js/tab-cctv.js"></script>
+  <script src="js/tab-nota.js"></script>
+</body>
+</html>
