@@ -19,16 +19,7 @@
 
 /* ---------- HEADER ---------- */
 .poster .p-logo { position: absolute; left: 48px; top: 36px; width: 230px; text-align: center; transform: scale(0.8); transform-origin: 50% 0; }
-.poster .p-logo .mark { width: 176px; height: 135px; margin: 0 auto; }
-.poster .p-logo .name {
-  font-family: 'Barlow', Arial, sans-serif; font-weight: 600; font-size: 25px;
-  letter-spacing: 0.3px; line-height: 1; margin-top: 8px; white-space: nowrap;
-}
-.poster .p-logo .name .r { color: #DE5F6E; }
-.poster .p-logo .name .b { color: #289EB8; }
-.poster .p-logo .uline { position: relative; height: 16px; margin: 4px 18px 0; }
-.poster .p-logo .uline:before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: #DE5F6E; }
-.poster .p-logo .uline:after { content: ''; position: absolute; left: 50%; top: 6px; width: 10px; height: 10px; margin-left: -5px; border: 2.5px solid #289EB8; border-radius: 50%; background: #fff; }
+.poster .p-logo .logo-img { width: 230px; height: auto; margin: 0 auto; }
 .poster .p-dots { position: absolute; left: 115px; top: 212px; width: 96px; height: 96px; }
 
 .poster .p-head { position: absolute; left: 272px; top: 30px; width: 540px; height: 320px; }
@@ -182,3 +173,12 @@
 .poster .g-sp .gv { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .poster .g-price { flex: 0 0 auto; border-radius: 12px; background: linear-gradient(180deg, #F0142F 0%, #D90429 55%, #B0021F 100%); color: #fff; text-align: center; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; line-height: 1.25; padding: 2px 4px 4px; white-space: nowrap; }
 .poster .g-note { position: absolute; left: 40px; right: 40px; top: 1166px; text-align: center; font-family: 'Barlow', Arial, sans-serif; font-weight: 700; font-size: 22px; color: #0A2472; }
+
+/* ---------- stempel SOLD OUT (unit terjual) ---------- */
+.poster .sold-stamp { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.poster .sold-stamp .ss { transform: rotate(-18deg); background: #D90429; border-radius: 18px; padding: 7px; }
+.poster .sold-stamp span { display: block; border: 6px solid #fff; border-radius: 12px; padding: 12px 44px 8px; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-size: 104px; line-height: 1; letter-spacing: 6px; color: #fff; white-space: nowrap; }
+.poster .g-photo .sold-stamp .ss { border-radius: 10px; padding: 4px; }
+.poster .g-photo .sold-stamp span { border-width: 3px; border-radius: 7px; padding: 4px 10px 2px; font-size: 30px; letter-spacing: 1.5px; }
+.poster .g-photo .sold-stamp { z-index: 2; }
+.poster .g-photo .g-tag { z-index: 3; }

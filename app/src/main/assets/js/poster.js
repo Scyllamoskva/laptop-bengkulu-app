@@ -56,17 +56,14 @@
       <div class="txt">${x.label && x.label.trim() ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
   }
 
+  const SOLD = '<div class="sold-stamp"><div class="ss"><span>SOLD OUT</span></div></div>';
   function headerHTML() {
     return `      <div class="deco deco-tl">${DECO_TL}</div>
       <div class="deco deco-tr">${DECO_TR}</div>
       <div class="deco deco-bl">${DECO_BL}</div>
       <div class="deco deco-br">${DECO_BR}</div>
 
-      <div class="p-logo">
-        <div class="mark">${I.LOGO_MARK}</div>
-        <div class="name"><span class="r">LAPTOP</span> <span class="b">BENGKULU</span></div>
-        <div class="uline"></div>
-      </div>
+      <div class="p-logo">${I.LOGO_FULL}</div>
       <div class="p-dots">${DOTS}</div>
 
       <div class="p-head"><div class="tilt">
@@ -123,7 +120,7 @@
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
           ${hasCap ? `<div class="p-capsule">${esc(s.deskripsi)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}</div>
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
         <div class="p-price">RP. ${rupiah(s.harga)}</div>
@@ -222,7 +219,7 @@
         <div class="g-title">${esc(judul)}</div>
         <div class="g-grid c${cols}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);">
           ${items.map((it) => `<div class="g-card">
-            <div class="g-photo">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${gridGaransi(it.garansi)}</div>
+            <div class="g-photo">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${gridGaransi(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
             <div class="g-name">${esc(it.nama)}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</div>
             <div class="g-specs">${gridSpecs(it).map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
             <div class="g-price">RP. ${rupiah(it.harga)}</div>

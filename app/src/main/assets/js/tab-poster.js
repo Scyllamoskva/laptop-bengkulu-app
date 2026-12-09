@@ -12,7 +12,7 @@
     { icon: 'port', label: 'Fitur & Port', value: '' },
   ];
   const blank = () => ({
-    editingId: null, nama: '', kondisi: '', warnaJudul: 'navy', deskripsi: '', harga: 0, hargaModal: 0, garansi: '1',
+    editingId: null, status: 'ready', sn: '', nama: '', kondisi: '', warnaJudul: 'navy', deskripsi: '', harga: 0, hargaModal: 0, garansi: '1',
     part: 'SSD, LCD, RAM, Baterai', nonText: 'UNIT SIAP PAKAI', zoom: 1, geserY: 0,
     specs: JSON.parse(JSON.stringify(DEFAULT_SPECS)),
   });
@@ -23,7 +23,7 @@
   const F = {
     nama: $('#fNama'), kondisi: $('#fKondisi'), warna: $('#fWarna'), deskripsi: $('#fDeskripsi'),
     harga: $('#fHarga'), garansi: $('#fGaransi'), part: $('#fPart'), nonText: $('#fNonText'),
-    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'),
+    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'), status: $('#fStatus'),
   };
 
   // ---------- pratinjau ----------
@@ -59,6 +59,7 @@
     F.garansi.value = state.garansi || '1';
     F.modal.value = state.hargaModal ? Number(state.hargaModal).toLocaleString('id-ID').replace(/,/g, '.') : '';
     F.part.value = state.part || 'SSD, LCD, RAM, Baterai';
+    F.status.value = state.status === 'terjual' ? 'terjual' : 'ready';
     F.nonText.value = state.nonText || 'UNIT SIAP PAKAI';
     F.zoom.value = Math.round((state.zoom || 1) * 100);
     F.geser.value = state.geserY || 0;
@@ -81,6 +82,7 @@
   bind(F.deskripsi, 'deskripsi');
   bind(F.part, 'part');
   F.warna.addEventListener('change', () => { state.warnaJudul = F.warna.value; refresh(); });
+  F.status.addEventListener('change', () => { state.status = F.status.value; refresh(); });
   F.nonText.addEventListener('change', () => { state.nonText = F.nonText.value; refresh(); });
   F.garansi.addEventListener('change', () => { state.garansi = F.garansi.value; toggleGaransiFields(); refresh(); });
   App.bindRupiahInput(F.harga, () => { state.harga = num(F.harga.value); refresh(); });
@@ -187,7 +189,7 @@
     if (!(state.nama || '').trim()) { toast('Isi nama laptop dulu'); F.nama.focus(); return; }
     const old = state.editingId ? App.Stok.get(state.editingId) : null;
     const item = {
-      id: old ? old.id : Store.uid(), status: old ? old.status : 'ready',
+      id: old ? old.id : Store.uid(), status: state.status === 'terjual' ? 'terjual' : 'ready', sn: state.sn || (old ? old.sn || '' : ''),
       created: old ? old.created : undefined,
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
       harga: state.harga, hargaModal: state.hargaModal || (old ? old.hargaModal : 0) || 0, garansi: state.garansi, part: state.part, nonText: state.nonText,
@@ -219,6 +221,8 @@
   }
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   const readyStok = () => App.Stok.all().filter((x) => (x.status || 'ready') === 'ready');
+  // daftar pilihan grid: unit ready dulu, lalu unit terjual (bisa dipajang dengan stempel SOLD OUT)
+  const gridStok = () => { const all = App.Stok.all(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
   async function gridItems() {
     const out = [];
     for (const id of gridSel) {
@@ -244,12 +248,12 @@
   }
   async function renderGridList() {
     saveSel();
-    const list = readyStok();
+    const list = gridStok();
     $('#gridList').innerHTML = list.map((it) => {
       const n = gridSel.indexOf(it.id);
       return `<label class="g-pick"><input type="checkbox" data-id="${it.id}" ${n >= 0 ? 'checked' : ''}>
         <span class="t" data-gt="${it.id}">💻</span>
-        <span class="i"><b>${esc(it.nama)} ${esc(it.kondisi || '')}</b>${App.rp(it.harga)} • ${App.garansiLabel(it.garansi)}</span>
+        <span class="i"><b>${esc(it.nama)} ${esc(it.kondisi || '')}</b>${App.rp(it.harga)} • ${App.garansiLabel(it.garansi)}${it.status === 'terjual' ? ' <span class="badge sold">SOLD OUT</span>' : ''}</span>
         ${n >= 0 ? `<span class="no">${n + 1}</span>` : ''}</label>`;
     }).join('') || '<p class="hint">Belum ada stok ready.</p>';
     for (const el of document.querySelectorAll('[data-gt]')) {
