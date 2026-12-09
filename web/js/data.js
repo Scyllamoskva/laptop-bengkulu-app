@@ -1,5 +1,6 @@
 /* Data awal stok (diambil dari poster katalog Laptop Bengkulu). Foto ditambahkan sendiri lewat tombol Edit. */
-window.SEED_STOK = [
+/* Contoh unit HANYA untuk pratinjau layout di tab Poster saat stok masih kosong (tidak disimpan ke database). */
+window.POSTER_SAMPLE = [
   {
     nama: 'ASUS VivoBook Coklat', kondisi: '', warnaJudul: 'maroon',
     deskripsi: 'Laptop serbaguna, cocok untuk kerja, belajar, dan kebutuhan harian!',
@@ -266,35 +267,7 @@ window.SEED_STOK = [
   },
 ];
 
-/* Database produk CCTV awal (contoh). harga_modal = kolom K.I.B distributor, harga_jual = kolom USER.
-   Harga di bawah hanya patokan awal: ubah/ganti lewat menu Database atau Impor JSON/Foto pricelist. */
-window.SEED_CCTV_DB = [
-  ['Umum', 'Kamera', 'Kamera Analog Indoor 2MP Full HD', 0, 250000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera Analog Outdoor 2MP Full HD', 0, 300000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera Analog Indoor 5MP', 0, 400000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera Analog Outdoor 5MP', 0, 450000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera Analog Outdoor 2MP Full Color', 0, 500000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera IP Indoor 2MP', 0, 550000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera IP Outdoor 4MP', 0, 850000, 'unit'],
-  ['Umum', 'Kamera', 'Kamera WiFi Indoor 2MP (Pan/Tilt)', 0, 350000, 'unit'],
-  ['Umum', 'DVR', 'DVR 4 Channel', 0, 650000, 'unit'],
-  ['Umum', 'DVR', 'DVR 8 Channel', 0, 950000, 'unit'],
-  ['Umum', 'DVR', 'DVR 16 Channel', 0, 1900000, 'unit'],
-  ['Umum', 'NVR', 'NVR 4 Channel PoE', 0, 900000, 'unit'],
-  ['Umum', 'NVR', 'NVR 8 Channel PoE', 0, 1200000, 'unit'],
-  ['Umum', 'NVR', 'NVR 16 Channel', 0, 2200000, 'unit'],
-  ['Umum', 'HDD', 'Hardisk CCTV 500GB', 0, 350000, 'unit'],
-  ['Umum', 'HDD', 'Hardisk CCTV 1TB', 0, 750000, 'unit'],
-  ['Umum', 'HDD', 'Hardisk CCTV 2TB', 0, 1100000, 'unit'],
-  ['Umum', 'Kabel', 'Kabel Coaxial RG59 + Power', 0, 5000, 'meter'],
-  ['Umum', 'Kabel', 'Kabel UTP Cat6', 0, 6000, 'meter'],
-  ['Umum', 'Konektor', 'Konektor BNC + DC (set per kamera)', 0, 15000, 'set'],
-  ['Umum', 'Konektor', 'Konektor RJ45', 0, 5000, 'pcs'],
-  ['Umum', 'Power Supply', 'Power Supply Sentral 12V 10A', 0, 200000, 'unit'],
-  ['Umum', 'Power Supply', 'Adaptor 12V 2A', 0, 35000, 'pcs'],
-  ['Umum', 'Aksesoris', 'Box, Pipa & Klem (per titik)', 0, 25000, 'titik'],
-  ['Umum', 'Monitor', 'Monitor LED 19"', 0, 900000, 'unit'],
-  ['Umum', 'Jasa', 'Setting Online ke HP (Android/iPhone)', 0, 100000, 'paket'],
-].map(([merek, tipe, nama, modal, jual, satuan], i) => ({ id: 'c' + i, merek, tipe, nama, modal, jual, satuan }));
+/* Instalasi baru dimulai dengan database CCTV kosong (isi lewat menu Database atau Impor JSON/Foto pricelist). */
+window.SEED_CCTV_DB = [];
 
 window.CCTV_TIPE = ['Kamera', 'DVR', 'NVR', 'HDD', 'Kabel', 'Konektor', 'Power Supply', 'Aksesoris', 'Monitor', 'Jasa', 'Lainnya'];

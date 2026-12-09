@@ -34,7 +34,6 @@
     <button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-label="Mode gelap">
       <span class="ts-track"><span class="ts-sun"></span><span class="ts-moon"></span><span class="ts-knob"></span></span>
     </button>
-    <button type="button" class="tb-btn" id="btnSetelan" aria-label="Pengaturan"></button>
   </header>
 
   <main id="main">
@@ -178,17 +177,29 @@
     <section class="tab" id="tab-stok">
       <div class="card">
         <div class="stok-tools">
-          <input id="stokCari" type="search" placeholder="Cari laptop...">
+          <input id="stokCari" type="search" placeholder="Cari barang / SN...">
           <select id="stokFilter">
-            <option value="ready">Ready</option>
-            <option value="terjual">Terjual</option>
+            <option value="ready">Ready / Ada</option>
+            <option value="terjual">Terjual / Habis</option>
             <option value="semua">Semua</option>
           </select>
         </div>
+        <div class="kat-row">
+          <div class="chips" id="stokKat">
+            <button type="button" class="chip-btn active" data-k="">Semua</button>
+            <button type="button" class="chip-btn" data-k="laptop">Laptop</button>
+            <button type="button" class="chip-btn" data-k="printer">Printer</button>
+            <button type="button" class="chip-btn" data-k="part">Part</button>
+          </div>
+          <div class="seg mini" id="stokView">
+            <button type="button" data-v="detail">Detail</button>
+            <button type="button" data-v="list">List</button>
+          </div>
+        </div>
         <div class="stok-summary" id="stokSummary"></div>
         <div class="action-row">
-          <button class="btn navy" id="btnTambahStok">+ Tambah Unit</button>
-          <button class="btn ghost" id="btnModalToggle">👁 Modal</button>
+          <button class="btn navy" id="btnTambahStok">+ Tambah Barang</button>
+          <button class="btn ghost btn-eye" type="button">👁 Modal Tampil</button>
         </div>
       </div>
       <div id="stokImport"></div>
@@ -201,6 +212,7 @@
         <button type="button" class="active" data-mode="rab">Kalkulator RAB</button>
         <button type="button" data-mode="db">Database Produk</button>
       </div>
+      <div class="eye-row"><button class="btn ghost small btn-eye" type="button">👁 Modal Tampil</button></div>
 
       <!-- ---------- KALKULATOR RAB ---------- -->
       <div id="cctvRab" class="dk-split">
@@ -300,19 +312,40 @@
       <div class="dk-split">
       <div class="dk-left">
       <div class="card form">
-        <div class="form-head"><h3>Nota Penjualan</h3><button class="btn small ghost" id="nBaru" type="button">Nota Baru</button></div>
+        <div class="seg" id="nJenis">
+          <button type="button" class="active" data-j="jual">🧾 Penjualan</button>
+          <button type="button" data-j="servis">🔧 Servis</button>
+        </div>
+        <div class="form-head"><h3 id="nJudul">Nota Penjualan</h3><button class="btn small ghost" id="nBaru" type="button">Nota Baru</button></div>
         <div class="grid2">
           <div><label>No. Nota</label><input id="nNo" type="text"></div>
           <div><label>Tanggal</label><input id="nTanggal" type="date"></div>
         </div>
         <div class="grid2">
-          <div><label>Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama"></div>
+          <div><label id="nNamaLbl">Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama"></div>
           <div><label>No. WA</label><input id="nWa" type="tel" placeholder="08xxxxxxxxxx"></div>
         </div>
         <label>Alamat (opsional)</label>
         <input id="nAlamat" type="text">
 
-        <div class="form-head mt"><h3>Barang / Jasa</h3></div>
+        <div id="nServis" hidden>
+          <div class="grid2">
+            <div><label>Perangkat</label><select id="sPerangkat"><option value="laptop">Laptop</option><option value="hp">HP</option><option value="printer">Printer</option></select></div>
+            <div><label>Merek / Tipe Unit</label><input id="sUnit" type="text" placeholder="mis. Asus X441, SN..."></div>
+          </div>
+          <label>Keluhan</label><textarea id="sKeluhan" rows="2" placeholder="mis. mati total, layar bergaris"></textarea>
+          <label>Tindakan / Diagnosa</label><textarea id="sTindakan" rows="2" placeholder="mis. ganti IC power, install ulang"></textarea>
+          <div class="grid2">
+            <div><label>Biaya Jasa (Rp)</label><input id="sJasa" type="text" inputmode="numeric" value="0"></div>
+            <div><label>Garansi Servis</label><select id="sGaransi"><option value="0">Tanpa garansi</option><option value="7">7 hari</option><option value="30">30 hari</option></select></div>
+          </div>
+          <div class="grid2">
+            <div><label>Status Kerja</label><select id="sKerja"><option>ANTRI</option><option>PROSES</option><option>SELESAI</option><option>DIAMBIL</option></select></div>
+            <div><label>Status Bayar</label><select id="sBayarSt"><option>BELUM</option><option>DP</option><option>LUNAS</option></select></div>
+          </div>
+        </div>
+
+        <div class="form-head mt"><h3 id="nItemsJudul">Barang / Jasa</h3></div>
         <div id="nItems"></div>
         <div class="action-row">
           <button class="btn small navy" id="nAddItem" type="button">+ Item Manual</button>
@@ -328,7 +361,7 @@
             <label>Pembayaran</label>
             <select id="nMetode"><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option><option>Kredit / Cicilan</option></select>
           </div>
-          <div>
+          <div id="nGaransiBox">
             <label>Garansi</label>
             <select id="nGaransi">
               <option value="Garansi 1 Bulan (Mesin & Part)">Garansi 1 Bulan</option>
@@ -367,7 +400,8 @@
       </div>
 
       <div class="card">
-        <h3>Riwayat Nota</h3>
+        <div class="form-head"><h3>Riwayat Nota &amp; Servis</h3>
+          <select id="nRwFilter" class="rw-filter"><option value="">Semua</option><option value="jual">Penjualan</option><option value="servis">Servis</option><option value="servis-aktif">Servis belum diambil</option></select></div>
         <div id="nRiwayat"></div>
       </div>
 
@@ -424,10 +458,17 @@
           <input type="checkbox" id="syModal" class="tgl"></label>
         <div class="action-row mt">
           <button class="btn green" id="syExport" type="button">📤 Kirim Update</button>
+          <button class="btn ghost" id="syResend" type="button" hidden>↻ Kirim Ulang Paket Terakhir</button>
           <label class="btn navy file-btn">📥 Impor Paket Update<input id="syImport" type="file" accept=".json,application/json,application/octet-stream,text/plain" hidden></label>
         </div>
         <h3 class="mt">Riwayat Paket</h3>
         <div id="syLog"></div>
+      </div>
+
+      <div class="card form danger-card">
+        <h3>🧹 Kosongkan Semua Data Toko</h3>
+        <p class="hint">Menghapus stok (laptop, printer, part) + foto, database CCTV, RAB, nota &amp; servis, serta riwayat paket di perangkat ini. <b>Tetap disimpan:</b> akun login, API Key Gemini/Groq, tema, nama &amp; kode perangkat. Lakukan Export Backup dulu bila perlu.</p>
+        <div class="action-row"><button class="btn danger" id="btnKosongkan" type="button">Kosongkan Semua Data Toko…</button></div>
       </div>
 
       <div class="card form">
@@ -463,6 +504,7 @@
     <button class="nav-btn" data-tab="stok"><span class="ni" data-ic="stok"></span>Stok</button>
     <button class="nav-btn" data-tab="cctv"><span class="ni" data-ic="cctv"></span>CCTV</button>
     <button class="nav-btn" data-tab="nota"><span class="ni" data-ic="nota"></span>Nota</button>
+    <button class="nav-btn" data-tab="setelan"><span class="ni" data-ic="setelan"></span>Opsi</button>
   </nav>
 
   <div id="toast" class="toast"></div>

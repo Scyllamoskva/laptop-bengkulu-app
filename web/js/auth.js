@@ -102,7 +102,7 @@
       let useBio = !!(box.querySelector('#suBio') && box.querySelector('#suBio').checked);
       if (useBio) {
         const r = await bioAuth('Aktifkan Login Biometrik', 'Konfirmasi sidik jari / wajah Anda');
-        if (r.status !== 'success') { useBio = false; toast('Biometrik tidak diaktifkan, bisa diaktifkan nanti di Pengaturan'); }
+        if (r.status !== 'success') { useBio = false; toast('Biometrik tidak diaktifkan, bisa diaktifkan nanti di tab Opsi'); }
       }
       Store.LS.set(ACC, Object.assign({ nama, bio: useBio, created: Date.now() }, await makeCred(pw)));
       clearFail();

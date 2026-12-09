@@ -3,30 +3,39 @@
 Aplikasi Android (WebView) untuk usaha **Laptop Bengkulu & Jasa CCTV**.
 WA 0853-6862-5619 • TikTok/IG `laptop.bengkulu` • FB Laptop Bengkulu
 
-## Fitur (4 tab)
+## Fitur (5 tab: Poster, Stok, CCTV, Nota, Opsi)
 | Tab | Isi |
 |---|---|
 | **Poster** | **Mode A – Poster Satuan**: poster katalog 1 harga (1080x1440) dengan logo LB, badge & teks garansi dinamis (1 Bulan / 3 Bulan / Non Garansi), kapsul deskripsi, foto dari galeri/kamera, 7 baris spesifikasi berikon yang bisa diedit, banner harga merah. **Mode B – Katalog Grid**: 4–9 unit dari stok dalam 1 gambar. Ekspor PNG 2x/3x (html2canvas) langsung ke galeri `Pictures/LaptopBengkulu` atau kirim ke WA. |
-| **Stok** | Stok laptop seken (localStorage, foto di IndexedDB): nama, spesifikasi, garansi, **harga modal** & **harga jual**, margin/laba per unit (internal, bisa disembunyikan). Tombol **Edit Harga / Spek**, **Jadikan Poster**, **Kirim Info ke WA**, Nota, Terjual, Duplikat, Hapus. **Impor Cepat** via tempel JSON atau foto (AI). |
+| **Stok** | Stok **laptop / printer / part** (IndexedDB; filter cepat per kategori, tampilan **Detail/List**): nama, spesifikasi, garansi, **harga modal** & **harga jual**, margin/laba per unit (internal, bisa disembunyikan). Tombol **Edit Harga / Spek**, **Jadikan Poster**, **Kirim Info ke WA**, Nota, Terjual, Duplikat, Hapus. **Impor Cepat** via tempel JSON atau foto (AI). |
 | **CCTV** | **Database Produk**: merek, kode, tipe, nama barang, harga modal (K.I.B), harga jual default (USER); impor JSON/foto pricelist. **Kalkulator RAB**: paket cepat dari database (kamera, DVR/NVR otomatis sesuai jumlah, HDD, kabel, konektor, PSU), harga jual per baris bisa diubah, jasa per titik, transport, diskon, ringkasan pemilik (total modal, total jual, laba). Kirim penawaran ke WA (tanpa harga modal), gambar RAB, jadikan nota. |
-| **Nota** | Struk penjualan laptop/CCTV, item dari stok atau manual, lunas/DP, garansi, kirim WA, simpan gambar & **PDF** (bisa langsung dikirim ke WA), riwayat banyak transaksi dengan nomor unik `LB-YYMMDD-HP-001`, `002`, dst. (kode per perangkat) **Data & Pengaturan**: Export Backup / Restore Data (stok + foto, database CCTV, RAB, nota) dan API Key opsional untuk impor via foto. |
+| **Nota** | **Nota Jual** dan **Nota Servis**. Struk penjualan laptop/CCTV, item dari stok atau manual, lunas/DP, garansi, kirim WA, simpan gambar & **PDF** (bisa langsung dikirim ke WA), riwayat banyak transaksi dengan nomor unik `LB-YYMMDD-HP-001`, `002`, dst. (kode per perangkat). |
+| **Opsi** | Sinkron HP ⇄ PC, Export Backup / Restore, API Key (impor foto), akun & biometrik, tema, **Kosongkan Semua Data Toko**. |
 
 ### Format impor JSON
-Stok laptop:
+Boleh array biasa atau objek pembungkus (`{"items":[...]}`, `data`, `produk`, `stok`), pagar ```` ```json ```` dari AI lain otomatis dibuang. Hasil tempel masuk ke pratinjau yang sama dengan impor foto (tanda DUPLIKAT, gabung per merek|tipe / merek|kode).
+Alias diterima: `kategori/jenis`, `qty/stok/jumlah`, `modal/harga_modal/hargaModal/modal_kib`, `jual/harga_jual/hargaJual/harga_user`.
+
+Stok laptop (tanpa `kategori` = laptop):
 ```json
 [{"nama":"Lenovo ThinkPad T14 Gen 3","kondisi":"(2ND)","garansi":"3 Bulan","harga_modal":7000000,"harga_jual":8500000,
   "specs":{"Prosesor":"Ryzen 7 PRO 6850U","RAM":"16GB","Penyimpanan":"SSD 256GB"}}]
 ```
-Database CCTV (`kib`/`user` juga diterima):
+Printer / part:
+```json
+[{"kategori":"printer","nama":"Canon G2010","qty":2,"harga_modal":1500000,"harga_jual":1850000},
+ {"kategori":"part","nama":"SSD 256GB","qty":5,"sn":"","harga_modal":270000,"harga_jual":350000}]
+```
+Database CCTV (`kib`/`user`/`modal_kib`/`harga_user` juga diterima; kolom `tipe` berisi kode produk dibaca sebagai `kode`):
 ```json
 [{"merek":"Hikvision","tipe":"Kamera","nama_barang":"2MP Outdoor","harga_modal":210000,"harga_jual_default":285000,"satuan":"unit"}]
 ```
 
 ### Impor via foto (opsional)
-Atur di **Pengaturan ⚙ → Impor via Foto (AI)**:
+Atur di **tab Opsi → Impor via Foto (AI)**:
 
 - **Gemini API Key** (utama, awalan `AQ.` atau `AIza`, dari https://aistudio.google.com/apikey). Dikirim ke `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` dengan header `x-goog-api-key` (`gemini-flash-latest` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` bila model tidak ada).
-- **Groq API Key** (cadangan, awalan `gsk_`, dari https://console.groq.com/keys). Dipakai otomatis bila Gemini kosong atau gagal (429, 5xx, timeout, JSON tidak valid, dll.) lewat `api.groq.com/openai/v1/chat/completions` (`Authorization: Bearer`). **Model Vision Groq** bisa diganti di Pengaturan (default `qwen/qwen3.8-27b`).
+- **Groq API Key** (cadangan, awalan `gsk_`, dari https://console.groq.com/keys). Dipakai otomatis bila Gemini kosong atau gagal (429, 5xx, timeout, JSON tidak valid, dll.) lewat `api.groq.com/openai/v1/chat/completions` (`Authorization: Bearer`). **Model Vision Groq** bisa diganti di Opsi (default `qwen/qwen3.8-27b`).
 - Foto yang gagal dibaca/dikompres di HP tidak dikirim ke provider mana pun.
 - Hasil tampil sebagai pratinjau yang bisa diedit (label provider Gemini/Groq, kolom Kode, K.I.B & USER) sebelum disimpan. Judul & tombol simpan tetap di tempat, hanya daftar baris yang di-scroll.
 - **Foto stok**: harga yang terbaca masuk ke **harga modal**, harga jual dibiarkan kosong.
@@ -54,19 +63,20 @@ app/src/main/res/...                # ikon adaptif, tema, file_paths
 
 Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
-## Versi web / desktop (GitHub Pages)
+## Versi web / desktop (PWA)
 - Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
 - Online: workflow **Deploy PWA (GitHub Pages)** jalan otomatis setiap ada perubahan `web/` di `main`.
   Aktifkan sekali di **Settings → Pages → Source: GitHub Actions** (Pages untuk repo privat butuh paket GitHub berbayar; repo publik gratis).
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
-- Bisa di-*install* sebagai aplikasi (PWA). Service worker hanya meng-cache file statis; permintaan ke Gemini/Groq tidak pernah di-cache.
+- Folder `web/` bisa di-host di mana saja (GitHub Pages, Cloudflare Workers/Pages static assets) tanpa build step.
+- Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.
 - Fitur khusus Android dideteksi otomatis; di browser: login kata sandi/PIN, simpan file = unduhan biasa.
 
 ## Keamanan, tema & penyimpanan (v1.1)
 - **Login akun lokal (offline)**: saat pertama dibuka, buat akun (nama + kata sandi/PIN). Kata sandi disimpan sebagai hash PBKDF2-SHA256 + salt, bukan teks asli. Login berikutnya bisa pakai **sidik jari / wajah** (`BiometricPrompt`, bridge `AndroidBiometric`) atau kata sandi. Salah 5x → jeda bertahap. Kunci otomatis setelah 5 menit di latar belakang. Lupa sandi: reset via biometrik (jika aktif).
-- **Pengaturan** (ikon ⚙ di header): ubah kata sandi, sakelar biometrik, Kunci/Logout, tema Terang/Gelap/Ikuti HP, info kapasitas penyimpanan, Export Backup/Restore, API Key.
+- **Opsi** (tab ke-5; sebelumnya ikon ⚙ di header): ubah kata sandi, sakelar biometrik, Kunci/Logout, tema Terang/Gelap/Ikuti HP, info kapasitas penyimpanan, Export Backup/Restore, API Key.
 - **Mode Gelap/Terang**: tombol matahari/bulan di header; warna status bar & navigation bar Android ikut berubah (`AndroidBridge.setSystemBars`). Poster, nota, dan RAB selalu berlatar terang.
-- **IndexedDB** (`laptop-bengkulu` v3): `kv` (data toko & pengaturan), `laptops` (1 record per unit), `laptop_photos` (foto WebP, key = hash isi foto). Hapus unit = *soft delete* (`deletedAt`); foto hanya dihapus bila tidak dipakai unit aktif, draf poster, atau paket yang sedang ditinjau. Pengaturan menampilkan perkiraan kapasitas.
+- **IndexedDB** (`laptop-bengkulu` v3): `kv` (data toko & pengaturan), `laptops` (1 record per unit), `laptop_photos` (foto WebP, key = hash isi foto). Hapus unit = *soft delete* (`deletedAt`); foto hanya dihapus bila tidak dipakai unit aktif, draf poster, atau paket yang sedang ditinjau. Opsi menampilkan perkiraan kapasitas.
 - **Backup** (v4) berisi data toko + stok + foto; tidak menyertakan akun login, API Key/model Groq (`sec_`), dan status perangkat/sinkron (`dev_`). Backup versi lama tetap bisa di-restore.
 
 ## Fitur toko (v1.1)
@@ -78,10 +88,20 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.
 
 ## Sinkron HP ⇄ PC lewat WhatsApp (v1.2)
-Tanpa server/cloud. Pengaturan → **Sinkron HP ⇄ PC lewat WhatsApp**:
+Tanpa server/cloud. Opsi → **Sinkron HP ⇄ PC lewat WhatsApp**:
 1. Beri nama & kode tiap perangkat (mis. `HP-Pemilik`/`HP`, `PC-Toko`/`PC`).
 2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati.
 3. Di perangkat lain: **Impor Paket Update** → layar **Tinjau Update** (pengirim, waktu, jenis perubahan, nilai lama → baru). Peringatan bila nomor paket melompat/paket ganda. Nilai yang **BENTROK** dipilih: *Pakai Paket Masuk* atau *Pertahankan Lokal*.
 4. Riwayat paket masuk/keluar tampil di kartu yang sama.
 
-Jenis perubahan: `TAMBAH`, `UBAH_HARGA`, `UBAH_STATUS`, `UBAH_SPEK`, `HAPUS`, `NOTA_BARU`, `NOTA_VOID`. Paket tidak pernah berisi API Key, model Groq, atau akun login.
+Jenis perubahan: `TAMBAH`, `UBAH_HARGA`, `UBAH_STATUS` (status & qty), `UBAH_SPEK`, `HAPUS`, `NOTA_BARU`, `NOTA_VOID`, `SERVIS_BARU`, `SERVIS_UPDATE`. Paket tidak pernah berisi API Key, model Groq, atau akun login.
+
+## v1.3
+- **5 tab bawah**: Poster, Stok, CCTV, Nota, Opsi (menu samping desktop sama).
+- **Kategori stok** laptop / printer / part. Printer & part punya **Qty**, SN opsional, modal & harga jual; part tanpa foto. Jadikan Poster hanya untuk laptop. `kategori` & `qty` ikut paket `.lbupdate.json`. Data lama otomatis dianggap laptop.
+- **Tampilan Detail / List** dan tombol mata **Sembunyikan Modal** (Stok & CCTV): pilihan lokal per perangkat (`dev_`), tidak ikut paket/backup.
+- **Nota Servis** (`SV-YYMMDD-<KODE>-NNN`): perangkat, keluhan, tindakan, part terpakai, biaya jasa, status kerja ANTRI/PROSES/SELESAI/DIAMBIL, status bayar BELUM/DP/LUNAS, garansi servis 0/7/30 hari (dihitung dari tanggal diambil). Satu record diperbarui (`SERVIS_UPDATE`), tidak pernah dihapus. Rekap bulanan punya kelompok **Servis** terpisah; hanya transaksi LUNAS yang dihitung.
+- Nota lunas berisi printer/part **menawarkan** pengurangan qty (tidak otomatis), dengan peringatan bila qty ≤ 0.
+- **Paket sinkron**: *Kirim Update* hanya menyiapkan draf. Nomor paket, kursor & Riwayat Paket baru berubah setelah **Bagikan** atau **Unduh**; Tutup = batal. **Kirim Ulang Paket Terakhir** memakai packetId & nomor yang sama. Tinjau Update & Riwayat Paket menampilkan hitungan diterapkan / dilewati / konflik / gagal.
+- **Database kosong**: instalasi baru tidak berisi contoh stok/CCTV/nota (tab Poster tetap menampilkan contoh di layar). Update APK/PWA tidak menghapus data IndexedDB yang ada.
+- **Kosongkan Semua Data Toko** (Opsi, konfirmasi 2 langkah + ketik `KOSONGKAN`): menghapus stok, foto, CCTV, RAB, nota/servis & riwayat paket; akun login, API Key, tema, serta nama/kode perangkat tetap.
