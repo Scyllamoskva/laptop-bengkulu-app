@@ -3,7 +3,7 @@ window.SEED_STOK = [
   {
     nama: 'ASUS VivoBook Coklat', kondisi: '', warnaJudul: 'maroon',
     deskripsi: 'Laptop serbaguna, cocok untuk kerja, belajar, dan kebutuhan harian!',
-    harga: 3000000, garansi: '1', part: 'SSD, HDD, RAM, Baterai',
+    harga: 3000000, hargaModal: 0, garansi: '1', part: 'SSD, HDD, RAM, Baterai',
     specs: [
       { icon: 'cpu', label: 'Prosesor', value: 'AMD A4 9K Series' },
       { icon: 'ram', label: 'RAM', value: '8GB DDR4' },
@@ -266,37 +266,35 @@ window.SEED_STOK = [
   },
 ];
 
-/* Harga default kalkulator CCTV (estimasi awal, silakan ubah di menu "Daftar Harga") */
-window.DEFAULT_CCTV_HARGA = {
-  analog: {
-    label: 'Analog (DVR)',
-    kamera: {
-      '2MP': { label: '2MP Full HD 1080p', indoor: 250000, outdoor: 300000 },
-      '5MP': { label: '5MP Super HD', indoor: 400000, outdoor: 450000 },
-      'COLOR': { label: '2MP Full Color (warna malam hari)', indoor: 450000, outdoor: 500000 },
-    },
-    recorder: { 4: 650000, 8: 950000, 16: 1900000, 32: 3500000 },
-    recorderNama: 'DVR',
-    kabelNama: 'Kabel Coaxial RG59 + Power (per meter)', kabel: 5000,
-    konektorNama: 'Konektor BNC + DC (per kamera)', konektor: 15000,
-    powerNama: 'Power Supply Sentral 12V 10A (per 8 kamera)', power: 200000,
-  },
-  ip: {
-    label: 'IP Camera (NVR PoE)',
-    kamera: {
-      '2MP': { label: '2MP IP Full HD', indoor: 550000, outdoor: 650000 },
-      '4MP': { label: '4MP IP 2K', indoor: 750000, outdoor: 850000 },
-      'COLOR': { label: '4MP IP Full Color', indoor: 900000, outdoor: 1000000 },
-    },
-    recorder: { 4: 900000, 8: 1200000, 16: 2200000, 32: 3800000 },
-    recorderNama: 'NVR',
-    kabelNama: 'Kabel UTP Cat6 (per meter)', kabel: 6000,
-    konektorNama: 'Konektor RJ45 + Pelindung (per kamera)', konektor: 5000,
-    powerNama: 'Switch PoE 8 Port (per 8 kamera)', power: 650000,
-  },
-  hdd: { '500GB': 350000, '1TB': 750000, '2TB': 1100000, '4TB': 1900000 },
-  aksesoris: 25000,           // box, pipa, klem per titik
-  monitor: 900000,            // monitor 19"
-  jasaPerTitik: 150000,       // jasa instalasi per titik kamera
-  settingOnline: 100000,      // setting online ke HP
-};
+/* Database produk CCTV awal (contoh). harga_modal = kolom K.I.B distributor, harga_jual = kolom USER.
+   Harga di bawah hanya patokan awal: ubah/ganti lewat menu Database atau Impor JSON/Foto pricelist. */
+window.SEED_CCTV_DB = [
+  ['Umum', 'Kamera', 'Kamera Analog Indoor 2MP Full HD', 0, 250000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera Analog Outdoor 2MP Full HD', 0, 300000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera Analog Indoor 5MP', 0, 400000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera Analog Outdoor 5MP', 0, 450000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera Analog Outdoor 2MP Full Color', 0, 500000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera IP Indoor 2MP', 0, 550000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera IP Outdoor 4MP', 0, 850000, 'unit'],
+  ['Umum', 'Kamera', 'Kamera WiFi Indoor 2MP (Pan/Tilt)', 0, 350000, 'unit'],
+  ['Umum', 'DVR', 'DVR 4 Channel', 0, 650000, 'unit'],
+  ['Umum', 'DVR', 'DVR 8 Channel', 0, 950000, 'unit'],
+  ['Umum', 'DVR', 'DVR 16 Channel', 0, 1900000, 'unit'],
+  ['Umum', 'NVR', 'NVR 4 Channel PoE', 0, 900000, 'unit'],
+  ['Umum', 'NVR', 'NVR 8 Channel PoE', 0, 1200000, 'unit'],
+  ['Umum', 'NVR', 'NVR 16 Channel', 0, 2200000, 'unit'],
+  ['Umum', 'HDD', 'Hardisk CCTV 500GB', 0, 350000, 'unit'],
+  ['Umum', 'HDD', 'Hardisk CCTV 1TB', 0, 750000, 'unit'],
+  ['Umum', 'HDD', 'Hardisk CCTV 2TB', 0, 1100000, 'unit'],
+  ['Umum', 'Kabel', 'Kabel Coaxial RG59 + Power', 0, 5000, 'meter'],
+  ['Umum', 'Kabel', 'Kabel UTP Cat6', 0, 6000, 'meter'],
+  ['Umum', 'Konektor', 'Konektor BNC + DC (set per kamera)', 0, 15000, 'set'],
+  ['Umum', 'Konektor', 'Konektor RJ45', 0, 5000, 'pcs'],
+  ['Umum', 'Power Supply', 'Power Supply Sentral 12V 10A', 0, 200000, 'unit'],
+  ['Umum', 'Power Supply', 'Adaptor 12V 2A', 0, 35000, 'pcs'],
+  ['Umum', 'Aksesoris', 'Box, Pipa & Klem (per titik)', 0, 25000, 'titik'],
+  ['Umum', 'Monitor', 'Monitor LED 19"', 0, 900000, 'unit'],
+  ['Umum', 'Jasa', 'Setting Online ke HP (Android/iPhone)', 0, 100000, 'paket'],
+].map(([merek, tipe, nama, modal, jual, satuan], i) => ({ id: 'c' + i, merek, tipe, nama, modal, jual, satuan }));
+
+window.CCTV_TIPE = ['Kamera', 'DVR', 'NVR', 'HDD', 'Kabel', 'Konektor', 'Power Supply', 'Aksesoris', 'Monitor', 'Jasa', 'Lainnya'];

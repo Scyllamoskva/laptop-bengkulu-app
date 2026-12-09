@@ -160,3 +160,25 @@
 .poster .p-social .so { display: flex; align-items: center; }
 .poster .p-social .so .bi { width: 34px; height: 34px; flex: 0 0 auto; }
 .poster .p-social .so span { padding-left: 6px; font-family: 'Barlow', Arial, sans-serif; font-weight: 600; font-size: 16px; color: #0A0A22; white-space: nowrap; }
+
+/* ================= MODE B: KATALOG GRID ================= */
+.poster .g-wrap { position: absolute; left: 36px; right: 36px; top: 352px; height: 808px; display: flex; flex-direction: column; }
+.poster .g-title {
+  flex: 0 0 auto; align-self: center; margin-bottom: 12px; padding: 6px 34px 8px; border-radius: 40px; background: #D90429; color: #fff;
+  font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 36px; line-height: 1.1; white-space: nowrap; letter-spacing: 0.5px;
+}
+.poster .g-grid { flex: 1 1 auto; display: grid; gap: 14px; min-height: 0; }
+.poster .g-card { position: relative; border: 2.5px solid #0A2472; border-radius: 20px; background: #fff; display: flex; flex-direction: column; padding: 10px 12px 12px; min-height: 0; overflow: hidden; }
+.poster .g-photo { position: relative; flex: 1 1 0; min-height: 0; background: #F4F6FB; border-radius: 12px; overflow: hidden; }
+.poster .g-photo .img { position: absolute; left: 2%; top: 3%; width: 96%; height: 94%; background-repeat: no-repeat; background-position: center; background-size: contain; }
+.poster .g-ph { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 48px; color: #B8C4E6; }
+.poster .g-tag { position: absolute; right: 6px; top: 6px; background: #0A2472; color: #FFC300; border-radius: 8px; padding: 3px 8px 4px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 1.1; }
+.poster .g-tag.non { background: #FF6A00; color: #fff; }
+.poster .g-name { flex: 0 0 auto; margin-top: 8px; text-align: center; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 800; text-transform: uppercase; color: #0A2472; line-height: 1.04; }
+.poster .g-name .kond { color: #D90429; }
+.poster .g-specs { flex: 0 0 auto; margin: 6px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.poster .g-sp { display: flex; align-items: center; font-family: 'Barlow', Arial, sans-serif; font-weight: 600; color: #0B0B2A; line-height: 1.12; }
+.poster .g-sp .gi { flex: 0 0 auto; border-radius: 50%; background: #0A2472; margin-right: 7px; display: block; }
+.poster .g-sp .gv { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poster .g-price { flex: 0 0 auto; border-radius: 12px; background: linear-gradient(180deg, #F0142F 0%, #D90429 55%, #B0021F 100%); color: #fff; text-align: center; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; line-height: 1.25; padding: 2px 4px 4px; white-space: nowrap; }
+.poster .g-note { position: absolute; left: 40px; right: 40px; top: 1166px; text-align: center; font-family: 'Barlow', Arial, sans-serif; font-weight: 700; font-size: 22px; color: #0A2472; }

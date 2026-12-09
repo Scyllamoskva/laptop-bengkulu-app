@@ -200,5 +200,42 @@
   document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') renderItems(); });
   fill(); renderRiwayat();
 
+  // ---------- Data & Pengaturan: backup, restore, API key ----------
+  const BACKUP_KEYS = ['lb_stok_v1', 'lb_cctv_db_v1', 'lb_cctv_rab_v2', 'lb_nota_riwayat', 'lb_nota_draft', 'lb_grid_sel'];
+  $('#btnBackup').addEventListener('click', async () => {
+    App.loading(true, 'Menyiapkan backup...');
+    try {
+      const photos = await Store.Photos.all(); delete photos.draft;
+      const data = { app: 'laptop-bengkulu', versi: 2, waktu: new Date().toISOString(), data: {}, photos };
+      BACKUP_KEYS.forEach((k) => { const v = Store.LS.get(k, null); if (v != null) data.data[k] = v; });
+      const msg = App.saveText(JSON.stringify(data), `Backup_LaptopBengkulu_${App.fileStamp()}.json`);
+      if (msg === 'OK' && !App.isApp) toast('Backup diunduh');
+    } finally { App.loading(false); }
+  });
+  $('#fRestore').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    App.loading(true, 'Memulihkan data...');
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.app !== 'laptop-bengkulu') throw new Error('File bukan backup Laptop Bengkulu');
+      if (d.data) Object.entries(d.data).forEach(([k, v]) => { if (BACKUP_KEYS.includes(k)) Store.LS.set(k, v); });
+      else { // backup versi 1
+        if (Array.isArray(d.stok)) Store.LS.set('lb_stok_v1', d.stok);
+        if (Array.isArray(d.nota)) Store.LS.set(HIST_KEY, d.nota);
+      }
+      for (const [k, v] of Object.entries(d.photos || {})) await Store.Photos.set(k, v);
+      n = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {})); fill(); renderRiwayat();
+      document.dispatchEvent(new CustomEvent('datarestored'));
+      document.dispatchEvent(new CustomEvent('stokchange'));
+      toast('Data berhasil dipulihkan');
+    } catch (err) { toast('Gagal memulihkan: ' + err.message); }
+    finally { App.loading(false); }
+  });
+  const aiKey = $('#aiKey');
+  aiKey.value = Store.LS.get(App.AI_KEY, '') || '';
+  $('#aiSave').addEventListener('click', () => { Store.LS.set(App.AI_KEY, aiKey.value.trim()); toast(aiKey.value.trim() ? 'API Key disimpan' : 'API Key kosong'); });
+  $('#aiDel').addEventListener('click', () => { Store.LS.del(App.AI_KEY); aiKey.value = ''; toast('API Key dihapus'); });
+
   App.NotaTab = { addFromStok, fromCCTV };
 })();

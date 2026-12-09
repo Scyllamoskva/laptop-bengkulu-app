@@ -6,12 +6,24 @@ WA 0853-6862-5619 • TikTok/IG `laptop.bengkulu` • FB Laptop Bengkulu
 ## Fitur (4 tab)
 | Tab | Isi |
 |---|---|
-| **Poster** | Generator poster katalog 1 harga (1080x1440, ekspor PNG 2x/3x dengan html2canvas). Foto dari galeri/kamera, 1–9 baris spesifikasi dengan ikon, badge & teks garansi otomatis (1 Bulan / 3 Bulan / Non Garansi). |
-| **Stok** | Database lokal laptop seken (localStorage, foto di IndexedDB). Tiap unit punya tombol **Buat Poster**, **Kirim Info WA**, Nota, Terjual, Duplikat, Hapus. Backup & pulihkan JSON. Berisi 20 unit awal dari poster contoh. |
-| **CCTV** | Kalkulator RAB: sistem analog/IP, jumlah kamera indoor/outdoor, DVR/NVR otomatis, HDD, kabel, jasa per titik, transport, diskon. Daftar harga bisa diubah. Kirim ke WA, simpan gambar, atau jadikan nota. |
-| **Nota** | Struk penjualan laptop/CCTV: item manual atau dari stok, diskon, DP/lunas, garansi. Kirim ke WA, simpan gambar, riwayat nota. Unit di nota otomatis ditandai terjual saat nota disimpan. |
+| **Poster** | **Mode A – Poster Satuan**: poster katalog 1 harga (1080x1440) dengan logo LB, badge & teks garansi dinamis (1 Bulan / 3 Bulan / Non Garansi), kapsul deskripsi, foto dari galeri/kamera, 7 baris spesifikasi berikon yang bisa diedit, banner harga merah. **Mode B – Katalog Grid**: 4–9 unit dari stok dalam 1 gambar. Ekspor PNG 2x/3x (html2canvas) langsung ke galeri `Pictures/LaptopBengkulu` atau kirim ke WA. |
+| **Stok** | Stok laptop seken (localStorage, foto di IndexedDB): nama, spesifikasi, garansi, **harga modal** & **harga jual**, margin/laba per unit (internal, bisa disembunyikan). Tombol **Edit Harga / Spek**, **Jadikan Poster**, **Kirim Info ke WA**, Nota, Terjual, Duplikat, Hapus. **Impor Cepat** via tempel JSON atau foto (AI). |
+| **CCTV** | **Database Produk**: merek, tipe, nama barang, harga modal (K.I.B), harga jual default (USER); impor JSON/foto pricelist. **Kalkulator RAB**: paket cepat dari database (kamera, DVR/NVR otomatis sesuai jumlah, HDD, kabel, konektor, PSU), harga jual per baris bisa diubah, jasa per titik, transport, diskon, ringkasan pemilik (total modal, total jual, laba). Kirim penawaran ke WA (tanpa harga modal), gambar RAB, jadikan nota. |
+| **Nota** | Struk penjualan laptop/CCTV, item dari stok atau manual, lunas/DP, garansi, kirim WA, simpan gambar, riwayat. **Data & Pengaturan**: Export Backup / Restore Data (stok + foto, database CCTV, RAB, nota) dan API Key opsional untuk impor via foto. |
 
-Gambar tersimpan di **Pictures/LaptopBengkulu**, backup di **Download/LaptopBengkulu**.
+### Format impor JSON
+Stok laptop:
+```json
+[{"nama":"Lenovo ThinkPad T14 Gen 3","kondisi":"(2ND)","garansi":"3 Bulan","harga_modal":7000000,"harga_jual":8500000,
+  "specs":{"Prosesor":"Ryzen 7 PRO 6850U","RAM":"16GB","Penyimpanan":"SSD 256GB"}}]
+```
+Database CCTV (`kib`/`user` juga diterima):
+```json
+[{"merek":"Hikvision","tipe":"Kamera","nama_barang":"2MP Outdoor","harga_modal":210000,"harga_jual_default":285000,"satuan":"unit"}]
+```
+
+### Impor via foto (opsional)
+Isi API Key Anthropic di tab **Nota → Data & Pengaturan**. Foto dikirim ke Claude (model `claude-opus-5-5`), hasilnya muncul sebagai JSON di kotak impor untuk diperiksa dulu sebelum disimpan. Kunci hanya tersimpan di HP.
 
 ## Struktur
 ```
