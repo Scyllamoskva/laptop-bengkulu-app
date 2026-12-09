@@ -295,19 +295,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Menyimpan teks (backup JSON) ke folder Download. */
-    private fun saveTextFile(text: String, fileName: String): String {
+    /** Menyimpan file (backup JSON, PDF nota) ke folder Download/LaptopBengkulu. */
+    private fun saveDownloadFile(bytes: ByteArray, fileName: String, mime: String, defExt: String): String {
         return try {
-            val name = safeName(fileName, "json")
-            val bytes = text.toByteArray(Charsets.UTF_8)
+            val name = safeName(fileName, defExt)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
-                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.MIME_TYPE, mime)
                     put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
                 }
                 val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: return "Gagal membuat file backup."
+                    ?: return "Gagal membuat file."
                 contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
             } else {
                 val granted = ContextCompat.checkSelfPermission(
@@ -317,7 +316,7 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         requestStoragePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     }
-                    return "Izinkan akses penyimpanan dulu, lalu backup lagi."
+                    return "Izinkan akses penyimpanan dulu, lalu coba lagi."
                 }
                 @Suppress("DEPRECATION")
                 val dir = File(
@@ -328,12 +327,19 @@ class MainActivity : AppCompatActivity() {
             }
             "OK"
         } catch (e: Exception) {
-            "Gagal menyimpan backup: ${e.message}"
+            "Gagal menyimpan file: ${e.message}"
         }
     }
 
-    /** Bagikan gambar ke WhatsApp (atau aplikasi lain bila WA tidak ada). */
-    private fun shareBase64Image(data: String, fileName: String, text: String): String {
+    private fun mimeOf(name: String): String = when {
+        name.endsWith(".pdf") -> "application/pdf"
+        name.endsWith(".jpg") || name.endsWith(".jpeg") -> "image/jpeg"
+        name.endsWith(".json") -> "application/json"
+        else -> "image/png"
+    }
+
+    /** Bagikan gambar/PDF ke WhatsApp (atau aplikasi lain bila WA tidak ada). */
+    private fun shareBase64File(data: String, fileName: String, text: String): String {
         return try {
             val bytes = Base64.decode(cleanBase64(data), Base64.DEFAULT)
             val dir = File(cacheDir, "shared").apply { mkdirs() }
@@ -343,7 +349,7 @@ class MainActivity : AppCompatActivity() {
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
 
             val base = Intent(Intent.ACTION_SEND).apply {
-                type = if (file.name.endsWith(".jpg")) "image/jpeg" else "image/png"
+                type = mimeOf(file.name)
                 putExtra(Intent.EXTRA_STREAM, uri)
                 if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -357,7 +363,7 @@ class MainActivity : AppCompatActivity() {
                         return@runOnUiThread
                     } catch (_: ActivityNotFoundException) { }
                 }
-                startActivity(Intent.createChooser(base, "Kirim gambar lewat"))
+                startActivity(Intent.createChooser(base, "Kirim lewat"))
             }
             "OK"
         } catch (e: Exception) {
@@ -405,15 +411,36 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun shareImage(base64: String, fileName: String, text: String): String {
-            val msg = shareBase64Image(base64, fileName, text)
+            val msg = shareBase64File(base64, fileName, text)
             if (msg != "OK") toast(msg)
             return msg
         }
 
         @JavascriptInterface
         fun saveText(text: String, fileName: String): String {
-            val msg = saveTextFile(text, fileName)
+            val msg = saveDownloadFile(text.toByteArray(Charsets.UTF_8), fileName, "application/json", "json")
             toast(if (msg == "OK") "Backup tersimpan di Download/$FOLDER" else msg)
+            return msg
+        }
+
+        /** Simpan file biner (mis. PDF nota) dari base64 ke Download/LaptopBengkulu. */
+        @JavascriptInterface
+        fun saveFile(base64: String, fileName: String): String {
+            val msg = try {
+                val bytes = Base64.decode(cleanBase64(base64), Base64.DEFAULT)
+                val name = safeName(fileName, "pdf")
+                saveDownloadFile(bytes, name, mimeOf(name), "pdf")
+            } catch (e: Exception) {
+                "Gagal menyimpan file: ${e.message}"
+            }
+            toast(if (msg == "OK") "Tersimpan di Download/$FOLDER" else msg)
+            return msg
+        }
+
+        @JavascriptInterface
+        fun shareFile(base64: String, fileName: String, text: String): String {
+            val msg = shareBase64File(base64, fileName, text)
+            if (msg != "OK") toast(msg)
             return msg
         }
 

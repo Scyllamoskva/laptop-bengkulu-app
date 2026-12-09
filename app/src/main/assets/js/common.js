@@ -146,12 +146,17 @@ Harga ditulis sebagai angka rupiah tanpa titik. Jika ada harga yang tertulis, is
 [{"merek":"...","tipe":"Kamera|DVR|NVR|HDD|Kabel|Konektor|Power Supply|Aksesoris|Monitor|Jasa|Lainnya","nama_barang":"kode/nama produk lengkap","harga_modal":0,"harga_jual_default":0,"satuan":"unit"}]
 Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan, misal 250 atau 250K, ubah ke 250000). Jika merek tertulis di judul tabel, isi merek untuk semua baris di bawahnya.`,
   };
-  async function readPhoto(kind, file) {
-    const key = (Store.LS.get(AI_KEY, '') || '').trim();
-    if (!key) throw new Error('Isi API Key dulu di tab Nota → Data & Pengaturan');
-    const dataUrl = await Store.compressImage(file, 1800);
-    const media = dataUrl.slice(5, dataUrl.indexOf(';'));
-    const b64 = dataUrl.split(',')[1];
+  // Model Gemini (gratis) dicoba berurutan: jika satu tidak tersedia / kuota habis, lanjut ke berikutnya
+  const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  /** 'gemini' untuk kunci AIza..., 'claude' untuk sk-ant-..., '' jika tidak dikenal */
+  function aiProvider(key) {
+    const k = String(key || '').trim();
+    if (/^AIza[0-9A-Za-z_-]{20,}$/.test(k)) return 'gemini';
+    if (/^sk-ant-/.test(k)) return 'claude';
+    return '';
+  }
+
+  async function readClaude(key, media, b64, prompt) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -166,18 +171,68 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         output_config: { effort: 'low' },
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: media, data: b64 } },
-          { type: 'text', text: PROMPTS[kind] },
+          { type: 'text', text: prompt },
         ] }],
       }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
-      if (res.status === 401) throw new Error('API Key salah atau tidak aktif');
+      if (res.status === 401) throw new Error('API Key Claude salah atau tidak aktif');
       throw new Error(msg);
     }
     if (data.stop_reason === 'refusal') throw new Error('Foto tidak bisa diproses, coba foto lain');
-    const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    return (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+  }
+
+  async function readGemini(key, media, b64, prompt) {
+    let lastErr = null;
+    for (const model of GEMINI_MODELS) {
+      let res, data;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [
+              { inline_data: { mime_type: media, data: b64 } },
+              { text: prompt },
+            ] }],
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 16384 },
+          }),
+        });
+        data = await res.json().catch(() => ({}));
+      } catch (e) { throw new Error('Tidak ada koneksi internet'); }
+      if (res.ok) {
+        const cand = (data.candidates || [])[0];
+        const text = cand && cand.content && (cand.content.parts || []).map((p) => p.text || '').join('\n');
+        if (text && text.trim()) return text;
+        if (data.promptFeedback && data.promptFeedback.blockReason) throw new Error('Foto ditolak oleh Gemini, coba foto lain');
+        lastErr = new Error('Gemini tidak mengembalikan data'); continue;
+      }
+      const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
+      const st = (data.error && data.error.status) || '';
+      if (/API_KEY_INVALID|API key not valid/i.test(msg) || (res.status === 400 && /api key/i.test(msg))) throw new Error('API Key Gemini salah atau tidak aktif');
+      if (res.status === 403) throw new Error('API Key Gemini ditolak (cek kunci di aistudio.google.com/apikey): ' + msg);
+      // model tidak ada / kuota gratis habis / server sibuk → coba model berikutnya
+      if (res.status === 404 || res.status === 429 || res.status >= 500 || st === 'NOT_FOUND' || st === 'RESOURCE_EXHAUSTED') {
+        lastErr = new Error(res.status === 429 ? 'Kuota gratis Gemini sedang habis, coba lagi nanti' : msg);
+        continue;
+      }
+      throw new Error(msg);
+    }
+    throw lastErr || new Error('Gagal membaca foto dengan Gemini');
+  }
+
+  async function readPhoto(kind, file) {
+    const key = (Store.LS.get(AI_KEY, '') || '').trim();
+    if (!key) throw new Error('Isi API Key dulu di tab Nota → Data & Pengaturan');
+    const prov = aiProvider(key);
+    if (!prov) throw new Error('Format API Key tidak dikenal (AIza... untuk Gemini, sk-ant-... untuk Claude)');
+    const dataUrl = await Store.compressImage(file, 1800);
+    const media = dataUrl.slice(5, dataUrl.indexOf(';'));
+    const b64 = dataUrl.split(',')[1];
+    const text = prov === 'gemini' ? await readGemini(key, media, b64, PROMPTS[kind]) : await readClaude(key, media, b64, PROMPTS[kind]);
     const list = parseJSONList(text);
     return JSON.stringify(list, null, 2);
   }
@@ -214,7 +269,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         box.querySelector('.imp-foto').addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; e.target.value = '';
           if (!f) return;
-          App.loading(true, 'Membaca foto dengan AI...');
+          App.loading(true, `Membaca foto dengan ${aiProvider(Store.LS.get(AI_KEY, '')) === 'gemini' ? 'Gemini' : 'AI'}...`);
           try { ta.value = await readPhoto(kind, f); toast('Foto terbaca, periksa lalu tekan Impor Data'); }
           catch (err) { toast('Gagal membaca foto: ' + err.message); }
           finally { App.loading(false); }
@@ -223,5 +278,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     };
   }
 
-  Object.assign(App, { sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AI_KEY, AI_MODEL });
+  Object.assign(App, { sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AI_KEY, AI_MODEL, aiProvider });
 })();

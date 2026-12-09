@@ -66,6 +66,30 @@
     a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
     return 'OK';
   }
+  /** Simpan file biner (dataURL/base64, mis. PDF) ke Download */
+  function saveFile(dataUrl, fileName) {
+    if (isApp && window.AndroidBridge.saveFile) {
+      return new Promise((res) => setTimeout(() => res(window.AndroidBridge.saveFile(dataUrl, fileName)), 30));
+    }
+    const a = document.createElement('a'); a.href = dataUrl; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('File diunduh: ' + fileName);
+    return Promise.resolve('OK');
+  }
+  async function shareFile(dataUrl, fileName, text) {
+    if (isApp && window.AndroidBridge.shareFile) return window.AndroidBridge.shareFile(dataUrl, fileName, text || '');
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], fileName, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: text || '' });
+        return 'OK';
+      }
+    } catch (e) { /* lanjut ke unduhan */ }
+    await saveFile(dataUrl, fileName);
+    toast('File diunduh, silakan kirim manual lewat WhatsApp');
+    return 'OK';
+  }
   /** Nomor 08xx → 628xx */
   function waNumber(n) {
     let d = String(n || '').replace(/[^0-9]/g, '');
@@ -85,7 +109,7 @@
   const slug = (s) => String(s || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'Laptop';
 
   /** Render elemen biasa (RAB / nota) jadi PNG */
-  async function elementToPNG(el, scale = 2.5) {
+  async function elementToPNG(el, scale = 2.5, type = 'image/png') {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const stage = $('#exportStage');
     const w = 720;
@@ -97,7 +121,7 @@
     const h = Math.ceil(clone.getBoundingClientRect().height);
     const canvas = await html2canvas(clone, { scale, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, width: w, height: h, windowWidth: 1200, windowHeight: Math.max(1600, h + 100) });
     stage.innerHTML = ''; stage.style.width = ''; stage.style.height = '';
-    return canvas.toDataURL('image/png');
+    return type === 'canvas' ? canvas : canvas.toDataURL(type);
   }
 
   // ---------- data stok ----------
@@ -180,7 +204,7 @@
   };
 
   window.App = {
-    $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, openWA, waNumber,
+    $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, stokWAText, garansiLabel, show, TOKO, isApp,
   };
 })();

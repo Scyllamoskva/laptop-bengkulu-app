@@ -303,9 +303,12 @@
       <div class="action-row">
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
         <button class="btn red" id="nSimpanGambar">⬇ Gambar Nota</button>
+        <button class="btn red" id="nSimpanPdf">📄 Simpan PDF Nota</button>
       </div>
       <div class="action-row">
         <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
+        <button class="btn green" id="nKirimPdf">Kirim PDF ke WA</button>
+        <button class="btn ghost" id="nBaru2" type="button">＋ Nota Baru</button>
       </div>
 
       <div class="card">
@@ -321,8 +324,17 @@
           <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
         </div>
         <label>API Key untuk Impor via Foto (opsional)</label>
-        <input id="aiKey" type="password" placeholder="sk-ant-..." autocomplete="off">
-        <p class="hint">Dipakai untuk membaca foto spesifikasi laptop & pricelist CCTV (Claude Opus 5.5). Kunci hanya disimpan di HP ini. Buat kunci di console.anthropic.com.</p>
+        <input id="aiKey" type="password" placeholder="AIza... (Gemini gratis) atau sk-ant-... (Claude)" autocomplete="off">
+        <p class="hint" id="aiKeyInfo"></p>
+        <details class="ai-guide">
+          <summary>Cara ambil API Key Gemini GRATIS</summary>
+          <ol>
+            <li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> dan login dengan akun Google (Gmail).</li>
+            <li>Tekan <b>Create API key</b> (Buat kunci API), pilih/buat project, lalu salin kunci yang diawali <b>AIza...</b></li>
+            <li>Tempel di kolom di atas, lalu tekan <b>Simpan API Key</b>.</li>
+          </ol>
+          <p class="hint">Paket gratis Gemini punya batas pemakaian harian, cukup untuk impor foto sehari-hari. Kunci hanya disimpan di HP ini. Kunci Claude (sk-ant-...) dari console.anthropic.com juga tetap bisa dipakai (berbayar).</p>
+        </details>
         <div class="action-row">
           <button class="btn small navy" id="aiSave" type="button">Simpan API Key</button>
           <button class="btn small ghost" id="aiDel" type="button">Hapus</button>
@@ -343,6 +355,7 @@
   <div id="exportStage" aria-hidden="true"></div>
 
   <script src="js/lib/html2canvas.min.js"></script>
+  <script src="js/lib/jspdf.umd.min.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>

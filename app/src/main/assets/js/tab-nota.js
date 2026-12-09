@@ -4,16 +4,24 @@
   const DRAFT_KEY = 'lb_nota_draft';
   const HIST_KEY = 'lb_nota_riwayat';
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  /** Nomor urut unik per hari: LB-YYMMDD-001, 002, ... (ambil nomor terbesar di riwayat + 1) */
   function nextNo() {
     const d = new Date(); const p = (x) => String(x).padStart(2, '0');
     const base = `LB-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}`;
-    const n = Store.LS.get(HIST_KEY, []).filter((x) => (x.no || '').startsWith(base)).length + 1;
-    return `${base}-${String(n).padStart(3, '0')}`;
+    const max = Store.LS.get(HIST_KEY, []).reduce((m, x) => {
+      const mt = String(x.no || '').match(/^(LB-\d{6})-(\d+)$/);
+      return mt && mt[1] === base ? Math.max(m, +mt[2]) : m;
+    }, 0);
+    return `${base}-${String(max + 1).padStart(3, '0')}`;
   }
+  const noDipakai = (no) => Store.LS.get(HIST_KEY, []).some((x) => x.no === no);
+  /** Isi nota yang dibandingkan untuk mendeteksi simpan ganda */
+  const sig = (x) => JSON.stringify(['tanggal', 'nama', 'wa', 'alamat', 'items', 'diskon', 'bayar', 'metode', 'garansi', 'catatan'].map((k) => x[k]));
   const blank = () => ({ no: nextNo(), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '',
     metode: 'Tunai', garansi: 'Garansi 1 Bulan (Mesin & Part)', catatan: '', stokIds: [] });
 
   let n = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {}));
+  if (!n.items.length && noDipakai(n.no)) n.no = nextNo();
   const F = {
     no: $('#nNo'), tanggal: $('#nTanggal'), nama: $('#nNama'), wa: $('#nWa'), alamat: $('#nAlamat'),
     diskon: $('#nDiskon'), bayar: $('#nBayar'), metode: $('#nMetode'), garansi: $('#nGaransi'), catatan: $('#nCatatan'),
@@ -67,7 +75,10 @@
       </div>
       ${n.garansi ? `<div class="gar">🛡️ ${esc(n.garansi)}</div>` : ''}
       ${n.catatan ? `<div class="gar" style="background:#FFF7E6;color:#7A5200">📝 ${esc(n.catatan)}</div>` : ''}
-      <div class="sign"><div>Pembeli<div class="ln">${n.nama ? esc(n.nama) : '&nbsp;'}</div></div><div>Hormat Kami<div class="ln">Laptop Bengkulu</div></div></div>
+      <div class="sign">
+        <div class="sg"><div class="sl">Pembeli</div><div class="sp"></div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
+        <div class="sg"><div class="sl">Hormat Kami</div><div class="sp"></div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
+      </div>
       <div class="nf">Terima kasih telah berbelanja di Laptop Bengkulu 🙏<br>Simpan nota ini sebagai bukti garansi.<br>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan kecuali klaim garansi.</div>`;
     Store.LS.set(DRAFT_KEY, n);
   }
@@ -164,18 +175,58 @@
   $('#nSimpan').addEventListener('click', () => {
     if (!n.items.length) { toast('Tambahkan item dulu'); return; }
     const hist = Store.LS.get(HIST_KEY, []);
-    const i = hist.findIndex((x) => x.no === n.no);
-    const rec = Object.assign({}, n, { total: totals().total, saved: Date.now() });
-    if (i >= 0) hist[i] = rec; else hist.unshift(rec);
-    Store.LS.set(HIST_KEY, hist.slice(0, 300));
+    const same = hist.find((x) => x.no === n.no);
+    if (same && sig(same) === sig(n)) { toast(`Nota ${n.no} sudah tersimpan`); return; }
+    // selalu tambah sebagai transaksi baru; jika nomor sudah dipakai, beri nomor berikutnya
+    let info = '';
+    if (same || !n.no.trim()) { n.no = nextNo(); F.no.value = n.no; info = ` sebagai ${n.no}`; render(); }
+    const rec = JSON.parse(JSON.stringify(Object.assign({}, n, { total: totals().total, saved: Date.now() })));
+    hist.unshift(rec);
+    Store.LS.set(HIST_KEY, hist.slice(0, 500));
     // tandai unit stok sebagai terjual
     let sold = 0;
     (n.stokIds || []).forEach((id) => { const it = App.Stok.get(id); if (it && it.status !== 'terjual') { it.status = 'terjual'; App.Stok.upsert(it); sold++; } });
-    toast('Nota disimpan' + (sold ? ` • ${sold} unit ditandai terjual` : ''));
+    toast('Nota disimpan' + info + (sold ? ` • ${sold} unit ditandai terjual` : '') + ' • tekan Nota Baru untuk transaksi berikutnya');
     renderRiwayat();
     document.dispatchEvent(new CustomEvent('stokchange'));
   });
-  $('#nBaru').addEventListener('click', () => { n = blank(); fill(); toast('Nota baru'); });
+  const notaBaru = () => {
+    const hist = Store.LS.get(HIST_KEY, []);
+    const saved = hist.find((x) => x.no === n.no);
+    if (n.items.length && (!saved || sig(saved) !== sig(n)) && !nBaruConfirm) {
+      nBaruConfirm = true; setTimeout(() => (nBaruConfirm = false), 3000);
+      toast('Nota ini belum disimpan. Tekan Nota Baru sekali lagi untuk tetap membuat nota baru'); return;
+    }
+    nBaruConfirm = false; n = blank(); fill(); window.scrollTo(0, 0); toast(`Nota baru ${n.no}`);
+  };
+  $('#nBaru').addEventListener('click', notaBaru);
+  $('#nBaru2').addEventListener('click', notaBaru);
+  let nBaruConfirm = false;
+
+  async function notaPDF() {
+    if (!window.jspdf) throw new Error('Pustaka PDF belum termuat');
+    const canvas = await App.elementToPNG($('#notaPreview'), 3, 'canvas');
+    const W = 148, M = 6; // lebar kertas A5 (mm) & margin
+    const w = W - M * 2, h = (canvas.height / canvas.width) * w;
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [W, h + M * 2], orientation: 'portrait', compress: true });
+    doc.setProperties({ title: `Nota ${n.no}`, author: 'Laptop Bengkulu', subject: 'Nota Penjualan' });
+    doc.addImage(canvas.toDataURL('image/png'), 'PNG', M, M, w, h, undefined, 'FAST');
+    return doc.output('datauristring');
+  }
+  $('#nSimpanPdf').addEventListener('click', async () => {
+    if (!n.items.length) { toast('Tambahkan item dulu'); return; }
+    App.loading(true, 'Membuat PDF nota...');
+    try { await App.saveFile(await notaPDF(), `Nota_${App.slug(n.no)}.pdf`); }
+    catch (e) { toast('Gagal: ' + e.message); }
+    finally { App.loading(false); }
+  });
+  $('#nKirimPdf').addEventListener('click', async () => {
+    if (!n.items.length) { toast('Tambahkan item dulu'); return; }
+    App.loading(true, 'Menyiapkan PDF nota...');
+    try { await App.shareFile(await notaPDF(), `Nota_${App.slug(n.no)}.pdf`, `Nota ${n.no} - Laptop Bengkulu`); }
+    catch (e) { toast('Gagal: ' + e.message); }
+    finally { App.loading(false); }
+  });
 
   function renderRiwayat() {
     const hist = Store.LS.get(HIST_KEY, []);
@@ -233,9 +284,23 @@
     finally { App.loading(false); }
   });
   const aiKey = $('#aiKey');
+  const aiInfo = () => {
+    const p = App.aiProvider(aiKey.value);
+    $('#aiKeyInfo').innerHTML = p === 'gemini' ? '✅ Kunci <b>Google Gemini</b> (gratis) terdeteksi. Impor via Foto memakai Gemini Flash.'
+      : p === 'claude' ? '✅ Kunci <b>Claude</b> terdeteksi. Impor via Foto memakai Claude Opus 5.5 (berbayar).'
+      : aiKey.value.trim() ? '⚠️ Format kunci tidak dikenal. Kunci Gemini diawali <b>AIza</b>, kunci Claude diawali <b>sk-ant-</b>.'
+      : 'Dipakai untuk membaca foto spesifikasi laptop & pricelist CCTV. Gunakan kunci <b>Google Gemini (gratis, AIza...)</b> atau Claude (sk-ant-...).';
+  };
   aiKey.value = Store.LS.get(App.AI_KEY, '') || '';
-  $('#aiSave').addEventListener('click', () => { Store.LS.set(App.AI_KEY, aiKey.value.trim()); toast(aiKey.value.trim() ? 'API Key disimpan' : 'API Key kosong'); });
-  $('#aiDel').addEventListener('click', () => { Store.LS.del(App.AI_KEY); aiKey.value = ''; toast('API Key dihapus'); });
+  aiInfo();
+  aiKey.addEventListener('input', aiInfo);
+  $('#aiSave').addEventListener('click', () => {
+    const v = aiKey.value.trim(); aiKey.value = v;
+    if (v && !App.aiProvider(v)) { toast('Format API Key tidak dikenal (AIza... atau sk-ant-...)'); return; }
+    Store.LS.set(App.AI_KEY, v); aiInfo();
+    toast(v ? `API Key ${App.aiProvider(v) === 'gemini' ? 'Gemini' : 'Claude'} disimpan` : 'API Key kosong');
+  });
+  $('#aiDel').addEventListener('click', () => { Store.LS.del(App.AI_KEY); aiKey.value = ''; aiInfo(); toast('API Key dihapus'); });
 
   App.NotaTab = { addFromStok, fromCCTV };
 })();
