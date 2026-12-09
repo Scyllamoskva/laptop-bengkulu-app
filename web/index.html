@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A2472">
   <title>Laptop Bengkulu</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Laptop Bengkulu">
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
@@ -33,7 +39,8 @@
 
   <main id="main">
     <!-- ======================= TAB POSTER ======================= -->
-    <section class="tab active" id="tab-poster">
+    <section class="tab active dk-split" id="tab-poster">
+      <div class="dk-left">
       <div class="seg" id="posterMode">
         <button type="button" class="active" data-mode="satuan">Poster Satuan</button>
         <button type="button" data-mode="grid">Katalog Grid</button>
@@ -49,6 +56,8 @@
         <button class="btn green" id="btnSharePoster">Kirim ke WA</button>
       </div>
 
+      </div>
+      <div class="dk-right">
       <div class="card form res-card">
         <label>Resolusi Gambar</label>
         <select id="fScale">
@@ -162,6 +171,7 @@
           <button class="btn ghost" id="btnResetPoster">Form Baru</button>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- ======================= TAB STOK ======================= -->
@@ -193,7 +203,8 @@
       </div>
 
       <!-- ---------- KALKULATOR RAB ---------- -->
-      <div id="cctvRab">
+      <div id="cctvRab" class="dk-split">
+        <div class="dk-left">
         <div class="card form">
           <div class="form-head"><h3>Data Pelanggan</h3><button class="btn small ghost" id="cBaru" type="button">RAB Baru</button></div>
           <div class="grid2">
@@ -255,6 +266,8 @@
           </div>
         </div>
 
+        </div>
+        <div class="dk-right dk-sticky">
         <div class="card owner owner-only" id="cOwner"></div>
         <div class="card rab" id="rabCard"></div>
         <div class="action-row">
@@ -263,6 +276,7 @@
         <div class="action-row">
           <button class="btn red" id="cSimpanGambar">⬇ Gambar RAB</button>
           <button class="btn navy" id="cJadikanNota">Jadikan Nota</button>
+        </div>
         </div>
       </div>
 
@@ -283,6 +297,8 @@
 
     <!-- ======================= TAB NOTA ======================= -->
     <section class="tab" id="tab-nota">
+      <div class="dk-split">
+      <div class="dk-left">
       <div class="card form">
         <div class="form-head"><h3>Nota Penjualan</h3><button class="btn small ghost" id="nBaru" type="button">Nota Baru</button></div>
         <div class="grid2">
@@ -327,6 +343,8 @@
         <textarea id="nCatatan" rows="2" placeholder="contoh: Kelengkapan charger + tas"></textarea>
       </div>
 
+      </div>
+      <div class="dk-right dk-sticky">
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
       <div class="action-row">
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
@@ -339,6 +357,8 @@
         <button class="btn ghost" id="nBaru2" type="button">＋ Nota Baru</button>
       </div>
 
+      </div>
+      </div>
       <div class="card owner-card owner-only" id="finCard">
         <div class="form-head"><h3>📊 Ringkasan Keuangan</h3>
           <div class="fin-filter"><select id="finBulan"></select><select id="finTahun"></select></div>
@@ -381,11 +401,33 @@
       <div class="card form">
         <h3>💾 Penyimpanan Data di HP</h3>
         <div id="storageInfo" class="storage-info">Menghitung...</div>
-        <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di memori internal HP (IndexedDB). Foto otomatis dikompres. Rutin Export Backup agar data aman jika HP hilang/rusak.</p>
+        <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
         <div class="action-row">
           <button class="btn navy" id="btnBackup">⬆ Export Backup (.json)</button>
           <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
         </div>
+      </div>
+
+      <div class="card form" id="syncCard">
+        <h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3>
+        <p class="hint">Tanpa server/cloud: perubahan stok, database CCTV, dan nota dikemas jadi file <b>.lbupdate.json</b> lalu dikirim lewat WhatsApp. Di perangkat lain, impor file itu, tinjau, lalu terapkan. API Key AI, model Groq, dan akun login <b>tidak pernah ikut</b>.</p>
+        <div class="grid2">
+          <div><label>Nama perangkat ini</label><input id="syLabel" type="text" placeholder="HP-Pemilik / PC-Toko" maxlength="30"></div>
+          <div><label>Kode nota (2–6 huruf)</label><input id="syCode" type="text" placeholder="HP" maxlength="6" autocapitalize="characters"></div>
+        </div>
+        <p class="hint">Nomor nota perangkat ini: LB-YYMMDD-<b>KODE</b>-001. Beri kode berbeda di tiap perangkat.</p>
+        <div class="action-row"><button class="btn small ghost" id="sySaveDev" type="button">Simpan Nama &amp; Kode</button></div>
+        <div class="sy-pending" id="syPending"></div>
+        <label class="switch-row"><span><b>Paket Penuh</b><small>Kirim semua data (untuk perangkat baru / ada paket terlewat)</small></span>
+          <input type="checkbox" id="syFull" class="tgl"></label>
+        <label class="switch-row"><span><b>Sertakan Harga Modal</b><small>Default mati. Nyalakan hanya untuk perangkat milik sendiri</small></span>
+          <input type="checkbox" id="syModal" class="tgl"></label>
+        <div class="action-row mt">
+          <button class="btn green" id="syExport" type="button">📤 Kirim Update</button>
+          <label class="btn navy file-btn">📥 Impor Paket Update<input id="syImport" type="file" accept=".json,application/json,application/octet-stream,text/plain" hidden></label>
+        </div>
+        <h3 class="mt">Riwayat Paket</h3>
+        <div id="syLog"></div>
       </div>
 
       <div class="card form">
