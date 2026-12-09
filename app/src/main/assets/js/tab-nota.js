@@ -47,8 +47,7 @@
     const lunas = t.sisa === 0;
     $('#notaPreview').innerHTML = `
       <div class="nh">
-        <div class="lg">${ICONS.LOGO_MARK}</div>
-        <div class="nm"><span class="r">LAPTOP</span> <span class="b">BENGKULU</span></div>
+        <div class="lg">${ICONS.LOGO_FULL}</div>
         <div class="ad">Jual Beli Laptop Seken Berkualitas & Jasa Pemasangan CCTV<br>WA ${App.TOKO.wa} • TikTok/IG @${App.TOKO.tiktok}</div>
       </div>
       <div class="ttl">NOTA PENJUALAN</div>

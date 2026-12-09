@@ -193,7 +193,7 @@
     b.querySelector('.ni').innerHTML = NAV_IC[b.dataset.tab];
     b.addEventListener('click', () => show(b.dataset.tab));
   });
-  $('#tbLogo').innerHTML = ICONS.LOGO_MARK;
+  $('#tbLogo').innerHTML = ICONS.LOGO_LB;
 
   // dipanggil oleh tombol Kembali Android
   window.appBack = function () {

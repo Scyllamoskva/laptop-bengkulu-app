@@ -62,11 +62,7 @@
       <div class="deco deco-bl">${DECO_BL}</div>
       <div class="deco deco-br">${DECO_BR}</div>
 
-      <div class="p-logo">
-        <div class="mark">${I.LOGO_MARK}</div>
-        <div class="name"><span class="r">LAPTOP</span> <span class="b">BENGKULU</span></div>
-        <div class="uline"></div>
-      </div>
+      <div class="p-logo">${I.LOGO_FULL}</div>
       <div class="p-dots">${DOTS}</div>
 
       <div class="p-head"><div class="tilt">

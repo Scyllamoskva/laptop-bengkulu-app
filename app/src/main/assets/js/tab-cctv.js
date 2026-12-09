@@ -229,8 +229,8 @@
       <div class="note">Tidak ikut terkirim ke WA maupun gambar RAB.${h.tanpaModal ? ` ${h.tanpaModal} barang belum punya harga modal.` : ''}</div>`;
     $('#rabCard').innerHTML = `<div class="rab-sheet" id="rabSheet">
       <div class="rab-head">
-        <div class="lg">${ICONS.LOGO_MARK}</div>
-        <div><div class="t">LAPTOP BENGKULU</div><div class="s">Jasa Pemasangan CCTV • WA ${App.TOKO.wa}</div></div>
+        <div class="lg">${ICONS.LOGO_FULL}</div>
+        <div><div class="t">Jasa Pemasangan CCTV</div><div class="s">WA ${App.TOKO.wa}</div></div>
         <div class="tag">PENAWARAN CCTV</div>
       </div>
       <div class="rab-meta">
