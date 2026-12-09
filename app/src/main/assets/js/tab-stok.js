@@ -33,7 +33,7 @@
     const items = all.filter((it) => {
       if (f !== 'semua' && (it.status || 'ready') !== f) return false;
       if (!q) return true;
-      return (it.nama + ' ' + (it.kondisi || '') + ' ' + specSummary(it)).toLowerCase().includes(q);
+      return (it.nama + ' ' + (it.kondisi || '') + ' ' + (it.sn || '') + ' ' + specSummary(it)).toLowerCase().includes(q);
     });
     const ready = all.filter((x) => (x.status || 'ready') === 'ready');
     const nilai = ready.reduce((a, x) => a + (Number(x.harga) || 0), 0);
@@ -55,7 +55,8 @@
           <div class="info">
             <div class="nm">${esc(it.nama)} ${esc(it.kondisi || '')}</div>
             <div class="sp">${esc(specSummary(it))}</div>
-            <div class="pr">${rp(it.harga)} ${g} ${sold ? '<span class="badge sold">TERJUAL</span>' : ''}</div>
+            <div class="pr">${rp(it.harga)} ${g} ${sold ? '<span class="badge sold">TERJUAL (SOLD)</span>' : '<span class="badge ready">READY</span>'}</div>
+            ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
             ${marginHTML(it)}
           </div>
         </div>
@@ -65,7 +66,7 @@
           <button class="btn green small" data-a="wa" style="grid-column:1/-1">Kirim Info ke WA</button>
           <div class="more">
             <button class="btn ghost small" data-a="nota">Nota</button>
-            <button class="btn ghost small" data-a="status">${sold ? 'Jadi Ready' : 'Terjual'}</button>
+            <button class="btn ${sold ? 'ghost' : 'danger'} small" data-a="status">${sold ? '↺ READY' : 'SOLD'}</button>
             <button class="btn ghost small" data-a="dup">Duplikat</button>
             <button class="btn danger small" data-a="del">Hapus</button>
           </div>
@@ -91,6 +92,10 @@
         <div><label>Lama Garansi</label><select id="eGaransi"><option value="1">Garansi 1 Bulan</option><option value="3">Garansi 3 Bulan</option><option value="non">Non Garansi</option></select></div>
       </div>
       <div class="grid2">
+        <div><label>Serial Number (SN)</label><input id="eSn" type="text" value="${esc(it.sn || '')}" placeholder="opsional" autocapitalize="characters"></div>
+        <div><label>Status Unit</label><select id="eStatus"><option value="ready">READY</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
+      </div>
+      <div class="grid2">
         <div><label>Harga Modal (Rp)</label><input id="eModal" type="text" inputmode="numeric" value="${f(it.hargaModal)}"></div>
         <div><label>Harga Jual (Rp)</label><input id="eJual" type="text" inputmode="numeric" value="${f(it.harga)}"></div>
       </div>
@@ -102,6 +107,7 @@
       <p class="hint">Foto unit diatur lewat tombol <b>Jadikan Poster</b> → Pilih Foto → Simpan ke Stok.</p>`,
     (root, close) => {
       root.querySelector('#eGaransi').value = it.garansi || '1';
+      root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : 'ready';
       const specsEl = root.querySelector('#eSpecs');
       const drawSpecs = () => {
         specsEl.innerHTML = it.specs.map((s, i) => `<div class="sp-edit" data-i="${i}"><input data-k="label" value="${esc(s.label)}" placeholder="Judul"><input data-k="value" value="${esc(s.value)}" placeholder="Isi"><button type="button">✕</button></div>`).join('');
@@ -123,6 +129,7 @@
         if (!nama) { toast('Isi nama laptop'); return; }
         Object.assign(it, {
           nama, kondisi: root.querySelector('#eKondisi').value.trim(), garansi: root.querySelector('#eGaransi').value,
+          sn: root.querySelector('#eSn').value.trim(), status: root.querySelector('#eStatus').value,
           hargaModal: num(root.querySelector('#eModal').value), harga: num(root.querySelector('#eJual').value),
           deskripsi: root.querySelector('#eDesk').value.trim(),
           specs: it.specs.filter((s) => (s.value || '').trim()).map((s) => ({ label: s.label, value: s.value, icon: s.icon && ICONS.SPEC[s.icon] ? s.icon : App.iconFor(s.label, s.value) })),
@@ -145,10 +152,10 @@
       case 'nota': App.NotaTab.addFromStok(it); App.show('nota'); break;
       case 'status':
         it.status = it.status === 'terjual' ? 'ready' : 'terjual';
-        App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai terjual' : 'Kembali ready');
+        App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY');
         document.dispatchEvent(new CustomEvent('stokchange')); break;
       case 'dup': {
-        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.status = 'ready'; delete copy.created;
+        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.status = 'ready'; copy.sn = ''; delete copy.created;
         App.Stok.upsert(copy);
         const p = await Store.Photos.get(it.id); if (p) await Store.Photos.set(copy.id, p);
         render(); toast('Unit diduplikat'); break;

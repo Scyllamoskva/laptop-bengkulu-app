@@ -170,7 +170,7 @@
   }
 
   // ---------- navigasi tab ----------
-  const TITLES = { poster: 'Poster Katalog', stok: 'Stok Laptop', cctv: 'RAB CCTV', nota: 'Nota Penjualan' };
+  const TITLES = { poster: 'Poster Katalog', stok: 'Stok Laptop', cctv: 'RAB CCTV', nota: 'Nota Penjualan', setelan: 'Pengaturan' };
   const NAV_IC = {
     poster: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="8.5" r="1.8"/><path d="M4 16l5-5 4 4 2-2 5 5"/></svg>',
     stok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 18h20"/></svg>',
@@ -197,6 +197,7 @@
 
   // dipanggil oleh tombol Kembali Android
   window.appBack = function () {
+    if (document.body.classList.contains('locked')) return false;
     if (!$('#loading').hidden) return true;
     const t = history.pop();
     if (t) { show(t, true); return true; }

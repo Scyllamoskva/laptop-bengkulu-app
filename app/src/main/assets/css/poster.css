@@ -173,3 +173,12 @@
 .poster .g-sp .gv { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .poster .g-price { flex: 0 0 auto; border-radius: 12px; background: linear-gradient(180deg, #F0142F 0%, #D90429 55%, #B0021F 100%); color: #fff; text-align: center; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; line-height: 1.25; padding: 2px 4px 4px; white-space: nowrap; }
 .poster .g-note { position: absolute; left: 40px; right: 40px; top: 1166px; text-align: center; font-family: 'Barlow', Arial, sans-serif; font-weight: 700; font-size: 22px; color: #0A2472; }
+
+/* ---------- stempel SOLD OUT (unit terjual) ---------- */
+.poster .sold-stamp { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.poster .sold-stamp .ss { transform: rotate(-18deg); background: #D90429; border-radius: 18px; padding: 7px; }
+.poster .sold-stamp span { display: block; border: 6px solid #fff; border-radius: 12px; padding: 12px 44px 8px; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-size: 104px; line-height: 1; letter-spacing: 6px; color: #fff; white-space: nowrap; }
+.poster .g-photo .sold-stamp .ss { border-radius: 10px; padding: 4px; }
+.poster .g-photo .sold-stamp span { border-width: 3px; border-radius: 7px; padding: 4px 10px 2px; font-size: 30px; letter-spacing: 1.5px; }
+.poster .g-photo .sold-stamp { z-index: 2; }
+.poster .g-photo .g-tag { z-index: 3; }

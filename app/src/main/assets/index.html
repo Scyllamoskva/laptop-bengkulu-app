@@ -5,17 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A2472">
   <title>Laptop Bengkulu</title>
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/poster.css">
 </head>
-<body>
+<body class="locked">
+  <!-- ======================= LAYAR LOGIN ======================= -->
+  <div id="authScreen" class="auth" aria-live="polite">
+    <div class="auth-box" id="authBox">
+      <div class="auth-logo"><img src="img/logo-full.png" alt="Laptop Bengkulu" draggable="false"></div>
+      <div class="auth-loading">Membuka data...</div>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="tb-logo" id="tbLogo"></div>
     <div class="tb-text">
       <div class="tb-title" id="tbTitle">Poster Katalog</div>
       <div class="tb-sub">Laptop Bengkulu &amp; Jasa CCTV</div>
     </div>
+    <button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-label="Mode gelap">
+      <span class="ts-track"><span class="ts-sun"></span><span class="ts-moon"></span><span class="ts-knob"></span></span>
+    </button>
+    <button type="button" class="tb-btn" id="btnSetelan" aria-label="Pengaturan"></button>
   </header>
 
   <main id="main">
@@ -120,6 +133,11 @@
         </div>
         <label>Harga Modal (internal, tidak tampil di poster)</label>
         <input id="fModal" type="text" inputmode="numeric" placeholder="0">
+        <label>Status Unit</label>
+        <select id="fStatus">
+          <option value="ready">READY (tersedia)</option>
+          <option value="terjual">TERJUAL (SOLD OUT) – tampilkan stempel di poster</option>
+        </select>
         <div id="garansiPartBox">
           <label>Part yang digaransi</label>
           <input id="fPart" type="text" value="SSD, LCD, RAM, Baterai">
@@ -184,6 +202,16 @@
           </div>
           <label>Lokasi Pemasangan</label>
           <input id="cLokasi" type="text" placeholder="Rumah / Toko / Kantor, alamat">
+        </div>
+
+        <div class="card form">
+          <div class="form-head"><h3>⚡ Paket Instalasi 1 Klik</h3></div>
+          <p class="hint">Isi otomatis: kamera, 1 DVR/NVR, 1 HDD, power supply, konektor BNC/DC, kabel & jasa pasang per titik. Merek & harga diambil dari Database K.I.B dan bisa diubah setelahnya.</p>
+          <div class="preset-row">
+            <button type="button" class="btn navy" data-preset="2">Paket<br><b>2 Kamera</b></button>
+            <button type="button" class="btn navy" data-preset="4">Paket<br><b>4 Kamera</b></button>
+            <button type="button" class="btn navy" data-preset="8">Paket<br><b>8 Kamera</b></button>
+          </div>
         </div>
 
         <details class="card form" id="cPaketBox">
@@ -311,18 +339,57 @@
         <button class="btn ghost" id="nBaru2" type="button">＋ Nota Baru</button>
       </div>
 
+      <div class="card owner-card owner-only" id="finCard">
+        <div class="form-head"><h3>📊 Ringkasan Keuangan</h3>
+          <div class="fin-filter"><select id="finBulan"></select><select id="finTahun"></select></div>
+        </div>
+        <div id="finBody"></div>
+      </div>
+
       <div class="card">
         <h3>Riwayat Nota</h3>
         <div id="nRiwayat"></div>
       </div>
 
+    </section>
+
+    <!-- ======================= PENGATURAN ======================= -->
+    <section class="tab" id="tab-setelan">
       <div class="card form">
-        <h3>Data &amp; Pengaturan</h3>
-        <p class="hint">Backup menyimpan seluruh stok laptop (beserta foto), database CCTV, RAB, dan riwayat nota ke satu file.</p>
+        <h3>🔐 Akun &amp; Keamanan</h3>
+        <div class="acc-row" id="accInfo"></div>
+        <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
+          <input type="checkbox" id="setBio" class="tgl"></label>
+        <label class="switch-row"><span><b>Kunci otomatis</b><small>Kunci aplikasi setelah 5 menit di latar belakang</small></span>
+          <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
+        <div class="action-row mt">
+          <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
+          <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
+        </div>
+      </div>
+
+      <div class="card form">
+        <h3>🌗 Tampilan</h3>
+        <div class="seg theme-seg" id="themeSeg">
+          <button type="button" data-t="light">☀️ Terang</button>
+          <button type="button" data-t="dark">🌙 Gelap</button>
+          <button type="button" data-t="system">📱 Ikuti HP</button>
+        </div>
+        <p class="hint">Poster, nota, dan RAB tetap berlatar terang agar gambar/PDF yang dikirim ke pembeli selalu bersih.</p>
+      </div>
+
+      <div class="card form">
+        <h3>💾 Penyimpanan Data di HP</h3>
+        <div id="storageInfo" class="storage-info">Menghitung...</div>
+        <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di memori internal HP (IndexedDB). Foto otomatis dikompres. Rutin Export Backup agar data aman jika HP hilang/rusak.</p>
         <div class="action-row">
-          <button class="btn navy" id="btnBackup">⬆ Export Backup</button>
+          <button class="btn navy" id="btnBackup">⬆ Export Backup (.json)</button>
           <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
         </div>
+      </div>
+
+      <div class="card form">
+        <h3>🤖 Impor via Foto (AI)</h3>
         <label>API Key untuk Impor via Foto (opsional)</label>
         <input id="aiKey" type="password" placeholder="AIza... (Gemini gratis) atau sk-ant-... (Claude)" autocomplete="off">
         <p class="hint" id="aiKeyInfo"></p>
@@ -359,12 +426,6 @@
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
-  <script src="js/poster.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/tab-poster.js"></script>
-  <script src="js/tab-stok.js"></script>
-  <script src="js/tab-cctv.js"></script>
-  <script src="js/tab-nota.js"></script>
+  <script src="js/boot.js"></script>
 </body>
 </html>

@@ -1,0 +1,27 @@
+/* Urutan start aplikasi: buka database IndexedDB dulu, baru muat modul-modul aplikasi. */
+(function () {
+  const SCRIPTS = ['js/poster.js', 'js/app.js', 'js/common.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/tab-cctv.js', 'js/tab-nota.js', 'js/settings.js', 'js/auth.js'];
+  function load(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.async = false;
+      s.onload = res; s.onerror = () => rej(new Error('Gagal memuat ' + src));
+      document.body.appendChild(s);
+    });
+  }
+  function fatal(msg) {
+    const box = document.getElementById('authBox');
+    if (box) box.innerHTML = `<div class="auth-logo"><img src="img/logo-full.png" alt=""></div><div class="auth-err">${msg}</div>`;
+  }
+  (async function start() {
+    try {
+      await Store.init();
+      if (window.Theme) Theme.sync();
+    } catch (e) {
+      console.error(e);
+      fatal('Penyimpanan HP tidak bisa dibuka (' + (e && e.message ? e.message : e) + '). Tutup lalu buka lagi aplikasi.');
+      return;
+    }
+    try { for (const src of SCRIPTS) await load(src); } catch (e) { console.error(e); fatal(e.message); }
+  })();
+})();

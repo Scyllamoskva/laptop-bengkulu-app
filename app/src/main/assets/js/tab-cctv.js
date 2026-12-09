@@ -178,10 +178,9 @@
 
   // ---------- paket cepat ----------
   const chOf = (x) => { const m = /(\d+)\s*(ch|channel)/i.exec(x.nama) || /(\d+)/.exec(x.nama); return m ? +m[1] : 0; };
-  $('#pTambah').addEventListener('click', () => {
+  function addPaket(n) {
     const cam = DB.get($('#pKamera').value);
-    const n = Math.max(1, parseInt($('#pJumlah').value) || 1);
-    if (!cam) { toast('Tambahkan produk kamera di Database dulu'); return; }
+    if (!cam) { toast('Tambahkan produk kamera di Database dulu'); return false; }
     const all = DB.all();
     const isIP = /\bip\b|ipc|poe|nvr/i.test(cam.nama);
     addRow(cam, n);
@@ -206,9 +205,30 @@
     }
     if ($('#pAks').checked) { const a = all.find((x) => x.tipe === 'Aksesoris'); if (a) addRow(a, n); }
     if ($('#pOnline').checked) { const o = all.find((x) => x.tipe === 'Jasa' && /online/i.test(x.nama)); if (o && !R.rows.some((r) => r.dbId === o.id)) addRow(o, 1); }
+    return true;
+  }
+  $('#pTambah').addEventListener('click', () => {
+    if (!addPaket(Math.max(1, parseInt($('#pJumlah').value) || 1))) return;
     $('#cPaketBox').open = false;
     renderRows(); render(); toast('Paket ditambahkan ke RAB');
   });
+  // ---------- paket instalasi 1 klik: 2 / 4 / 8 kamera ----------
+  document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    const n = +b.dataset.preset;
+    if (!$('#pKamera').value) fillPickers();
+    $('#pJumlah').value = n;
+    $('#pRecorder').value = 'auto';
+    $('#pKonektor').checked = true; $('#pPsu').checked = true;
+    if (!parseInt($('#pKabel').value)) $('#pKabel').value = 20;
+    if (!$('#pHdd').value) { const h = DB.all().find((x) => x.tipe === 'HDD'); if (h) $('#pHdd').value = h.id; }
+    const old = R.rows; R.rows = [];
+    if (!addPaket(n)) { R.rows = old; return; }
+    R.titikManual = false;
+    if (!num(R.jasa)) { R.jasa = 150000; el.jasa.value = fmt(R.jasa); }
+    renderRows(); render();
+    toast(`Paket ${n} Kamera siap. Merek & harga bisa diubah di daftar barang.`);
+    $('#cRows').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
   document.querySelectorAll('#cPaketBox .stepper').forEach((st) => {
     const inp = st.querySelector('input'); const [mi, pl] = st.querySelectorAll('button');
     mi.addEventListener('click', () => { inp.value = Math.max(1, (parseInt(inp.value) || 1) - 1); });
@@ -295,7 +315,8 @@
   $('#cJadikanNota').addEventListener('click', () => {
     const h = hitung();
     if (!h.lines.length) { toast('Tambahkan barang dulu'); return; }
-    App.NotaTab.fromCCTV({ nama: R.nama, wa: R.wa, alamat: R.lokasi, items: h.lines.map((x) => ({ nama: x.nama, qty: x.qty, harga: x.harga })), diskon: h.diskon });
+    App.NotaTab.fromCCTV({ nama: R.nama, wa: R.wa, alamat: R.lokasi, diskon: h.diskon,
+      items: h.lines.map((x) => ({ nama: x.nama, qty: x.qty, harga: x.harga, modal: x.qty ? Math.round(x.modal / x.qty) : 0, div: 'cctv', sn: '' })) });
     App.show('nota');
   });
 

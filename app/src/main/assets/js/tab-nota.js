@@ -60,7 +60,7 @@
       </div>
       <table class="tbl">
         <thead><tr><th>Barang / Jasa</th><th class="c">Qty</th><th class="r">Jumlah</th></tr></thead>
-        <tbody>${n.items.length ? n.items.map((x) => `<tr><td>${esc(x.nama || '-')}<div style="color:#66708F;font-size:12px">${rp(num(x.harga))}</div></td><td class="c">${Number(x.qty) || 0}</td><td class="r">${rp((Number(x.qty) || 0) * num(x.harga))}</td></tr>`).join('')
+        <tbody>${n.items.length ? n.items.map((x) => `<tr><td>${esc(x.nama || '-')}${(x.sn || '').trim() ? `<div class="snl">SN: ${esc(x.sn.trim())}</div>` : ''}<div style="color:#66708F;font-size:12px">${rp(num(x.harga))}</div></td><td class="c">${Number(x.qty) || 0}</td><td class="r">${rp((Number(x.qty) || 0) * num(x.harga))}</td></tr>`).join('')
           : '<tr><td colspan="3" class="c">Belum ada item</td></tr>'}</tbody>
       </table>
       <div class="sum">
@@ -85,13 +85,14 @@
   function renderItems() {
     $('#nItems').innerHTML = n.items.map((x, i) => `<div class="item-row" data-i="${i}">
       <input data-k="nama" type="text" placeholder="Nama barang/jasa" value="${esc(x.nama)}">
+      <input data-k="sn" type="text" placeholder="Serial Number / SN (opsional)" value="${esc(x.sn || '')}" autocapitalize="characters">
       <input data-k="qty" type="number" min="1" value="${Number(x.qty) || 1}">
       <input data-k="harga" type="text" inputmode="numeric" placeholder="Harga" value="${fmt(x.harga)}">
       <button type="button" data-del>✕</button></div>`).join('') || '<p class="hint">Tambah item manual atau ambil dari stok laptop.</p>';
     // daftar stok ready untuk dipilih
     const ready = App.Stok.all().filter((x) => (x.status || 'ready') === 'ready');
     $('#nPilihStok').innerHTML = '<option value="">+ Ambil dari Stok...</option>' +
-      ready.map((x) => `<option value="${x.id}">${esc(x.nama)} ${esc(x.kondisi || '')} – ${rp(x.harga)}</option>`).join('');
+      ready.map((x) => `<option value="${x.id}">${esc(x.nama)} ${esc(x.kondisi || '')}${x.sn ? ' • SN ' + esc(x.sn) : ''} – ${rp(x.harga)}</option>`).join('');
   }
   $('#nItems').addEventListener('input', (e) => {
     const row = e.target.closest('.item-row'); if (!row) return;
@@ -107,7 +108,7 @@
     if (removed && removed.stokId) n.stokIds = n.stokIds.filter((x) => x !== removed.stokId);
     renderItems(); render();
   });
-  $('#nAddItem').addEventListener('click', () => { n.items.push({ nama: '', qty: 1, harga: 0 }); renderItems(); render(); });
+  $('#nAddItem').addEventListener('click', () => { n.items.push({ nama: '', qty: 1, harga: 0, sn: '' }); renderItems(); render(); });
   $('#nPilihStok').addEventListener('change', (e) => {
     const it = App.Stok.get(e.target.value); if (it) addFromStok(it);
     e.target.value = '';
@@ -119,7 +120,8 @@
   }
   function addFromStok(it) {
     if (n.stokIds.includes(it.id)) { toast('Unit ini sudah ada di nota'); return; }
-    n.items.push({ nama: stokItemName(it), qty: 1, harga: Number(it.harga) || 0, stokId: it.id });
+    n.items.push({ nama: stokItemName(it), qty: 1, harga: Number(it.harga) || 0, stokId: it.id, sn: it.sn || '',
+      modal: Number(it.hargaModal) || 0, div: 'laptop', garansiHari: it.garansi === 'non' ? 0 : it.garansi === '3' ? 90 : 30 });
     n.stokIds.push(it.id);
     n.garansi = it.garansi === 'non' ? 'Non Garansi (Lulus QC & Siap Pakai)' : `Garansi ${it.garansi === '3' ? 3 : 1} Bulan (Mesin & Part)`;
     fill(); toast('Ditambahkan ke nota');
@@ -146,7 +148,7 @@
     const t = totals();
     const L = ['*NOTA PENJUALAN*', '*LAPTOP BENGKULU* 🧾', '',
       `No: ${n.no}`, `Tanggal: ${tglText(n.tanggal)}`, `Pembeli: ${n.nama || '-'}`, ''];
-    n.items.forEach((x, i) => L.push(`${i + 1}. ${x.nama}\n    ${Number(x.qty) || 0} x ${rp(num(x.harga))} = *${rp((Number(x.qty) || 0) * num(x.harga))}*`));
+    n.items.forEach((x, i) => L.push(`${i + 1}. ${x.nama}${(x.sn || '').trim() ? `\n    SN: ${x.sn.trim()}` : ''}\n    ${Number(x.qty) || 0} x ${rp(num(x.harga))} = *${rp((Number(x.qty) || 0) * num(x.harga))}*`));
     L.push('');
     L.push(`Subtotal: ${rp(t.sub)}`);
     if (num(n.diskon)) L.push(`Diskon: - ${rp(num(n.diskon))}`);
@@ -179,16 +181,34 @@
     // selalu tambah sebagai transaksi baru; jika nomor sudah dipakai, beri nomor berikutnya
     let info = '';
     if (same || !n.no.trim()) { n.no = nextNo(); F.no.value = n.no; info = ` sebagai ${n.no}`; render(); }
-    const rec = JSON.parse(JSON.stringify(Object.assign({}, n, { total: totals().total, saved: Date.now() })));
+    const t = totals();
+    const rec = JSON.parse(JSON.stringify(Object.assign({}, n, { total: t.total, sub: t.sub, lunas: t.sisa === 0, saved: Date.now() })));
+    rec.items.forEach((x) => { if (!x.div) x.div = guessDiv(x.nama); });
     hist.unshift(rec);
-    Store.LS.set(HIST_KEY, hist.slice(0, 500));
-    // tandai unit stok sebagai terjual
-    let sold = 0;
-    (n.stokIds || []).forEach((id) => { const it = App.Stok.get(id); if (it && it.status !== 'terjual') { it.status = 'terjual'; App.Stok.upsert(it); sold++; } });
-    toast('Nota disimpan' + info + (sold ? ` • ${sold} unit ditandai terjual` : '') + ' • tekan Nota Baru untuk transaksi berikutnya');
-    renderRiwayat();
-    document.dispatchEvent(new CustomEvent('stokchange'));
+    Store.LS.set(HIST_KEY, hist.slice(0, 1000));
+    renderRiwayat(); renderFin();
+    // tawarkan ubah status stok jadi TERJUAL bila nota lunas
+    const units = (n.stokIds || []).map((id) => App.Stok.get(id)).filter((it) => it && it.status !== 'terjual');
+    if (t.sisa === 0 && units.length) tawarTerjual(units, n.no);
+    else toast('Nota disimpan' + info + ' • tekan Nota Baru untuk transaksi berikutnya');
   });
+  function tawarTerjual(units, no) {
+    App.sheet(`Nota ${no} tersimpan • LUNAS ✅`, `
+      <p>Ubah status unit berikut menjadi <b>TERJUAL (SOLD)</b> di Stok Laptop?</p>
+      <div class="sold-list">${units.map((it) => `<label class="check"><input type="checkbox" data-id="${it.id}" checked> ${esc(it.nama)} ${esc(it.kondisi || '')}${it.sn ? ' • SN ' + esc(it.sn) : ''}</label>`).join('')}</div>
+      <div class="action-row mt"><button class="btn red" id="tjYa" type="button">Ya, tandai TERJUAL</button><button class="btn ghost" id="tjNo" type="button">Nanti saja</button></div>`,
+    (root, close) => {
+      root.querySelector('#tjNo').addEventListener('click', close);
+      root.querySelector('#tjYa').addEventListener('click', () => {
+        let c = 0;
+        root.querySelectorAll('input[data-id]:checked').forEach((cb) => { const it = App.Stok.get(cb.dataset.id); if (it) { it.status = 'terjual'; App.Stok.upsert(it); c++; } });
+        close(); toast(c ? `${c} unit ditandai TERJUAL (SOLD)` : 'Tidak ada unit diubah');
+        document.dispatchEvent(new CustomEvent('stokchange'));
+      });
+    });
+  }
+  const guessDiv = (nama) => (/cctv|kamera|camera|dvr|nvr|hdd|hardisk|kabel|bnc|konektor|adaptor|power supply|instal|pemasangan|setting online|hikvision|dahua|ezviz|imou|spc|transport/i.test(nama || '') ? 'cctv' : 'laptop');
+
   const notaBaru = () => {
     const hist = Store.LS.get(HIST_KEY, []);
     const saved = hist.find((x) => x.no === n.no);
@@ -227,13 +247,108 @@
     finally { App.loading(false); }
   });
 
+  // ---------- pelacak garansi ----------
+  const DAY = 86400000;
+  function hariGaransiNota(g) {
+    const t = String(g || '').toLowerCase();
+    if (!t || /non|tanpa/.test(t)) return 0;
+    const m = /(\d+)\s*(tahun|bulan|hari)/.exec(t);
+    if (!m) return 0;
+    return +m[1] * (m[2] === 'tahun' ? 365 : m[2] === 'bulan' ? 30 : 1);
+  }
+  function garansiItem(nota, x) {
+    const hari = x.garansiHari != null ? Number(x.garansiHari) : hariGaransiNota(nota.garansi);
+    if (!hari) return { hari: 0 };
+    const start = new Date((nota.tanggal || today()) + 'T00:00:00').getTime();
+    const end = start + hari * DAY;
+    const now = new Date(today() + 'T00:00:00').getTime();
+    return { hari, end, sisa: Math.round((end - now) / DAY) };
+  }
+  const tglPendek = (ms) => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  function badgeGaransi(g) {
+    if (!g.hari) return '<span class="wb none">TANPA GARANSI</span>';
+    if (g.sisa < 0) return '<span class="wb end">GARANSI HABIS</span>';
+    return `<span class="wb ok">GARANSI AKTIF (${g.sisa === 0 ? 'Hari Terakhir' : `Sisa ${g.sisa} Hari`})</span>`;
+  }
+  const notaLunas = (x) => (x.lunas != null ? !!x.lunas : x.bayar === '' || x.bayar == null || num(x.bayar) >= num(x.total));
+
   function renderRiwayat() {
     const hist = Store.LS.get(HIST_KEY, []);
-    $('#nRiwayat').innerHTML = hist.length ? hist.slice(0, 50).map((x, i) => `<div class="riwayat-item" data-i="${i}">
-      <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}<div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div></div>
+    $('#nRiwayat').innerHTML = hist.length ? hist.slice(0, 80).map((x, i) => {
+      const items = (x.items || []).filter((it) => (it.nama || '').trim());
+      const shown = items.slice(0, 4);
+      const gl = shown.map((it) => {
+        const g = garansiItem(x, it);
+        return `<div class="wl"><span class="nm">${esc(it.nama.length > 46 ? it.nama.slice(0, 44) + '…' : it.nama)}</span>${it.sn ? ` • SN ${esc(it.sn)}` : ''}<br>
+          ${g.hari ? `s/d ${tglPendek(g.end)} ` : ''}${badgeGaransi(g)}</div>`;
+      }).join('') + (items.length > shown.length ? `<div class="wl">+${items.length - shown.length} item lainnya</div>` : '');
+      return `<div class="riwayat-item" data-i="${i}">
+      <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}<span class="rw-st ${notaLunas(x) ? 'l' : 'b'}">${notaLunas(x) ? 'LUNAS' : 'BELUM LUNAS'}</span>
+        <div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div>
+        <div class="gl">${gl}</div></div>
       <button class="btn small ghost" data-a="buka">Buka</button>
-      <button class="btn small danger" data-a="hapus">✕</button></div>`).join('') : '<p class="hint">Belum ada nota tersimpan.</p>';
+      <button class="btn small danger" data-a="hapus">✕</button></div>`;
+    }).join('') : '<p class="hint">Belum ada nota tersimpan.</p>';
   }
+
+  // ---------- ringkasan keuangan bulanan (hanya nota LUNAS) ----------
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function finInit() {
+    const hist = Store.LS.get(HIST_KEY, []);
+    const d = new Date();
+    const years = new Set([d.getFullYear()]);
+    hist.forEach((x) => { const y = parseInt(String(x.tanggal || '').slice(0, 4)); if (y) years.add(y); });
+    const curY = $('#finTahun').value || d.getFullYear(), curM = $('#finBulan').value || d.getMonth();
+    $('#finBulan').innerHTML = BULAN.map((b, i) => `<option value="${i}">${b}</option>`).join('');
+    $('#finTahun').innerHTML = [...years].sort((a, b) => b - a).map((y) => `<option>${y}</option>`).join('');
+    $('#finBulan').value = curM; $('#finTahun').value = curY;
+  }
+  function modalItem(x) {
+    if (Number(x.modal)) return Number(x.modal);
+    if (x.stokId) { const it = App.Stok.get(x.stokId); if (it && Number(it.hargaModal)) return Number(it.hargaModal); }
+    if (App.CctvDB) { const p = App.CctvDB.all().find((d) => d.nama && x.nama && d.nama.toLowerCase() === x.nama.toLowerCase()); if (p && Number(p.modal)) return Number(p.modal); }
+    return 0;
+  }
+  function renderFin() {
+    if (!$('#finBulan').options.length) finInit();
+    const m = +$('#finBulan').value, y = +$('#finTahun').value;
+    const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
+    const notas = Store.LS.get(HIST_KEY, []).filter((x) => String(x.tanggal || '').startsWith(prefix));
+    const lunas = notas.filter(notaLunas);
+    const D = { laptop: { o: 0, m: 0 }, cctv: { o: 0, m: 0 } };
+    let tanpaModal = 0;
+    lunas.forEach((x) => {
+      const items = (x.items || []).filter((it) => (it.nama || '').trim());
+      const sub = items.reduce((a, it) => a + (Number(it.qty) || 0) * num(it.harga), 0);
+      const k = sub ? Math.max(0, sub - num(x.diskon)) / sub : 0; // diskon dibagi proporsional
+      items.forEach((it) => {
+        const q = Number(it.qty) || 0;
+        const div = it.div || guessDiv(it.nama);
+        const md = modalItem(it);
+        const isJasa = /jasa|transport|setting|instal|pemasangan/i.test(it.nama);
+        if (!md && !isJasa) tanpaModal++;
+        D[div === 'cctv' ? 'cctv' : 'laptop'].o += q * num(it.harga) * k;
+        D[div === 'cctv' ? 'cctv' : 'laptop'].m += q * md;
+      });
+    });
+    const O = D.laptop.o + D.cctv.o, M = D.laptop.m + D.cctv.m, P = O - M;
+    const row = (nm, d) => `<span class="n">${nm}</span><span>${rp(d.o)}</span><span>${rp(d.m)}</span><span class="pf">${rp(d.o - d.m)}</span>`;
+    $('#finBody').innerHTML = `
+      <div class="fin-kpi">
+        <div><small>Total Omzet</small><b>${rp(O)}</b></div>
+        <div><small>Total Modal Keluar</small><b>${rp(M)}</b></div>
+        <div class="p ${P < 0 ? 'neg' : ''}"><small>Laba Bersih</small><b>${rp(P)}</b></div>
+      </div>
+      <div class="fin-div">
+        <span class="h">Divisi</span><span class="h">Omzet</span><span class="h">Modal</span><span class="h">Profit</span>
+        ${row('💻 Laptop Seken', D.laptop)}
+        ${row('📹 CCTV & Jasa Instalasi', D.cctv)}
+      </div>
+      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} nota lunas dihitung${notas.length - lunas.length ? `, ${notas.length - lunas.length} nota belum lunas tidak dihitung` : ''}.${tanpaModal ? ` ⚠️ ${tanpaModal} barang belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
+  }
+  $('#finBulan').addEventListener('change', renderFin);
+  $('#finTahun').addEventListener('change', renderFin);
+
   let delPending = -1;
   $('#nRiwayat').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -242,64 +357,16 @@
     if (b.dataset.a === 'buka') { n = Object.assign(blank(), hist[i]); fill(); window.scrollTo(0, 0); toast('Nota dibuka'); }
     else {
       if (delPending !== i) { delPending = i; toast('Tekan ✕ sekali lagi untuk menghapus nota'); setTimeout(() => (delPending = -1), 3000); return; }
-      hist.splice(i, 1); Store.LS.set(HIST_KEY, hist); delPending = -1; renderRiwayat();
+      hist.splice(i, 1); Store.LS.set(HIST_KEY, hist); delPending = -1; renderRiwayat(); renderFin();
     }
   });
 
   document.addEventListener('stokchange', renderItems);
+  document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRiwayat(); } });
   document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') renderItems(); });
-  fill(); renderRiwayat();
+  fill(); renderRiwayat(); finInit(); renderFin();
 
-  // ---------- Data & Pengaturan: backup, restore, API key ----------
-  const BACKUP_KEYS = ['lb_stok_v1', 'lb_cctv_db_v1', 'lb_cctv_rab_v2', 'lb_nota_riwayat', 'lb_nota_draft', 'lb_grid_sel'];
-  $('#btnBackup').addEventListener('click', async () => {
-    App.loading(true, 'Menyiapkan backup...');
-    try {
-      const photos = await Store.Photos.all(); delete photos.draft;
-      const data = { app: 'laptop-bengkulu', versi: 2, waktu: new Date().toISOString(), data: {}, photos };
-      BACKUP_KEYS.forEach((k) => { const v = Store.LS.get(k, null); if (v != null) data.data[k] = v; });
-      const msg = App.saveText(JSON.stringify(data), `Backup_LaptopBengkulu_${App.fileStamp()}.json`);
-      if (msg === 'OK' && !App.isApp) toast('Backup diunduh');
-    } finally { App.loading(false); }
-  });
-  $('#fRestore').addEventListener('change', async (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    App.loading(true, 'Memulihkan data...');
-    try {
-      const d = JSON.parse(await f.text());
-      if (d.app !== 'laptop-bengkulu') throw new Error('File bukan backup Laptop Bengkulu');
-      if (d.data) Object.entries(d.data).forEach(([k, v]) => { if (BACKUP_KEYS.includes(k)) Store.LS.set(k, v); });
-      else { // backup versi 1
-        if (Array.isArray(d.stok)) Store.LS.set('lb_stok_v1', d.stok);
-        if (Array.isArray(d.nota)) Store.LS.set(HIST_KEY, d.nota);
-      }
-      for (const [k, v] of Object.entries(d.photos || {})) await Store.Photos.set(k, v);
-      n = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {})); fill(); renderRiwayat();
-      document.dispatchEvent(new CustomEvent('datarestored'));
-      document.dispatchEvent(new CustomEvent('stokchange'));
-      toast('Data berhasil dipulihkan');
-    } catch (err) { toast('Gagal memulihkan: ' + err.message); }
-    finally { App.loading(false); }
-  });
-  const aiKey = $('#aiKey');
-  const aiInfo = () => {
-    const p = App.aiProvider(aiKey.value);
-    $('#aiKeyInfo').innerHTML = p === 'gemini' ? '✅ Kunci <b>Google Gemini</b> (gratis) terdeteksi. Impor via Foto memakai Gemini Flash.'
-      : p === 'claude' ? '✅ Kunci <b>Claude</b> terdeteksi. Impor via Foto memakai Claude Opus 5.5 (berbayar).'
-      : aiKey.value.trim() ? '⚠️ Format kunci tidak dikenal. Kunci Gemini diawali <b>AIza</b>, kunci Claude diawali <b>sk-ant-</b>.'
-      : 'Dipakai untuk membaca foto spesifikasi laptop & pricelist CCTV. Gunakan kunci <b>Google Gemini (gratis, AIza...)</b> atau Claude (sk-ant-...).';
-  };
-  aiKey.value = Store.LS.get(App.AI_KEY, '') || '';
-  aiInfo();
-  aiKey.addEventListener('input', aiInfo);
-  $('#aiSave').addEventListener('click', () => {
-    const v = aiKey.value.trim(); aiKey.value = v;
-    if (v && !App.aiProvider(v)) { toast('Format API Key tidak dikenal (AIza... atau sk-ant-...)'); return; }
-    Store.LS.set(App.AI_KEY, v); aiInfo();
-    toast(v ? `API Key ${App.aiProvider(v) === 'gemini' ? 'Gemini' : 'Claude'} disimpan` : 'API Key kosong');
-  });
-  $('#aiDel').addEventListener('click', () => { Store.LS.del(App.AI_KEY); aiKey.value = ''; aiInfo(); toast('API Key dihapus'); });
+  document.addEventListener('datarestored', () => { n = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {})); fill(); renderRiwayat(); finInit(); renderFin(); });
 
   App.NotaTab = { addFromStok, fromCCTV };
 })();

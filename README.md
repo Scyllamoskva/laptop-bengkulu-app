@@ -55,3 +55,16 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 ## Coba di browser
 Buka `app/src/main/assets/index.html` lewat server lokal, misalnya
 `python3 -m http.server -d app/src/main/assets 8000`, lalu buka `http://localhost:8000`.
+
+## Keamanan, tema & penyimpanan (v1.1)
+- **Login akun lokal (offline)**: saat pertama dibuka, buat akun (nama + kata sandi/PIN). Kata sandi disimpan sebagai hash PBKDF2-SHA256 + salt, bukan teks asli. Login berikutnya bisa pakai **sidik jari / wajah** (`BiometricPrompt`, bridge `AndroidBiometric`) atau kata sandi. Salah 5x → jeda bertahap. Kunci otomatis setelah 5 menit di latar belakang. Lupa sandi: reset via biometrik (jika aktif).
+- **Pengaturan** (ikon ⚙ di header): ubah kata sandi, sakelar biometrik, Kunci/Logout, tema Terang/Gelap/Ikuti HP, info kapasitas penyimpanan, Export Backup/Restore, API Key.
+- **Mode Gelap/Terang**: tombol matahari/bulan di header; warna status bar & navigation bar Android ikut berubah (`AndroidBridge.setSystemBars`). Poster, nota, dan RAB selalu berlatar terang.
+- **IndexedDB**: semua data (`kv`) dan foto (`photos`) di IndexedDB HP; data lama dari localStorage dipindah otomatis saat pertama dibuka. Foto dikompres otomatis (JPEG 1280px / WebP untuk gambar transparan). Backup tidak menyertakan akun & API Key.
+
+## Fitur toko (v1.1)
+- Status unit **READY / TERJUAL (SOLD)** + stempel **SOLD OUT** di poster satuan & katalog grid. Nota lunas menawarkan ubah status unit jadi TERJUAL.
+- **Pelacak garansi** di Riwayat Nota (1 bulan = 30 hari, 3 bulan = 90 hari, Non Garansi = tanpa garansi) dengan badge GARANSI AKTIF (Sisa X Hari) / GARANSI HABIS.
+- **Ringkasan Keuangan** bulanan dari nota lunas: omzet, modal keluar, laba bersih, per divisi Laptop Seken dan CCTV & Jasa Instalasi.
+- **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
+- **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.

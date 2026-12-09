@@ -88,7 +88,8 @@
     const nama = o.nama || o.name || o.tipe || o.model || o.nama_laptop;
     if (!nama) return null;
     return {
-      id: Store.uid(), status: 'ready',
+      id: Store.uid(), status: /terjual|sold/i.test(String(o.status || '')) ? 'terjual' : 'ready',
+      sn: String(o.sn || o.serial || o.serial_number || ''),
       nama: String(nama), kondisi: o.kondisi || '', warnaJudul: o.warnaJudul || 'navy',
       deskripsi: o.deskripsi || o.keunggulan || '',
       garansi: parseGaransi(o.garansi),
