@@ -42,7 +42,7 @@ main { max-width: 720px; margin: 0 auto; padding: 10px 10px 16px; }
 
 /* ---------- forms ---------- */
 .form label { display: block; font-size: 13.5px; font-weight: 600; color: #3A4466; margin: 10px 0 4px; }
-.form input[type=text], .form input[type=tel], .form input[type=number], .form input[type=date], .form input[type=search], .form select, .form textarea,
+.form input[type=text], .form input[type=password], .form input[type=tel], .form input[type=number], .form input[type=date], .form input[type=search], .form select, .form textarea,
 .stok-tools input, .stok-tools select, select.grow {
   width: 100%; padding: 10px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); outline: none;
 }
@@ -424,3 +424,24 @@ html.theme-anim .sheet, html.theme-anim .auth, html.theme-anim .auth-box, html.t
 html.theme-anim input, html.theme-anim select, html.theme-anim textarea, html.theme-anim h3, html.theme-anim label, html.theme-anim .hint, html.theme-anim .badge {
   transition: background-color .3s ease, color .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
+
+/* ---------- pengaturan AI & pratinjau impor foto ---------- */
+.key-row { position: relative; }
+.key-row input { padding-right: 92px !important; font-family: monospace; }
+.key-st { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.key-st.ok { color: #137A3C; } .key-st.bad { color: var(--red); }
+#groqModel { font-family: monospace; }
+.prov-row { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.prov { font-weight: 800; font-size: 13px; border-radius: 20px; padding: 4px 12px; color: #fff; }
+.prov.gemini { background: linear-gradient(90deg, #4285F4, #9B72CB); }
+.prov.groq { background: #F55036; }
+.pv-row { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 8px; background: var(--soft2, #FAFBFE); }
+.pv-top { display: flex; gap: 8px; align-items: center; }
+.pv-top input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--green); }
+.pv-top input[data-k=nama] { flex: 1; min-width: 0; font-weight: 700; }
+.pv-sp { font-size: 12px; color: var(--muted); margin: 4px 0 0 30px; }
+.pv-grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+.pv-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+.pv-row label { margin: 0 0 2px !important; font-size: 11px !important; }
+.pv-row input, .pv-row select { width: 100%; padding: 7px 6px !important; border: 1.5px solid var(--line); border-radius: 8px; background: var(--input, #fff); color: var(--text); min-width: 0; font-size: 14px; }
+html[data-theme=dark] .pv-row input, html[data-theme=dark] .pv-row select { border-color: #475569; }

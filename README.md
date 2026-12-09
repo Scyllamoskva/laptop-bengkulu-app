@@ -23,12 +23,13 @@ Database CCTV (`kib`/`user` juga diterima):
 ```
 
 ### Impor via foto (opsional)
-Isi API Key di tab **Nota → Data & Pengaturan**. Dua jenis kunci didukung:
+Atur di **Pengaturan ⚙ → Impor via Foto (AI)**:
 
-- **Google Gemini (gratis)**, diawali `AIza...`, ambil di https://aistudio.google.com/apikey. Foto dikirim ke Gemini Flash (`gemini-flash-latest`, cadangan `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`).
-- **Claude (berbayar)**, diawali `sk-ant-...`, dari console.anthropic.com (model `claude-opus-5-5`).
-
-Hasilnya muncul sebagai JSON di kotak impor untuk diperiksa dulu sebelum disimpan. Kunci hanya tersimpan di HP.
+- **Gemini API Key** (utama, awalan `AQ.` atau `AIza`, dari https://aistudio.google.com/apikey). Dikirim ke `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` dengan header `x-goog-api-key` (`gemini-flash-latest` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` bila model tidak ada).
+- **Groq API Key** (cadangan, awalan `gsk_`, dari https://console.groq.com/keys). Dipakai otomatis bila Gemini kosong atau gagal (429, 5xx, timeout, JSON tidak valid, dll.) lewat `api.groq.com/openai/v1/chat/completions` (`Authorization: Bearer`). **Model Vision Groq** bisa diganti di Pengaturan (default `qwen/qwen3.8-27b`).
+- Foto yang gagal dibaca/dikompres di HP tidak dikirim ke provider mana pun.
+- Hasil tampil sebagai pratinjau yang bisa diedit (label provider Gemini/Groq, kolom K.I.B & USER) sebelum disimpan.
+- Kunci disimpan terpisah (`sec_*`), tidak pernah ikut Export Backup.
 
 ## Struktur
 ```

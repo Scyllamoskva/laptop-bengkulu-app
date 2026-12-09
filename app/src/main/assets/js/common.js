@@ -136,9 +136,29 @@
     throw new Error('Data harus berupa daftar (array)');
   }
 
-  // ---------------- Baca foto dengan AI (opsional, butuh API key) ----------------
-  const AI_KEY = 'lb_ai_key';
-  const AI_MODEL = 'claude-opus-5-5';
+  // ---------------- Baca foto dengan AI: Gemini (utama) → Groq (cadangan) ----------------
+  // Kunci API disimpan TERPISAH dari data toko (awalan "sec_", bukan "lb_") sehingga tidak pernah ikut Export Backup.
+  const KEY_GEMINI = 'sec_gemini_key';
+  const KEY_GROQ = 'sec_groq_key';
+  const KEY_GROQ_MODEL = 'sec_groq_model';
+  const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
+  const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const TIMEOUT_MS = 45000;
+  // pindahkan kunci lama (satu kolom) ke kolom Gemini
+  (function migrateOldKey() {
+    const old = (Store.LS.get('lb_ai_key', '') || '').trim();
+    if (old) { if (isGeminiKey(old) && !Store.LS.get(KEY_GEMINI, '')) Store.LS.set(KEY_GEMINI, old); Store.LS.del('lb_ai_key'); }
+  })();
+  function isGeminiKey(k) { return /^(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z._-]{10,})$/.test(String(k || '').trim()); }
+  function isGroqKey(k) { return /^gsk_[0-9A-Za-z]{20,}$/.test(String(k || '').trim()); }
+  const AIKeys = {
+    gemini: () => (Store.LS.get(KEY_GEMINI, '') || '').trim(),
+    groq: () => (Store.LS.get(KEY_GROQ, '') || '').trim(),
+    groqModel: () => (Store.LS.get(KEY_GROQ_MODEL, '') || '').trim() || GROQ_DEFAULT_MODEL,
+    set(kind, v) { const k = { gemini: KEY_GEMINI, groq: KEY_GROQ, groqModel: KEY_GROQ_MODEL }[kind]; if (v) Store.LS.set(k, v); else Store.LS.del(k); },
+    any() { return !!(this.gemini() || this.groq()); },
+  };
+
   const PROMPTS = {
     stok: `Foto ini berisi spesifikasi atau label laptop (bisa beberapa unit). Baca semua teks yang terlihat lalu kembalikan HANYA JSON array tanpa penjelasan, dengan format:
 [{"nama":"Merek Seri Model","kondisi":"(2ND) atau kosong","deskripsi":"1 kalimat keunggulan singkat dalam bahasa Indonesia","garansi":"1 Bulan | 3 Bulan | Non Garansi (kosongkan jika tidak tertulis)","harga_modal":0,"harga_jual":0,"specs":[{"label":"Prosesor","value":"..."},{"label":"Grafis","value":"..."},{"label":"RAM","value":"..."},{"label":"Penyimpanan","value":"..."},{"label":"Layar","value":"..."},{"label":"Keyboard/OS","value":"..."},{"label":"Fitur & Port","value":"..."}]}]
@@ -147,95 +167,151 @@ Harga ditulis sebagai angka rupiah tanpa titik. Jika ada harga yang tertulis, is
 [{"merek":"...","tipe":"Kamera|DVR|NVR|HDD|Kabel|Konektor|Power Supply|Aksesoris|Monitor|Jasa|Lainnya","nama_barang":"kode/nama produk lengkap","harga_modal":0,"harga_jual_default":0,"satuan":"unit"}]
 Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan, misal 250 atau 250K, ubah ke 250000). Jika merek tertulis di judul tabel, isi merek untuk semua baris di bawahnya.`,
   };
-  // Model Gemini (gratis) dicoba berurutan: jika satu tidak tersedia / kuota habis, lanjut ke berikutnya
-  const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-  /** 'gemini' untuk kunci AIza..., 'claude' untuk sk-ant-..., '' jika tidak dikenal */
-  function aiProvider(key) {
-    const k = String(key || '').trim();
-    if (/^AIza[0-9A-Za-z_-]{20,}$/.test(k)) return 'gemini';
-    if (/^sk-ant-/.test(k)) return 'claude';
-    return '';
-  }
 
-  async function readClaude(key, media, b64, prompt) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2026-10-21',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: AI_MODEL,
-        max_tokens: 16000,
-        output_config: { effort: 'low' },
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: media, data: b64 } },
-          { type: 'text', text: prompt },
-        ] }],
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
-      if (res.status === 401) throw new Error('API Key Claude salah atau tidak aktif');
-      throw new Error(msg);
-    }
-    if (data.stop_reason === 'refusal') throw new Error('Foto tidak bisa diproses, coba foto lain');
-    return (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+  /** Error yang tidak boleh dilanjutkan ke provider lain */
+  class FatalErr extends Error {}
+
+  async function fetchTimeout(url, opt) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+    try { return await fetch(url, Object.assign({}, opt, { signal: ctl.signal })); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'waktu habis (timeout)' : 'tidak ada koneksi internet'); }
+    finally { clearTimeout(t); }
+  }
+  /** Ambil daftar JSON dari teks model; gagal → error (memicu fallback) */
+  function toList(text) {
+    const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    if (!t) throw new Error('hasil kosong');
+    let list;
+    try { list = parseJSONList(t); } catch (e) { throw new Error('JSON hasil tidak valid'); }
+    if (!Array.isArray(list) || !list.length) throw new Error('tidak ada data terbaca');
+    return list;
   }
 
   async function readGemini(key, media, b64, prompt) {
     let lastErr = null;
     for (const model of GEMINI_MODELS) {
-      let res, data;
-      try {
-        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [
-              { inline_data: { mime_type: media, data: b64 } },
-              { text: prompt },
-            ] }],
-            generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 16384 },
-          }),
-        });
-        data = await res.json().catch(() => ({}));
-      } catch (e) { throw new Error('Tidak ada koneksi internet'); }
+      const res = await fetchTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: media, data: b64 } }, { text: prompt }] }],
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 16384 },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const cand = (data.candidates || [])[0];
         const text = cand && cand.content && (cand.content.parts || []).map((p) => p.text || '').join('\n');
-        if (text && text.trim()) return text;
-        if (data.promptFeedback && data.promptFeedback.blockReason) throw new Error('Foto ditolak oleh Gemini, coba foto lain');
-        lastErr = new Error('Gemini tidak mengembalikan data'); continue;
+        return toList(text);
       }
       const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
-      const st = (data.error && data.error.status) || '';
-      if (/API_KEY_INVALID|API key not valid/i.test(msg) || (res.status === 400 && /api key/i.test(msg))) throw new Error('API Key Gemini salah atau tidak aktif');
-      if (res.status === 403) throw new Error('API Key Gemini ditolak (cek kunci di aistudio.google.com/apikey): ' + msg);
-      // model tidak ada / kuota gratis habis / server sibuk → coba model berikutnya
-      if (res.status === 404 || res.status === 429 || res.status >= 500 || st === 'NOT_FOUND' || st === 'RESOURCE_EXHAUSTED') {
-        lastErr = new Error(res.status === 429 ? 'Kuota gratis Gemini sedang habis, coba lagi nanti' : msg);
-        continue;
-      }
+      if (res.status === 404) { lastErr = new Error(`model ${model} tidak tersedia`); continue; } // coba model Gemini lain
+      if (res.status === 429) throw new Error('kuota gratis habis (429)');
+      if (res.status >= 500) throw new Error(`server sibuk (${res.status})`);
+      if (/API key not valid|API_KEY_INVALID|UNAUTHENTICATED|ACCESS_TOKEN/i.test(msg) || res.status === 401 || res.status === 403) throw new Error('API Key Gemini ditolak');
       throw new Error(msg);
     }
-    throw lastErr || new Error('Gagal membaca foto dengan Gemini');
+    throw lastErr || new Error('Gemini gagal');
   }
 
+  async function readGroq(key, model, dataUrl, prompt) {
+    const res = await fetchTimeout('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+      // sengaja TIDAK mengirim logprobs, logit_bias, top_logprobs, messages[].name; n dibiarkan default (1)
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: [
+          { type: 'text', text: prompt + '\nKembalikan sebagai JSON object dengan format {"items": [ ...daftar di atas... ]}.' },
+          { type: 'image_url', image_url: { url: dataUrl } },
+        ] }],
+        temperature: 0.1,
+        max_completion_tokens: 8192,
+        response_format: { type: 'json_object' },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
+      if (res.status === 401) throw new Error('API Key Groq salah atau tidak aktif');
+      if (res.status === 404 || /model/i.test(msg) && /not found|does not exist|decommission/i.test(msg)) throw new Error(`model "${model}" tidak ada di Groq. Ganti di Pengaturan → Model Vision Groq`);
+      if (res.status === 413) throw new Error('foto terlalu besar untuk Groq');
+      if (res.status === 429) throw new Error('kuota Groq habis, coba lagi nanti');
+      throw new Error(msg);
+    }
+    return toList(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+  }
+
+  /** Baca foto → { provider, list, note }. Urutan: Gemini dulu, lalu Groq bila Gemini kosong/gagal. */
   async function readPhoto(kind, file) {
-    const key = (Store.LS.get(AI_KEY, '') || '').trim();
-    if (!key) throw new Error('Isi API Key dulu di tab Nota → Data & Pengaturan');
-    const prov = aiProvider(key);
-    if (!prov) throw new Error('Format API Key tidak dikenal (AIza... untuk Gemini, sk-ant-... untuk Claude)');
-    const dataUrl = await Store.compressImage(file, 1800);
+    const gk = AIKeys.gemini(), qk = AIKeys.groq();
+    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di Pengaturan (ikon ⚙)');
+    // kompres foto di HP; kalau gagal (foto rusak/terlalu besar) JANGAN lanjut ke provider mana pun
+    let dataUrl;
+    try { dataUrl = await Store.compressImage(file, 1600, 0.85); }
+    catch (e) { throw new FatalErr('Foto tidak terbaca di HP: ' + e.message); }
+    if (dataUrl.length > 4 * 1024 * 1024 * 1.33) throw new FatalErr('Foto terlalu besar setelah dikompres, coba foto lain');
     const media = dataUrl.slice(5, dataUrl.indexOf(';'));
     const b64 = dataUrl.split(',')[1];
-    const text = prov === 'gemini' ? await readGemini(key, media, b64, PROMPTS[kind]) : await readClaude(key, media, b64, PROMPTS[kind]);
-    const list = parseJSONList(text);
-    return JSON.stringify(list, null, 2);
+    let note = '';
+    if (gk) {
+      try { App.loading(true, 'Membaca foto dengan Gemini...'); return { provider: 'Gemini', list: await readGemini(gk, media, b64, PROMPTS[kind]), note }; }
+      catch (e) {
+        if (!qk) throw new Error('Gemini: ' + e.message + (/(429|kuota)/.test(e.message) ? '. Tambahkan Groq API Key sebagai cadangan.' : ''));
+        note = 'Gemini gagal (' + e.message + '), otomatis pakai Groq';
+      }
+    }
+    App.loading(true, 'Membaca foto dengan Groq...');
+    const list = await readGroq(qk, AIKeys.groqModel(), dataUrl, PROMPTS[kind]);
+    return { provider: 'Groq', list, note };
+  }
+
+  /** Pratinjau hasil baca foto yang bisa diedit sebelum disimpan */
+  function previewSheet(kind, res, onImport, replace) {
+    const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '');
+    const rows = res.list.map((o) => {
+      if (kind === 'cctv') { const n = normCctv(o); return n && { o, merek: n.merek, tipe: n.tipe, nama: n.nama, modal: n.modal, jual: n.jual }; }
+      const n = normStok(o); return n && { o, nama: n.nama, kondisi: n.kondisi, modal: n.hargaModal, jual: n.harga, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • ') };
+    }).filter(Boolean);
+    if (!rows.length) { toast('Tidak ada data yang dikenali dari foto'); return; }
+    const head = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">Dibaca oleh ${res.provider}</span><span>${rows.length} baris</span></div>
+      ${res.note ? `<p class="hint">⚠️ ${esc(res.note)}</p>` : ''}
+      <p class="hint">Periksa & perbaiki sebelum disimpan${kind === 'cctv' ? ', terutama kolom <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual)' : ''}. Hapus centang untuk melewati baris.</p>`;
+    const body = rows.map((r, i) => kind === 'cctv' ? `<div class="pv-row" data-i="${i}">
+        <div class="pv-top"><input type="checkbox" data-k="on" checked><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama barang"></div>
+        <div class="pv-grid4">
+          <div><label>Merek</label><input data-k="merek" value="${esc(r.merek)}"></div>
+          <div><label>Tipe</label><select data-k="tipe">${window.CCTV_TIPE.map((t) => `<option ${t === r.tipe ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div><label>K.I.B</label><input data-k="modal" inputmode="numeric" value="${fmt(r.modal)}"></div>
+          <div><label>USER</label><input data-k="jual" inputmode="numeric" value="${fmt(r.jual)}"></div>
+        </div></div>`
+      : `<div class="pv-row" data-i="${i}">
+        <div class="pv-top"><input type="checkbox" data-k="on" checked><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama laptop"></div>
+        ${r.sp ? `<div class="pv-sp">${esc(r.sp)}</div>` : ''}
+        <div class="pv-grid3">
+          <div><label>Kondisi</label><input data-k="kondisi" value="${esc(r.kondisi)}"></div>
+          <div><label>Modal</label><input data-k="modal" inputmode="numeric" value="${fmt(r.modal)}"></div>
+          <div><label>Harga Jual</label><input data-k="jual" inputmode="numeric" value="${fmt(r.jual)}"></div>
+        </div></div>`).join('');
+    sheet('Pratinjau Impor Foto', head + `<div class="pv-list">${body}</div>
+      <div class="action-row mt"><button class="btn navy" id="pvSave" type="button">💾 Simpan ke ${kind === 'cctv' ? 'Database' : 'Stok'}</button></div>`,
+    (root, close) => {
+      root.querySelectorAll('input[data-k=modal], input[data-k=jual]').forEach((el) => el.addEventListener('input', () => { el.value = fmt(el.value); }));
+      root.querySelector('#pvSave').addEventListener('click', () => {
+        const out = [];
+        root.querySelectorAll('.pv-row').forEach((row) => {
+          if (!row.querySelector('[data-k=on]').checked) return;
+          const r = rows[+row.dataset.i]; const g = (k) => { const el = row.querySelector(`[data-k=${k}]`); return el ? el.value.trim() : ''; };
+          if (!g('nama')) return;
+          if (kind === 'cctv') out.push(Object.assign({}, r.o, { merek: g('merek'), tipe: g('tipe'), nama_barang: g('nama'), harga_modal: num(g('modal')), harga_jual_default: num(g('jual')) }));
+          else out.push(Object.assign({}, r.o, { nama: g('nama'), kondisi: g('kondisi'), harga_modal: num(g('modal')), harga_jual: num(g('jual')) }));
+        });
+        if (!out.length) { toast('Tidak ada baris dipilih'); return; }
+        try { const n = onImport(out, replace); close(); toast(`${n} data dari ${res.provider} disimpan`); }
+        catch (e) { toast('Gagal impor: ' + e.message); }
+      });
+    });
   }
 
   /** Kotak impor (tempel JSON + baca foto) untuk Stok & Database CCTV */
@@ -244,7 +320,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return {
       html: `<details class="card import-box" id="${id}">
         <summary>📥 Impor Cepat (Tempel JSON / Foto)</summary>
-        <p class="hint">Tempel data JSON di bawah, atau tekan <b>Baca dari Foto</b> (perlu API Key) lalu periksa hasilnya sebelum diimpor.</p>
+        <p class="hint">Tempel data JSON di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di Pengaturan ⚙). Hasil foto muncul sebagai pratinjau yang bisa diedit sebelum disimpan.</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">
           <button type="button" class="btn navy small imp-go">Impor Data</button>
@@ -270,14 +346,16 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         box.querySelector('.imp-foto').addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; e.target.value = '';
           if (!f) return;
-          App.loading(true, `Membaca foto dengan ${aiProvider(Store.LS.get(AI_KEY, '')) === 'gemini' ? 'Gemini' : 'AI'}...`);
-          try { ta.value = await readPhoto(kind, f); toast('Foto terbaca, periksa lalu tekan Impor Data'); }
+          App.loading(true, 'Menyiapkan foto...');
+          let res = null;
+          try { res = await readPhoto(kind, f); ta.value = JSON.stringify(res.list, null, 2); }
           catch (err) { toast('Gagal membaca foto: ' + err.message); }
           finally { App.loading(false); }
+          if (res) previewSheet(kind, res, onImport, box.querySelector('.imp-replace').checked);
         });
       },
     };
   }
 
-  Object.assign(App, { sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AI_KEY, AI_MODEL, aiProvider });
+  Object.assign(App, { sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();
