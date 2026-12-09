@@ -68,7 +68,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - Online: workflow **Deploy PWA (GitHub Pages)** jalan otomatis setiap ada perubahan `web/` di `main`.
   Aktifkan sekali di **Settings → Pages → Source: GitHub Actions** (Pages untuk repo privat butuh paket GitHub berbayar; repo publik gratis).
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
-- Folder `web/` bisa di-host di mana saja tanpa build step. **Cloudflare Workers**: `wrangler.jsonc` di root menyajikan `web/` sebagai static assets (worker `laptop-bengkulu-app`, tanpa kode server); Workers Builds cukup memakai perintah deploy bawaan `npx wrangler deploy`.
+- Folder `web/` bisa di-host di mana saja (GitHub Pages, Cloudflare Workers/Pages static assets) tanpa build step.
 - Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.
 - Fitur khusus Android dideteksi otomatis; di browser: login kata sandi/PIN, simpan file = unduhan biasa.
 
