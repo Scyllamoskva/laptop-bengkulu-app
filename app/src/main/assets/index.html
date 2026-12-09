@@ -390,22 +390,28 @@
 
       <div class="card form">
         <h3>🤖 Impor via Foto (AI)</h3>
-        <label>API Key untuk Impor via Foto (opsional)</label>
-        <input id="aiKey" type="password" placeholder="AIza... (Gemini gratis) atau sk-ant-... (Claude)" autocomplete="off">
-        <p class="hint" id="aiKeyInfo"></p>
-        <details class="ai-guide">
-          <summary>Cara ambil API Key Gemini GRATIS</summary>
-          <ol>
-            <li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> dan login dengan akun Google (Gmail).</li>
-            <li>Tekan <b>Create API key</b> (Buat kunci API), pilih/buat project, lalu salin kunci yang diawali <b>AIza...</b></li>
-            <li>Tempel di kolom di atas, lalu tekan <b>Simpan API Key</b>.</li>
-          </ol>
-          <p class="hint">Paket gratis Gemini punya batas pemakaian harian, cukup untuk impor foto sehari-hari. Kunci hanya disimpan di HP ini. Kunci Claude (sk-ant-...) dari console.anthropic.com juga tetap bisa dipakai (berbayar).</p>
-        </details>
+        <p class="hint">Urutan otomatis: <b>Gemini</b> dulu, jika gagal/kuota habis lanjut ke <b>Groq</b>. Kunci hanya disimpan di HP ini, terpisah dari data toko, dan <b>tidak pernah ikut</b> file Export Backup.</p>
+        <label>Gemini API Key (utama)</label>
+        <div class="key-row"><input id="keyGemini" type="password" placeholder="AQ.... atau AIza..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGemini"></span></div>
+        <label>Groq API Key (cadangan)</label>
+        <div class="key-row"><input id="keyGroq" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGroq"></span></div>
+        <label>Model Vision Groq</label>
+        <input id="groqModel" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <p class="hint">Ganti di sini jika Groq mengganti ID model vision (lihat console.groq.com/docs/vision), tanpa perlu build ulang APK.</p>
         <div class="action-row">
-          <button class="btn small navy" id="aiSave" type="button">Simpan API Key</button>
-          <button class="btn small ghost" id="aiDel" type="button">Hapus</button>
+          <button class="btn small navy" id="aiSave" type="button">💾 Simpan Pengaturan AI</button>
+          <button class="btn small ghost" id="aiShow" type="button">👁 Lihat</button>
+          <button class="btn small danger" id="aiDel" type="button">Hapus Kunci</button>
         </div>
+        <details class="ai-guide">
+          <summary>Cara ambil API Key gratis</summary>
+          <ol>
+            <li><b>Gemini:</b> buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, login akun Google, tekan <b>Create API key</b>, lalu salin kunci (diawali <b>AQ.</b> atau <b>AIza</b>).</li>
+            <li><b>Groq:</b> buka <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, login, tekan <b>Create API Key</b>, lalu salin kunci (diawali <b>gsk_</b>).</li>
+            <li>Tempel di kolom di atas, lalu tekan <b>Simpan Pengaturan AI</b>.</li>
+          </ol>
+          <p class="hint">Paket gratis keduanya punya batas pemakaian harian/menit, cukup untuk impor foto sehari-hari.</p>
+        </details>
       </div>
     </section>
   </main>

@@ -78,7 +78,8 @@
   }
 
   // ---------- backup & restore ----------
-  const NO_BACKUP = ['lb_akun', 'lb_ai_key', 'lb_auth_fail']; // akun & kunci API tidak ikut dibackup
+  // akun & kunci API tidak ikut dibackup (kunci API memakai awalan sec_, jadi tidak pernah terambil filter lb_)
+  const NO_BACKUP = ['lb_akun', 'lb_ai_key', 'lb_auth_fail'];
   $('#btnBackup').addEventListener('click', async () => {
     App.loading(true, 'Menyiapkan backup...');
     try {
@@ -113,25 +114,30 @@
     finally { App.loading(false); }
   });
 
-  // ---------- API key impor foto ----------
-  const aiKey = $('#aiKey');
-  const aiInfo = () => {
-    const p = App.aiProvider(aiKey.value);
-    $('#aiKeyInfo').innerHTML = p === 'gemini' ? '✅ Kunci <b>Google Gemini</b> (gratis) terdeteksi. Impor via Foto memakai Gemini Flash.'
-      : p === 'claude' ? '✅ Kunci <b>Claude</b> terdeteksi. Impor via Foto memakai Claude Opus 5.5 (berbayar).'
-      : aiKey.value.trim() ? '⚠️ Format kunci tidak dikenal. Kunci Gemini diawali <b>AIza</b>, kunci Claude diawali <b>sk-ant-</b>.'
-      : 'Dipakai untuk membaca foto spesifikasi laptop & pricelist CCTV. Gunakan kunci <b>Google Gemini (gratis, AIza...)</b> atau Claude (sk-ant-...).';
-  };
-  aiKey.value = Store.LS.get(App.AI_KEY, '') || '';
-  aiInfo();
-  aiKey.addEventListener('input', aiInfo);
+  // ---------- API key impor foto (Gemini utama + Groq cadangan) ----------
+  const kG = $('#keyGemini'), kQ = $('#keyGroq'), mQ = $('#groqModel');
+  const st = (el, v, ok, label) => { el.textContent = !v ? 'kosong' : ok ? '✓ ' + label : '⚠ format?'; el.className = 'key-st ' + (!v ? '' : ok ? 'ok' : 'bad'); };
+  function aiFill() {
+    kG.value = App.AIKeys.gemini(); kQ.value = App.AIKeys.groq(); mQ.value = App.AIKeys.groqModel();
+    aiState();
+  }
+  function aiState() {
+    st($('#stGemini'), kG.value.trim(), App.isGeminiKey(kG.value), 'Gemini');
+    st($('#stGroq'), kQ.value.trim(), App.isGroqKey(kQ.value), 'Groq');
+  }
+  kG.addEventListener('input', aiState); kQ.addEventListener('input', aiState);
   $('#aiSave').addEventListener('click', () => {
-    const v = aiKey.value.trim(); aiKey.value = v;
-    if (v && !App.aiProvider(v)) { toast('Format API Key tidak dikenal (AIza... atau sk-ant-...)'); return; }
-    Store.LS.set(App.AI_KEY, v); aiInfo();
-    toast(v ? `API Key ${App.aiProvider(v) === 'gemini' ? 'Gemini' : 'Claude'} disimpan` : 'API Key kosong');
+    const g = kG.value.trim(), q = kQ.value.trim(), m = mQ.value.trim();
+    if (g && !App.isGeminiKey(g)) { toast('Gemini API Key harus diawali AQ. atau AIza'); return; }
+    if (q && !App.isGroqKey(q)) { toast('Groq API Key harus diawali gsk_'); return; }
+    App.AIKeys.set('gemini', g); App.AIKeys.set('groq', q);
+    App.AIKeys.set('groqModel', m && m !== App.GROQ_DEFAULT_MODEL ? m : '');
+    aiFill();
+    toast(g && q ? 'Gemini (utama) & Groq (cadangan) disimpan' : g ? 'Gemini disimpan (tanpa cadangan Groq)' : q ? 'Groq disimpan' : 'Kunci API kosong');
   });
-  $('#aiDel').addEventListener('click', () => { Store.LS.del(App.AI_KEY); aiKey.value = ''; aiInfo(); toast('API Key dihapus'); });
+  $('#aiShow').addEventListener('click', () => { const t = kG.type === 'password' ? 'text' : 'password'; kG.type = t; kQ.type = t; });
+  $('#aiDel').addEventListener('click', () => { App.AIKeys.set('gemini', ''); App.AIKeys.set('groq', ''); aiFill(); toast('Kunci API dihapus dari HP'); });
+  aiFill();
 
   document.addEventListener('tabshow', (e) => { if (e.detail === 'setelan') { renderAkun(); renderStorage(); } });
   document.addEventListener('authready', renderAkun);
