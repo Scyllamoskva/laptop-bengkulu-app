@@ -452,6 +452,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Bagikan file teks (mis. backup .json) lewat menu Bagikan Android SELALU dengan pilihan aplikasi
+     *  (Google Drive, Gmail, WA, dll.), tidak langsung ke WhatsApp. */
+    private fun shareTextFile(text: String, fileName: String, title: String): String {
+        return try {
+            val dir = File(cacheDir, "shared_doc").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val file = File(dir, safeName(fileName, "json"))
+            FileOutputStream(file).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val base = Intent(Intent.ACTION_SEND).apply {
+                type = mimeOf(file.name)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, file.name)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread { startActivity(Intent.createChooser(base, title.ifBlank { "Simpan / bagikan ke" })) }
+            "OK"
+        } catch (e: Exception) {
+            "Gagal membagikan: ${e.message}"
+        }
+    }
+
     /** Bagikan banyak gambar sekaligus (Batch Poster) lewat ACTION_SEND_MULTIPLE. */
     private fun shareBatchFiles(text: String): String {
         return try {
@@ -596,6 +618,14 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareFile(base64: String, fileName: String, text: String): String {
             val msg = shareBase64File(base64, fileName, text)
+            if (msg != "OK") toast(msg)
+            return msg
+        }
+
+        /** Backup ke Google Drive dll.: menu Bagikan Android dengan pilihan aplikasi. */
+        @JavascriptInterface
+        fun shareText(text: String, fileName: String, title: String): String {
+            val msg = shareTextFile(text, fileName, title)
             if (msg != "OK") toast(msg)
             return msg
         }

@@ -204,11 +204,12 @@
     if (note) toast(note);
   }
   /** manual = tombol Kunci / Logout → biometrik TIDAK muncul otomatis (pakai tombol / PIN) */
-  function lock(manual) {
+  function lock(manual, opt) {
     unlocked = false;
-    if (App.closeSheet) try { App.closeSheet(); } catch (e) { /* abaikan */ }
+    // kunci karena diam: lembar/form yang sedang dibuka TIDAK ditutup (isian tidak hilang), hanya ditutupi layar login
+    if (!(opt && opt.keepSheet) && App.closeSheet) try { App.closeSheet(); } catch (e) { /* abaikan */ }
     document.body.classList.add('locked');
-    window.scrollTo(0, 0);
+    if (!(opt && opt.keepSheet)) window.scrollTo(0, 0);
     if (account()) renderLogin(manual !== true); else renderSetup();
   }
   // kunci otomatis setelah aplikasi lama di latar belakang
@@ -221,12 +222,33 @@
     bgAt = 0;
   };
   window.__lbBg = onBg;
+
+  // ---------- kunci saat dibiarkan diam (aplikasi terbuka tapi tidak disentuh) ----------
+  // Pengaturan per perangkat (dev_idle_lock, menit; 0 = mati). Tidak mengunci saat proses berjalan (spinner / batch poster).
+  const IDLE_KEY = 'dev_idle_lock';
+  const IDLE_DEFAULT = 10;
+  let lastAct = Date.now();
+  const touch = () => { lastAct = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input', 'scroll'].forEach((ev) => document.addEventListener(ev, touch, { capture: true, passive: true }));
+  const idleMinutes = () => { const v = Number(Store.LS.get(IDLE_KEY, IDLE_DEFAULT)); return Number.isFinite(v) && v >= 0 ? v : IDLE_DEFAULT; };
+  const busy = () => {
+    const ld = document.getElementById('loading'), bp = document.getElementById('batchProg');
+    return (ld && !ld.hidden) || (bp && !bp.hidden);
+  };
+  function idleCheck() {
+    const m = idleMinutes();
+    if (!m || !unlocked || !account() || document.visibilityState !== 'visible') return;
+    if (busy()) { touch(); return; }
+    if (Date.now() - lastAct >= m * 60000) lock(true, { keepSheet: true });
+  }
+  setInterval(idleCheck, 15000);
+  document.addEventListener('unlocked', touch);
   if (!App.isApp) document.addEventListener('visibilitychange', () => onBg(document.visibilityState === 'hidden'));
 
   const FP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3a6 6 0 0 1-1 3.3"/><path d="M8.5 8.6A4.5 4.5 0 0 1 16.5 11v2.5c0 1.4-.2 2.7-.6 4"/><path d="M5.6 7A8 8 0 0 1 20 11.5v1.6"/><path d="M8 12v1.5a9 9 0 0 1-1.2 4.5"/><path d="M4 11a8 8 0 0 1 .4-2.5"/><path d="M12.6 20.5A10 10 0 0 0 14 15"/></svg>';
 
   App.Auth = {
-    account, verify, setPassword, bioStatus, bioAuth, bioOn, bioLabel, lock,
+    account, verify, setPassword, bioStatus, bioAuth, bioOn, bioLabel, lock, idleMinutes, IDLE_KEY,
     get unlocked() { return unlocked; },
     setBio(on) { const a = account(); if (a) { a.bio = !!on; Store.LS.set(ACC, a); } },
   };

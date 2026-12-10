@@ -3,4 +3,5 @@
     <cache-path name="camera" path="camera/" />
     <cache-path name="shared" path="shared/" />
     <cache-path name="shared_batch" path="shared_batch/" />
+    <cache-path name="shared_doc" path="shared_doc/" />
 </paths>

@@ -124,7 +124,12 @@
     /** hapus foto yang tidak dipakai unit aktif, draf poster, atau paket update yang sedang ditinjau */
     async gc() {
       const keep = new Set(['draft']);
-      laptops.forEach((v) => { if (!v.deletedAt && v.photoId) keep.add(v.photoId); });
+      // foto unit aktif + unit di Tempat Sampah (belum lewat 30 hari & belum dihapus permanen) tetap disimpan
+      const TRASH_MS = 30 * 864e5, now = Date.now();
+      laptops.forEach((v) => {
+        if (!v.photoId) return;
+        if (!v.deletedAt || (!v.purgedAt && now - Date.parse(v.deletedAt) < TRASH_MS)) keep.add(v.photoId);
+      });
       (LS.get('dev_pending_photos', []) || []).forEach((k) => keep.add(k));
       const del = (await this.keys()).filter((k) => !keep.has(k));
       for (const k of del) await this.del(k);

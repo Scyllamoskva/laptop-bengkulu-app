@@ -78,16 +78,24 @@
   // ---------- backup & restore ----------
   // Hanya data toko (awalan lb_) + stok laptop + foto. TIDAK ikut: akun/kata sandi, kunci API (sec_), status perangkat & sinkron (dev_).
   const NO_BACKUP = ['lb_akun', 'lb_ai_key', 'lb_auth_fail', 'lb_stok_v1'];
+  /** isi file backup (string JSON): data toko lb_ + stok (termasuk isi Tempat Sampah) + foto */
+  async function backupJSON() {
+    await Store.LS.flush();
+    const photos = await Store.LaptopPhotos.all(); delete photos.draft;
+    const data = { app: 'laptop-bengkulu', versi: 4, waktu: new Date().toISOString(), data: {}, laptops: Store.Laptops.all(), laptop_photos: photos };
+    Store.LS.keys().filter((k) => k.startsWith('lb_') && !NO_BACKUP.includes(k)).forEach((k) => { data.data[k] = Store.LS.get(k, null); });
+    return JSON.stringify(data);
+  }
+  const backupName = () => `Backup_LaptopBengkulu_${App.fileStamp()}.json`;
+  // waktu backup terakhir: per perangkat (dev_), dipakai pengingat mingguan
+  const markBackup = (how) => { Store.LS.set('dev_last_backup', { t: Date.now(), how }); document.dispatchEvent(new CustomEvent('backupdone')); };
+  App.Backup = { json: backupJSON, name: backupName, mark: markBackup };
   $('#btnBackup').addEventListener('click', async () => {
     App.loading(true, 'Menyiapkan backup...');
     try {
-      await Store.LS.flush();
-      const photos = await Store.LaptopPhotos.all(); delete photos.draft;
-      const data = { app: 'laptop-bengkulu', versi: 4, waktu: new Date().toISOString(), data: {}, laptops: Store.Laptops.all(), laptop_photos: photos };
-      Store.LS.keys().filter((k) => k.startsWith('lb_') && !NO_BACKUP.includes(k)).forEach((k) => { data.data[k] = Store.LS.get(k, null); });
-      const msg = App.saveText(JSON.stringify(data), `Backup_LaptopBengkulu_${App.fileStamp()}.json`);
-      if (msg === 'OK' && !App.isApp) toast('Backup diunduh');
-    } finally { App.loading(false); }
+      const msg = App.saveText(await backupJSON(), backupName());
+      if (msg === 'OK') { markBackup('hp'); if (!App.isApp) toast('Backup diunduh'); }
+    } catch (e) { toast('Backup gagal: ' + e.message); } finally { App.loading(false); }
   });
   $('#fRestore').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';

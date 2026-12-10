@@ -453,6 +453,11 @@
           <input type="checkbox" id="setBio" class="tgl"></label>
         <label class="switch-row"><span><b>Kunci otomatis</b><small>Kunci aplikasi setelah 5 menit di latar belakang</small></span>
           <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
+        <label class="switch-row"><span><b>Kunci saat dibiarkan diam</b><small>Aplikasi terbuka tapi tidak disentuh (perangkat ini saja)</small></span>
+          <select id="setIdleLock" class="idle-sel">
+            <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
+            <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
+          </select></label>
         <div class="action-row mt">
           <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
           <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
@@ -473,10 +478,22 @@
         <h3>💾 Penyimpanan Data di HP</h3>
         <div id="storageInfo" class="storage-info">Menghitung...</div>
         <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
+        <div class="bk-info" id="backupInfo"></div>
         <div class="action-row">
-          <button class="btn navy" id="btnBackup">⬆ Export Backup (.json)</button>
+          <button class="btn green" id="btnBackupShare" type="button">☁️ Backup ke Google Drive</button>
+          <button class="btn navy" id="btnBackup">⬆ Simpan Backup di HP</button>
           <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
         </div>
+        <p class="hint"><b>Backup ke Google Drive</b> membuka menu Bagikan: pilih <b>Drive</b> (Simpan ke Drive), lalu pilih folder. Bisa juga ke Gmail / WA sendiri.</p>
+        <label class="switch-row"><span><b>Pengingat backup mingguan</b><small>Muncul saat aplikasi dibuka bila sudah 7 hari belum backup (perangkat ini saja)</small></span>
+          <input type="checkbox" id="setBackupRemind" class="tgl" checked></label>
+      </div>
+
+      <div class="card form">
+        <h3>🗑️ Tempat Sampah</h3>
+        <div id="trashInfo" class="hint">Menghitung...</div>
+        <p class="hint">Barang stok & produk CCTV yang dihapus disimpan di sini <b>30 hari</b> (foto ikut tersimpan), lalu terhapus permanen otomatis. Nota tidak pernah dihapus, hanya bisa dibatalkan (VOID).</p>
+        <div class="action-row"><button class="btn ghost" id="btnTrash" type="button">Buka Tempat Sampah</button></div>
       </div>
 
       <div class="card form" id="syncCard">
@@ -563,7 +580,9 @@
         <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
       </div>
 
-      <div class="app-version" id="appVersion">Versi …</div>
+      <div class="app-version"><span id="appVersion">Versi …</span>
+        <div class="upd-row"><button class="btn small ghost" id="btnCekUpdate" type="button">🔄 Cek Pembaruan</button><span id="updInfo"></span></div>
+      </div>
     </section>
   </main>
 

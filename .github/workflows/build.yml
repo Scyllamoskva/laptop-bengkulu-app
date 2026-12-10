@@ -9,6 +9,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # untuk membuat GitHub Release (APK siap unduh) saat push ke main
+    env:
+      LB_KEYSTORE_BASE64: ${{ secrets.LB_KEYSTORE_BASE64 }}
+      LB_KEYSTORE_PASSWORD: ${{ secrets.LB_KEYSTORE_PASSWORD }}
     steps:
       - name: Checkout kode
         uses: actions/checkout@v5
@@ -22,6 +27,18 @@ jobs:
       - name: Siapkan Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Siapkan kunci tanda tangan tetap (GitHub Secrets)
+        # Kunci yang sama di setiap build → APK baru bisa dipasang menimpa APK lama tanpa uninstall (data aman).
+        run: |
+          if [ -n "$LB_KEYSTORE_BASE64" ] && [ -n "$LB_KEYSTORE_PASSWORD" ]; then
+            echo "$LB_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/lb-release.jks"
+            echo "LB_KEYSTORE_FILE=$RUNNER_TEMP/lb-release.jks" >> "$GITHUB_ENV"
+            echo "LB_SIGNED=1" >> "$GITHUB_ENV"
+            echo "Kunci tetap dipakai."
+          else
+            echo "::warning::Secret LB_KEYSTORE_BASE64 / LB_KEYSTORE_PASSWORD belum diisi. APK ditandatangani kunci debug acak (tidak bisa update menimpa APK lama)."
+          fi
+
       - name: Build app-debug.apk
         # Folder web/ disalin otomatis ke app/src/main/assets oleh task Gradle "syncWebAssets".
         # Android SDK sudah terpasang di runner ubuntu-latest (ANDROID_HOME)
@@ -33,8 +50,13 @@ jobs:
 
       - name: Cek aset web ikut di APK
         run: |
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/(index.html|version.json|js/sync.js|js/store.js|js/imgsearch.js)"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/(index.html|version.json|js/sync.js|js/store.js|js/imgsearch.js|js/pengaman.js)"
           if unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/sw.js"; then echo "sw.js tidak boleh ada di APK"; exit 1; fi
+
+      - name: Cek sidik kunci APK
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
 
       - name: Upload app-debug.apk
         uses: actions/upload-artifact@v4
@@ -42,3 +64,20 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Terbitkan GitHub Release (APK siap unduh + notifikasi update di aplikasi)
+        # Hanya push ke main yang ditandatangani kunci tetap. Tag mengikuti web/version.json (v1.9.0, dst.).
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.LB_SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(python3 -c "import json;print(json.load(open('web/version.json'))['version'])")
+          BUILD=$(python3 -c "import json;print(json.load(open('web/version.json'))['build'])")
+          if gh release view "v$VER" > /dev/null 2>&1; then
+            echo "Release v$VER sudah ada, dilewati (naikkan versi di web/version.json untuk rilis baru)."
+            exit 0
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk "LaptopBengkulu-v$VER.apk"
+          gh release create "v$VER" "LaptopBengkulu-v$VER.apk" --target "$GITHUB_SHA" \
+            --title "Laptop Bengkulu $VER" \
+            --notes "APK Laptop Bengkulu versi $VER (build $BUILD). Unduh file .apk di bawah lalu pasang menimpa versi lama."
