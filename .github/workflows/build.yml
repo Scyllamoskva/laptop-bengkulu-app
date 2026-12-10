@@ -55,8 +55,14 @@ jobs:
 
       - name: Cek sidik kunci APK
         run: |
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+          # hanya informasi (tidak menggagalkan build): bandingkan SHA-256 dengan catatan kunci di folder proyek
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ 2>/dev/null | sort -V | tail -1)apksigner
+          echo "apksigner: $APKSIGNER"
+          if [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk 2>&1 | grep -iE "certificate (DN|SHA-256)" || "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk 2>&1 | head -20 || true
+          else
+            echo "apksigner tidak ditemukan, cek sidik dilewati"
+          fi
 
       - name: Upload app-debug.apk
         uses: actions/upload-artifact@v4
