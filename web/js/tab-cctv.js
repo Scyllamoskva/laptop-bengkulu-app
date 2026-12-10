@@ -163,25 +163,29 @@
   const el = { nama: $('#cNama'), wa: $('#cWa'), lokasi: $('#cLokasi'), titik: $('#cTitik'), jasa: $('#cJasa'), transport: $('#cTransport'), diskon: $('#cDiskon') };
 
   function autoTitik() {
-    return R.rows.filter((r) => r.tipe === 'Kamera').reduce((a, r) => a + (Number(r.qty) || 0), 0);
+    return R.rows.filter((r) => r.tipe === 'Kamera' && !r.placeholder).reduce((a, r) => a + (Number(r.qty) || 0), 0);
   }
   function hitung() {
     const titik = R.titikManual ? Number(R.titik) || 0 : autoTitik();
     const rows = R.rows.map((r) => ({ ...r, qty: Number(r.qty) || 0, jual: num(r.jual), modal: num(r.modal) }));
-    const lines = rows.filter((r) => r.qty > 0 && (r.nama || '').trim()).map((r) => ({ nama: r.nama, qty: r.qty, sat: r.satuan || 'unit', harga: r.jual, total: r.qty * r.jual, modal: r.qty * r.modal }));
+    const lines = rows.filter((r) => r.qty > 0 && (r.nama || '').trim() && !r.placeholder).map((r) => ({ nama: r.nama, qty: r.qty, sat: r.satuan || 'unit', harga: r.jual, total: r.qty * r.jual, modal: r.qty * r.modal }));
     if (titik && num(R.jasa)) lines.push({ nama: 'Jasa Pemasangan (per titik kamera)', qty: titik, sat: 'titik', harga: num(R.jasa), total: titik * num(R.jasa), modal: 0 });
     if (num(R.transport)) lines.push({ nama: 'Biaya Transport', qty: 1, sat: 'kali', harga: num(R.transport), total: num(R.transport), modal: 0 });
     const subtotal = lines.reduce((a, x) => a + x.total, 0);
     const diskon = num(R.diskon);
     const total = Math.max(0, subtotal - diskon);
     const modal = lines.reduce((a, x) => a + x.modal, 0);
-    const tanpaModal = rows.filter((r) => r.qty > 0 && !r.modal).length;
+    const tanpaModal = rows.filter((r) => r.qty > 0 && !r.modal && !r.placeholder).length;
     return { titik, lines, subtotal, diskon, total, modal, laba: total - modal, tanpaModal };
   }
   const tanggal = () => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
   function renderRows() {
-    $('#cRows').innerHTML = R.rows.length ? R.rows.map((r, i) => `<div class="rab-row" data-i="${i}">
+    $('#cRows').innerHTML = R.rows.length ? R.rows.map((r, i) => r.placeholder ? `<div class="rab-row ph" data-i="${i}">
+      <div class="r1"><b>${esc(r.nama)}</b><button type="button" data-del>✕</button></div>
+      <div class="ph-act"><span class="hint">Belum ada di database (${r.qty} ${esc(r.satuan || 'unit')}). Tidak masuk RAB sampai diganti.</span>
+      <select data-ph="${i}"><option value="">Ganti dengan produk...</option>${optGroups()}</select></div></div>`
+      : `<div class="rab-row" data-i="${i}">
       <div class="r1"><input data-k="nama" type="text" value="${esc(r.nama)}" placeholder="Nama barang"><button type="button" data-del>✕</button></div>
       <div class="r2">
         <div><label>Qty</label><input data-k="qty" type="number" min="0" value="${Number(r.qty) || 0}"></div>
@@ -190,11 +194,19 @@
         <div><label>Harga Jual</label><input data-k="jual" type="text" inputmode="numeric" value="${fmt(r.jual)}"></div>
       </div>
       <div class="sub">Jumlah: <b>${rp((Number(r.qty) || 0) * num(r.jual))}</b></div></div>`).join('')
-      : '<p class="hint">Belum ada barang. Gunakan Paket Cepat atau tambah dari database.</p>';
+      : '<p class="hint">Belum ada barang. Gunakan Paket Instalasi 1 Klik atau tambah dari database.</p>';
   }
+  // ganti baris placeholder dengan produk pilihan (qty tetap)
+  $('#cRows').addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-ph]'); if (!sel) return;
+    const p = DB.get(sel.value); if (!p) return;
+    const r = R.rows[+sel.dataset.ph];
+    R.rows[+sel.dataset.ph] = { dbId: p.id, tipe: p.tipe || 'Lainnya', nama: p.nama, qty: r.qty, satuan: p.satuan || r.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 };
+    renderRows(); render();
+  });
   $('#cRows').addEventListener('input', (e) => {
     const row = e.target.closest('.rab-row'); if (!row) return;
-    const r = R.rows[+row.dataset.i]; const k = e.target.dataset.k;
+    const r = R.rows[+row.dataset.i]; const k = e.target.dataset.k; if (!k) return;
     if (k === 'modal' || k === 'jual') { r[k] = num(e.target.value); e.target.value = fmt(r[k]); }
     else r[k] = e.target.value;
     row.querySelector('.sub b').textContent = rp((Number(r.qty) || 0) * num(r.jual));
@@ -226,72 +238,122 @@
   }
   function fillPickers() {
     $('#cPilihDb').innerHTML = '<option value="">+ Tambah dari Database...</option>' + optGroups();
-    const cur = $('#pKamera').value;
-    $('#pKamera').innerHTML = optGroups((x) => x.tipe === 'Kamera') || '<option value="">(belum ada kamera di database)</option>';
-    if (cur && DB.get(cur)) $('#pKamera').value = cur;
-    const hd = $('#pHdd').value;
-    $('#pHdd').innerHTML = '<option value="">Tanpa HDD</option>' + DB.all().filter((x) => x.tipe === 'HDD').map((x) => `<option value="${x.id}">${esc(x.nama)} – ${rp(x.jual)}</option>`).join('');
-    if (hd && DB.get(hd)) $('#pHdd').value = hd; else if (!hd) { const h = DB.all().find((x) => x.tipe === 'HDD' && /1\s*tb/i.test(x.nama)); if (h) $('#pHdd').value = h.id; }
+    // merek utama: dari merek yang ada di Database CCTV
+    const cur = R.merekUtama || '';
+    const mereks = [...new Set(DB.all().filter((x) => isCctvItem(x) && x.merek && !/^umum$/i.test(x.merek)).map((x) => x.merek.trim()))].sort((a, b) => a.localeCompare(b, 'id'));
+    $('#pMerek').innerHTML = '<option value="">Otomatis (termurah)</option>' + mereks.map((m) => `<option ${normKey(m) === normKey(cur) ? 'selected' : ''}>${esc(m)}</option>`).join('');
+    syncJalur();
   }
 
-  // ---------- paket cepat ----------
-  const chOf = (x) => { const m = /(\d+)\s*(ch|channel)/i.exec(x.nama) || /(\d+)/.exec(x.nama); return m ? +m[1] : 0; };
-  function addPaket(n) {
-    const cam = DB.get($('#pKamera').value);
-    if (!cam) { toast('Tambahkan produk kamera di Database dulu'); return false; }
-    const all = DB.all();
-    const isIP = /\bip\b|ipc|poe|nvr/i.test(cam.nama);
-    addRow(cam, n);
-    if ($('#pRecorder').value === 'auto') {
-      const tipe = isIP ? 'NVR' : 'DVR';
-      const recs = all.filter((x) => x.tipe === tipe).map((x) => ({ x, ch: chOf(x) })).filter((o) => o.ch >= n).sort((a, b) => a.ch - b.ch || a.x.jual - b.x.jual);
-      if (recs.length) addRow(recs[0].x, 1); else toast(`${tipe} untuk ${n} kamera belum ada di database`);
-    }
-    const hdd = DB.get($('#pHdd').value); if (hdd) addRow(hdd, 1);
-    const m = n * Math.max(0, parseInt($('#pKabel').value) || 0);
-    if (m) {
-      const kabel = all.find((x) => x.tipe === 'Kabel' && (isIP ? /utp|cat/i : /coax|rg|power/i).test(x.nama)) || all.find((x) => x.tipe === 'Kabel');
-      if (kabel) addRow(kabel, m);
-    }
-    if ($('#pKonektor').checked) {
-      const k = all.find((x) => x.tipe === 'Konektor' && (isIP ? /rj45/i : /bnc/i).test(x.nama)) || all.find((x) => x.tipe === 'Konektor');
-      if (k) addRow(k, n);
-    }
-    if ($('#pPsu').checked && !isIP) {
-      const p = all.find((x) => x.tipe === 'Power Supply' && /sentral|10a/i.test(x.nama)) || all.find((x) => x.tipe === 'Power Supply');
-      if (p) addRow(p, /sentral|10a/i.test(p.nama) ? Math.ceil(n / 8) : n);
-    }
-    if ($('#pAks').checked) { const a = all.find((x) => x.tipe === 'Aksesoris'); if (a) addRow(a, n); }
-    if ($('#pOnline').checked) { const o = all.find((x) => x.tipe === 'Jasa' && /online/i.test(x.nama)); if (o && !R.rows.some((r) => r.dbId === o.id)) addRow(o, 1); }
-    return true;
+  // ======================= PRESET PAKET (Analog | IP / PoE) =======================
+  const txt = (x) => (' ' + [x.tipe, x.merek, x.kode, x.nama].join(' ') + ' ').toUpperCase();
+  // kamera Wi-Fi / 4G / Solar tidak dipakai di paket kabel
+  const RE_WIFI = /WI-?FI|\b4G\b|SOLAR|EZVIZ|\bC6N\b|\bH8C\b|\bH9C\b|\bC3W\b|\bC5W\b|\bPC3W\b|\bPC5W\b|LIDWF/;
+  // barang non-CCTV di database (jangan pernah dicomot preset)
+  const RE_NONCCTV = /SPEAKER|AMPLI|\bUPS\b|MONITOR|\bTV\b|MESIN ABSEN|ABSENSI|FINGERPRINT|ROUTER|\bMODEM\b|ACCESS POINT|PRINTER|LAPTOP/;
+  const isCctvItem = (x) => !RE_NONCCTV.test(txt(x)) && x.tipe !== 'Monitor';
+  const isIPCam = (x) => /IP\s?CAM|\bIPC\b|\bIPC-|\bIP\b|\bPOE\b|DS-2CD|NETWORK CAM/.test(txt(x));
+  const isCam = (x) => x.tipe === 'Kamera' && !RE_WIFI.test(txt(x)) && isCctvItem(x);
+  /** jumlah channel DVR/NVR dari nama/kode (mis. "4CH", "8 Channel", DS-7204 → 4, XVR1B08 → 8) */
+  function chOf(x) {
+    const t = txt(x);
+    let m = /(\d+)\s*-?\s*(CH|CHANNEL|KANAL)\b/.exec(t);
+    if (m) return +m[1];
+    m = /\b(?:I?DS-)?7[1-9](04|08|16|32)/.exec(t) || /(?:XVR|NVR|DVR|HCVR)[A-Z0-9]*?(04|08|16|32)(?:[A-Z]|-|\s|$)/.exec(t);
+    return m ? +m[1] : 0;
   }
-  $('#pTambah').addEventListener('click', () => {
-    if (!addPaket(Math.max(1, parseInt($('#pJumlah').value) || 1))) return;
-    $('#cPaketBox').open = false;
-    renderRows(); render(); toast('Paket ditambahkan ke RAB');
-  });
+  /** jumlah port PoE switch */
+  function portOf(x) {
+    const t = txt(x);
+    const m = /(\d+)\s*-?\s*(?:PORT|P\b)\s*(?:POE)?/.exec(t) || /POE\s*(\d+)\s*(?:PORT|P\b)/.exec(t);
+    return m ? +m[1] : 0;
+  }
+  const meteran = (x) => /METER|\bM\b/i.test(String(x.satuan || '')) || /METERAN|PER\s*M(ETER)?\b|\/M\b/.test(txt(x));
+  let jalur = 'analog';
+  function syncJalur() {
+    jalur = R.jalur === 'ip' ? 'ip' : 'analog';
+    document.querySelectorAll('#pJalur button').forEach((b) => b.classList.toggle('active', b.dataset.j === jalur));
+    $('#pJalurHint').textContent = jalur === 'ip'
+      ? 'IP CAM + NVR + switch PoE + HDD + kabel UTP/CAT6 + RJ45 (tanpa DVR, BNC, RG59, PSU sentral).'
+      : 'Kamera analog + DVR/XVR + HDD + PSU + kabel RG59 + BNC + DC.';
+  }
+  $('#pJalur').addEventListener('click', (e) => { const b = e.target.closest('button[data-j]'); if (!b) return; R.jalur = b.dataset.j; syncJalur(); Store.LS.set(RAB_KEY, R); });
+  $('#pMerek').addEventListener('change', () => { R.merekUtama = $('#pMerek').value; Store.LS.set(RAB_KEY, R); });
+
+  /** pilih 1 produk: utamakan merek (prefer: daftar merek urut prioritas), lalu fungsi urut (default termurah) */
+  function pick(list, prefer, cmp) {
+    const byPrice = (a, b) => (Number(a.jual) || Infinity) - (Number(b.jual) || Infinity);
+    const sorted = list.slice().sort(cmp || byPrice);
+    for (const m of prefer.filter(Boolean)) { const hit = sorted.find((x) => normKey(x.merek) === normKey(m)); if (hit) return hit; }
+    return sorted[0] || null;
+  }
+  /** isi RAB dengan paket n kamera sesuai jalur; komponen yang belum ada → baris placeholder ⚠️ */
+  function buildPaket(n) {
+    const all = DB.all().filter(isCctvItem);
+    const merek = $('#pMerek').value;
+    const kabelM = n * Math.max(0, parseInt($('#pKabel').value, 10) || 0);
+    const rows = [];
+    const add = (p, qty) => { if (qty > 0) rows.push({ dbId: p.id, tipe: p.tipe || 'Lainnya', nama: p.nama, qty, satuan: p.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 }); };
+    const hole = (tipe, label, qty, satuan) => rows.push({ tipe, nama: `⚠️ Pilih manual: ${label}`, qty, satuan: satuan || 'unit', modal: 0, jual: 0, placeholder: true });
+    const chNeed = n <= 4 ? 4 : 8;
+    const ip = jalur === 'ip';
+    // kamera
+    const cams = all.filter((x) => isCam(x) && (ip ? isIPCam(x) : !isIPCam(x)));
+    const cam = pick(cams, [merek]);
+    if (cam) add(cam, n); else hole('Kamera', ip ? 'IP Camera (PoE)' : 'Kamera analog (bukan IP CAM)', n);
+    const pref = [cam && cam.merek, merek];
+    const smallestCh = (a, b) => chOf(a) - chOf(b) || (Number(a.jual) || 0) - (Number(b.jual) || 0);
+    if (!ip) {
+      const recs = all.filter((x) => (x.tipe === 'DVR' || /\b(DVR|XVR)\b|DVR|XVR/.test(txt(x))) && !/NVR/.test(txt(x)) && chOf(x) >= chNeed);
+      const rec = pick(recs, pref, smallestCh);
+      if (rec) add(rec, 1); else hole('DVR', `DVR/XVR ≥ ${chNeed} channel`, 1);
+    } else {
+      const recs = all.filter((x) => (x.tipe === 'NVR' || /NVR/.test(txt(x))) && chOf(x) >= chNeed);
+      const rec = pick(recs, pref, smallestCh);
+      if (rec) add(rec, 1); else hole('NVR', `NVR ≥ ${chNeed} channel`, 1);
+      const sws = all.filter((x) => /POE/.test(txt(x)) && /SWITCH|HUB/.test(txt(x)) && x.tipe !== 'Kamera' && portOf(x) >= n);
+      const sw = pick(sws, pref, (a, b) => portOf(a) - portOf(b) || (Number(a.jual) || 0) - (Number(b.jual) || 0));
+      if (sw) add(sw, 1); else hole('Aksesoris', `Switch PoE ≥ ${n} port`, 1);
+    }
+    // hardisk
+    const hdds = all.filter((x) => x.tipe === 'HDD' || /HDD|HARDDISK|HARDISK|PURPLE|SKYHAWK/.test(txt(x)) && x.tipe !== 'Kamera');
+    const hdd = pick(hdds.filter((x) => /\b1\s*TB\b/.test(txt(x))), [merek]) || pick(hdds, [merek]);
+    if (hdd) add(hdd, 1); else hole('HDD', 'Hardisk CCTV', 1);
+    if (!ip) {
+      // PSU sentral sesuai jumlah kamera
+      const psuRe = n <= 4 ? /\b4\s*CH\b|\b10\s*A\b|\b4CH\b/ : /\b(8|16)\s*CH\b|\b20\s*A\b/;
+      const psus = all.filter((x) => (x.tipe === 'Power Supply' || /POWER SUPPLY|\bPSU\b/.test(txt(x))) && psuRe.test(txt(x)));
+      const psu = pick(psus, [merek]);
+      if (psu) add(psu, 1); else hole('Power Supply', n <= 4 ? 'Power supply 4CH / 10A' : 'Power supply 8CH/16CH / 20A', 1);
+      // kabel RG59 meteran
+      const kabs = all.filter((x) => /RG\s?-?59/.test(txt(x)));
+      const kab = pick(kabs.filter(meteran), [merek]) || pick(kabs, [merek]);
+      if (kabelM) { if (kab) add(kab, kabelM); else hole('Kabel', 'Kabel RG59 (meteran)', kabelM, 'meter'); }
+      const bnc = pick(all.filter((x) => /\bBNC\b/.test(txt(x)) && x.tipe !== 'Kamera'), [merek]);
+      if (bnc) add(bnc, 2 * n); else hole('Konektor', 'Konektor BNC', 2 * n, 'pcs');
+      const dc = pick(all.filter((x) => /\bDC\b/.test(txt(x)) && /JACK|KONEKTOR|CONNECTOR|MALE|FEMALE|\bDC\b/.test(txt(x)) && x.tipe !== 'Power Supply' && x.tipe !== 'Kamera'), [merek]);
+      if (dc) add(dc, n); else hole('Konektor', 'Konektor DC', n, 'pcs');
+    } else {
+      const kabs = all.filter((x) => /\bUTP\b|CAT\s?-?5E?|CAT\s?-?6/.test(txt(x)) && x.tipe !== 'Kamera');
+      const kab = pick(kabs.filter(meteran), [merek]) || pick(kabs, [merek]);
+      if (kabelM) { if (kab) add(kab, kabelM); else hole('Kabel', 'Kabel UTP / CAT6 (meteran)', kabelM, 'meter'); }
+      const rj = pick(all.filter((x) => /RJ\s?-?45/.test(txt(x)) && x.tipe !== 'Kamera'), [merek]);
+      if (rj) add(rj, 2 * n); else hole('Konektor', 'Konektor RJ45', 2 * n, 'pcs');
+    }
+    return rows;
+  }
   // ---------- paket instalasi 1 klik: 2 / 4 / 8 kamera ----------
   document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
     const n = +b.dataset.preset;
-    if (!$('#pKamera').value) fillPickers();
-    $('#pJumlah').value = n;
-    $('#pRecorder').value = 'auto';
-    $('#pKonektor').checked = true; $('#pPsu').checked = true;
-    if (!parseInt($('#pKabel').value)) $('#pKabel').value = 20;
-    if (!$('#pHdd').value) { const h = DB.all().find((x) => x.tipe === 'HDD'); if (h) $('#pHdd').value = h.id; }
-    const old = R.rows; R.rows = [];
-    if (!addPaket(n)) { R.rows = old; return; }
+    if (!parseInt($('#pKabel').value, 10)) $('#pKabel').value = 20;
+    R.rows = buildPaket(n);
     R.titikManual = false;
     if (!num(R.jasa)) { R.jasa = 150000; el.jasa.value = fmt(R.jasa); }
     renderRows(); render();
-    toast(`Paket ${n} Kamera siap. Merek & harga bisa diubah di daftar barang.`);
+    const miss = R.rows.filter((r) => r.placeholder).length;
+    toast(`Paket ${n} Kamera ${jalur === 'ip' ? 'IP / PoE' : 'Analog'} siap` + (miss ? ` • ${miss} komponen belum ada di database (baris ⚠️)` : '. Merek & harga bisa diubah.'));
     $('#cRows').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
-  document.querySelectorAll('#cPaketBox .stepper').forEach((st) => {
-    const inp = st.querySelector('input'); const [mi, pl] = st.querySelectorAll('button');
-    mi.addEventListener('click', () => { inp.value = Math.max(1, (parseInt(inp.value) || 1) - 1); });
-    pl.addEventListener('click', () => { inp.value = (parseInt(inp.value) || 0) + 1; });
-  });
 
   // ---------- render ringkasan ----------
   function render() {
@@ -356,7 +418,7 @@
   App.bindRupiahInput(el.jasa, () => { R.jasa = num(el.jasa.value); render(); });
   App.bindRupiahInput(el.transport, () => { R.transport = num(el.transport.value); render(); });
   App.bindRupiahInput(el.diskon, () => { R.diskon = num(el.diskon.value); render(); });
-  $('#cBaru').addEventListener('click', () => { R = blankRab(); fillForm(); toast('RAB baru'); });
+  $('#cBaru').addEventListener('click', () => { R = Object.assign(blankRab(), { jalur: R.jalur, merekUtama: R.merekUtama }); fillForm(); toast('RAB baru'); });
 
   $('#cKirimWa').addEventListener('click', () => {
     if (!hitung().lines.length) { toast('Tambahkan barang dulu'); return; }

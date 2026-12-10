@@ -19,25 +19,41 @@
   const noDipakai = (no) => Store.LS.get(HIST_KEY, []).some((x) => x.no === no);
   /** Isi nota yang dibandingkan untuk mendeteksi simpan ganda / perubahan */
   const SIG_KEYS = ['tanggal', 'nama', 'wa', 'alamat', 'items', 'diskon', 'bayar', 'metode', 'garansi', 'catatan',
-    'perangkat', 'unit', 'keluhan', 'tindakan', 'jasa', 'garansiServis', 'statusKerja', 'statusBayar'];
+    'perangkat', 'unit', 'keluhan', 'tindakan', 'jasa', 'garansiServis', 'statusKerja', 'statusBayar',
+    'garansiPilih', 'catatanGaransi', 'kelengkapan', 'kelLain', 'bonus', 'bonLain', 'biayaBonus', 'qrisFee', 'qrisMode', 'showQris'];
   const sig = (x) => JSON.stringify(SIG_KEYS.map((k) => (x[k] == null ? null : x[k])));
   // nota lama belum punya id → beri id tetap (dipakai sinkronisasi)
   (function migrateIds() {
     const h = Store.LS.get(HIST_KEY, []);
     if (h.some((x) => !x.id)) Store.LS.set(HIST_KEY, h.map((x) => (x.id ? x : Object.assign({ id: 'nota-' + x.no + '-' + (x.saved || 0) }, x))));
   })();
+  const PAY_EXTRA = () => ({ catatanGaransi: '', qrisFee: 0, qrisMode: 'toko', showQris: false });
   const blank = (jenis) => (jenis === 'servis'
-    ? { jenis: 'servis', no: nextNo('servis'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '', metode: 'Tunai', garansi: '', catatan: '', stokIds: [],
-      perangkat: 'laptop', unit: '', keluhan: '', tindakan: '', jasa: 0, garansiServis: 0, statusKerja: 'ANTRI', statusBayar: 'BELUM' }
-    : { jenis: 'jual', no: nextNo('jual'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '',
-      metode: 'Tunai', garansi: 'Garansi 1 Bulan (Mesin & Part)', catatan: '', stokIds: [] });
+    ? Object.assign({ jenis: 'servis', no: nextNo('servis'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '', metode: 'Tunai', garansi: '', garansiPilih: '', catatan: '', stokIds: [],
+      perangkat: 'laptop', unit: '', keluhan: '', tindakan: '', jasa: 0, garansiServis: 0, statusKerja: 'ANTRI', statusBayar: 'BELUM' }, PAY_EXTRA())
+    : Object.assign({ jenis: 'jual', no: nextNo('jual'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '',
+      metode: 'Tunai', garansi: '', garansiPilih: '1', catatan: '', stokIds: [], kelengkapan: [], kelLain: '', bonus: [], bonLain: '', biayaBonus: 0 }, PAY_EXTRA()));
+  /** nota lama (sebelum PR 8): garansi berupa teks bebas & metode "Transfer Bank" → pilihan baru */
+  function normalize(x) {
+    if (x.garansiPilih == null) {
+      const g = String(x.garansi || '').toLowerCase();
+      x.garansiPilih = !g ? '' : /cctv/.test(g) ? 'cctv' : /non/.test(g) ? 'non' : /3\s*bulan/.test(g) ? '3' : /1\s*bulan/.test(g) ? '1' : '';
+      if (!x.garansiPilih && g && !isServis(x)) x.catatanGaransi = x.catatanGaransi || x.garansi; // teks garansi kustom lama dipertahankan
+    }
+    if (x.metode === 'Transfer Bank') x.metode = 'Transfer';
+    ['kelengkapan', 'bonus'].forEach((k) => { if (!Array.isArray(x[k])) x[k] = []; });
+    if (x.qrisMode !== 'tagihan') x.qrisMode = 'toko';
+    return x;
+  }
 
   const draft = Store.LS.get(DRAFT_KEY, {}) || {};
-  let n = Object.assign(blank(draft.jenis), draft);
+  let n = normalize(Object.assign(blank(draft.jenis), draft));
   if (!n.items.length && !n.id && noDipakai(n.no)) n.no = nextNo(n.jenis);
   const F = {
     no: $('#nNo'), tanggal: $('#nTanggal'), nama: $('#nNama'), wa: $('#nWa'), alamat: $('#nAlamat'),
     diskon: $('#nDiskon'), bayar: $('#nBayar'), metode: $('#nMetode'), garansi: $('#nGaransi'), catatan: $('#nCatatan'),
+    catGaransi: $('#nCatGaransi'), qrisFee: $('#nQrisFee'), qrisMode: $('#nQrisMode'), showQris: $('#nShowQris'),
+    kelLain: $('#nKelLain'), bonLain: $('#nBonLain'), biayaBonus: $('#nBiayaBonus'),
     perangkat: $('#sPerangkat'), unit: $('#sUnit'), keluhan: $('#sKeluhan'), tindakan: $('#sTindakan'), jasa: $('#sJasa'),
     garansiServis: $('#sGaransi'), statusKerja: $('#sKerja'), statusBayar: $('#sBayarSt'),
   };
@@ -55,7 +71,11 @@
     F.bayar.placeholder = sv ? 'jumlah DP / dibayar' : 'kosong = lunas';
     F.no.value = n.no; F.tanggal.value = n.tanggal; F.nama.value = n.nama; F.wa.value = n.wa; F.alamat.value = n.alamat;
     F.diskon.value = fmt(n.diskon) || '0'; F.bayar.value = n.bayar === '' ? '' : fmt(n.bayar) || '0';
-    F.metode.value = n.metode; F.garansi.value = n.garansi; F.catatan.value = n.catatan;
+    if (![...F.metode.options].some((o) => o.value === n.metode)) F.metode.insertAdjacentHTML('beforeend', `<option class="legacy">${esc(n.metode)}</option>`);
+    F.metode.value = n.metode; F.garansi.value = n.garansiPilih || ''; F.catatan.value = n.catatan;
+    F.catGaransi.value = n.catatanGaransi || '';
+    F.qrisFee.value = fmt(n.qrisFee) || '0'; F.qrisMode.value = n.qrisMode || 'toko'; F.showQris.checked = !!n.showQris;
+    F.kelLain.value = n.kelLain || ''; F.bonLain.value = n.bonLain || ''; F.biayaBonus.value = fmt(n.biayaBonus) || '0';
     if (sv) {
       F.perangkat.value = n.perangkat || 'laptop'; F.unit.value = n.unit || ''; F.keluhan.value = n.keluhan || ''; F.tindakan.value = n.tindakan || '';
       F.jasa.value = fmt(n.jasa) || '0'; F.garansiServis.value = String(Number(n.garansiServis) || 0);
@@ -63,15 +83,80 @@
     }
     renderItems(); render();
   }
+  /** potongan QRIS yang dibebankan ke pembeli (baris terpisah di nota) */
+  const qrisTagihan = (x) => (x.metode === 'QRIS' && x.qrisMode === 'tagihan' ? num(x.qrisFee) : 0);
+  /** potongan QRIS yang ditanggung toko (mengurangi laba, tidak tampil di nota) */
+  const qrisToko = (x) => (x.metode === 'QRIS' && x.qrisMode !== 'tagihan' ? num(x.qrisFee) : 0);
   const totals = () => {
     const parts = n.items.reduce((a, x) => a + (Number(x.qty) || 0) * num(x.harga), 0);
     const sub = parts + (isServis(n) ? num(n.jasa) : 0);
-    const total = Math.max(0, sub - num(n.diskon));
+    const qt = qrisTagihan(n);
+    const total = Math.max(0, sub - num(n.diskon)) + qt;
     let bayar;
     if (isServis(n)) bayar = n.statusBayar === 'LUNAS' ? total : n.statusBayar === 'DP' ? Math.min(total, num(n.bayar)) : 0;
     else bayar = n.bayar === '' ? total : num(n.bayar);
-    return { parts, sub, total, bayar, sisa: Math.max(0, total - bayar), kembali: Math.max(0, bayar - total) };
+    return { parts, sub, total, qt, bayar, sisa: Math.max(0, total - bayar), kembali: Math.max(0, bayar - total) };
   };
+  /** status bayar ringkas: LUNAS | DP | BELUM */
+  const payStatus = (x, t) => (isServis(x) ? (x.statusBayar || 'BELUM') : t.sisa === 0 ? 'LUNAS' : t.bayar > 0 ? 'DP' : 'BELUM');
+
+  // ---------- jenis transaksi & teks garansi dinamis ----------
+  const RE_LAPTOP = /laptop|notebook|netbook|macbook|thinkpad|ideapad|latitude|inspiron|vostro|elitebook|probook|aspire|vivobook|zenbook|\brog\b|\btuf\b|pavilion|chromebook|thinkbook/i;
+  function itemKind(x) {
+    if (x.kategori && App.KATEGORI[x.kategori]) return x.kategori;
+    if (x.div === 'cctv' || guessDiv(x.nama) === 'cctv') return 'cctv';
+    if (RE_LAPTOP.test(x.nama || '')) return 'laptop';
+    return 'lain';
+  }
+  function kindsOf(x) { return new Set((x.items || []).filter((it) => (it.nama || '').trim()).map(itemKind)); }
+  /** {laptopOnly, campuran, hasLaptop} */
+  function jenisTrx(x) {
+    const k = kindsOf(x);
+    return { laptopOnly: k.size === 1 && k.has('laptop'), campuran: k.size > 1, hasLaptop: k.has('laptop') };
+  }
+  /** teks garansi di nota: Catatan Garansi (manual) → servis → pilihan garansi; "(Mesin & Part)" hanya untuk nota laptop murni */
+  function garansiText(x) {
+    if (String(x.catatanGaransi || '').trim()) return String(x.catatanGaransi).trim();
+    if (isServis(x)) return Number(x.garansiServis) ? `Garansi Servis ${Number(x.garansiServis)} Hari` : '';
+    const j = jenisTrx(x), g = x.garansiPilih;
+    if (g === '1' || g === '3') return `Garansi ${g} Bulan${j.laptopOnly ? ' (Mesin & Part)' : ''}`;
+    if (g === 'non') return j.laptopOnly ? 'Non Garansi (Lulus QC & Siap Pakai)' : 'Non Garansi';
+    if (g === 'cctv') return 'Garansi CCTV 1 Tahun (Unit) & 1 Bulan (Instalasi)';
+    return '';
+  }
+  /** S&K garansi: hanya nota laptop murni bergaransi 1/3 bulan, tanpa Catatan Garansi manual */
+  const showSK = (x) => !isServis(x) && !String(x.catatanGaransi || '').trim() && (x.garansiPilih === '1' || x.garansiPilih === '3') && jenisTrx(x).laptopOnly;
+  const SK_GARANSI = [
+    'Berlaku untuk kerusakan fungsi, bukan human error (jatuh, tertekan, terkena cairan, korslet, segel rusak).',
+    'Tidak mencakup minus wajar unit seken (baret halus, jamur/whitespot tipis, dead pixel ringan yang sudah dicek saat terima).',
+    'Tidak mencakup software/OS, virus, atau kehilangan data.',
+    'Penanganan utama berupa perbaikan/ganti part; tukar unit hanya jika kendala fungsi yang sama belum tuntas setelah 2× perbaikan (bukan karena berubah pikiran).',
+    'Masa garansi mengikuti tanggal beli awal (tidak diperpanjang ulang); wajib membawa nota & segel utuh.',
+    'Tidak ada pengembalian dana; bila memenuhi syarat tukar, pilih unit setara atau di atasnya (bayar selisih); turun tipe tanpa pengembalian selisih.',
+  ];
+  /** baris Kelengkapan & Bonus (khusus transaksi unit laptop) */
+  function kelBonus(x) {
+    if (isServis(x) || !jenisTrx(x).hasLaptop) return null;
+    const kel = (x.kelengkapan || []).concat(String(x.kelLain || '').trim() ? [String(x.kelLain).trim()] : []);
+    const bon = (x.bonus || []).concat(String(x.bonLain || '').trim() ? [String(x.bonLain).trim()] : []);
+    return kel.length || bon.length ? { kel, bon } : null;
+  }
+  // info rekening & QRIS: lokal per perangkat (Opsi), tidak pernah disimpan di record nota
+  const rekening = () => Store.LS.get('dev_rekening', {}) || {};
+  function payInfoHTML(x, t) {
+    const st = payStatus(x, t);
+    if (st === 'LUNAS') return '';
+    if (x.metode === 'Transfer') {
+      const r = rekening();
+      if (!r.no) return '';
+      return `<div class="gar pay"><b>Transfer ke:</b> ${esc(r.bank || '')} ${esc(r.no)}${r.nama ? ` a.n. <b>${esc(r.nama)}</b>` : ''}</div>`;
+    }
+    if (x.metode === 'QRIS' && x.showQris) {
+      const q = Store.LS.get('dev_qris_img', '');
+      return q ? `<div class="gar pay qris"><b>Scan QRIS untuk membayar</b><img src="${q}" alt="QRIS"></div>` : '';
+    }
+    return '';
+  }
   const tglText = (iso) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
   const stampOf = (x, t) => (isServis(x) ? (x.statusBayar === 'LUNAS' ? ['LUNAS', ''] : x.statusBayar === 'DP' ? ['DP', 'bl'] : ['BELUM BAYAR', 'bl']) : (t.sisa === 0 ? ['LUNAS', ''] : ['BELUM LUNAS', 'bl']));
 
@@ -79,7 +164,13 @@
     const t = totals();
     const sv = isServis(n);
     const [stTxt, stCls] = stampOf(n, t);
-    const rows = n.items.map((x) => `<tr><td>${esc(x.nama || '-')}${(x.sn || '').trim() ? `<div class="snl">SN: ${esc(x.sn.trim())}</div>` : ''}<div style="color:#66708F;font-size:12px">${rp(num(x.harga))}</div></td><td class="c">${Number(x.qty) || 0}</td><td class="r">${rp((Number(x.qty) || 0) * num(x.harga))}</td></tr>`);
+    n.garansi = garansiText(n); // teks garansi tersimpan ikut dipakai riwayat & paket sinkron
+    const gText = n.garansi;
+    const kb = kelBonus(n);
+    syncPayUI(); syncBonusUI();
+    const perLine = !sv && jenisTrx(n).campuran && !String(n.catatanGaransi || '').trim();
+    const lineGar = (x) => (perLine && x.garansiHari != null ? `<div class="snl">${Number(x.garansiHari) ? `Garansi ${Math.round(Number(x.garansiHari) / 30)} Bulan` : 'Non Garansi'}</div>` : '');
+    const rows = n.items.map((x) => `<tr><td>${esc(x.nama || '-')}${(x.sn || '').trim() ? `<div class="snl">SN: ${esc(x.sn.trim())}</div>` : ''}${lineGar(x)}<div style="color:#66708F;font-size:12px">${rp(num(x.harga))}</div></td><td class="c">${Number(x.qty) || 0}</td><td class="r">${rp((Number(x.qty) || 0) * num(x.harga))}</td></tr>`);
     if (sv && num(n.jasa)) rows.push(`<tr><td>Biaya Jasa Servis</td><td class="c">1</td><td class="r">${rp(num(n.jasa))}</td></tr>`);
     $('#notaPreview').innerHTML = `
       <div class="nh">
@@ -107,14 +198,17 @@
       <div class="sum">
         <div><span>Subtotal</span><span>${rp(t.sub)}</span></div>
         ${num(n.diskon) ? `<div><span>Diskon</span><span>- ${rp(num(n.diskon))}</span></div>` : ''}
+        ${t.qt ? `<div><span>Biaya Admin QRIS</span><span>${rp(t.qt)}</span></div>` : ''}
         <div class="tot"><span>TOTAL</span><span>${rp(t.total)}</span></div>
         <div><span>Dibayar${sv && n.statusBayar === 'DP' ? ' (DP)' : ''}</span><span>${rp(t.bayar)}</span></div>
         ${t.sisa ? `<div style="color:#D90429;font-weight:700"><span>Sisa Pembayaran</span><span>${rp(t.sisa)}</span></div>` : ''}
         ${t.kembali ? `<div><span>Kembalian</span><span>${rp(t.kembali)}</span></div>` : ''}
         <div style="justify-content:center;margin-top:8px"><span class="stamp ${stCls}">${stTxt}</span></div>
       </div>
-      ${sv ? (Number(n.garansiServis) ? `<div class="gar">🛡️ Garansi servis ${Number(n.garansiServis)} hari sejak unit diambil (untuk kerusakan yang sama)</div>` : '<div class="gar">Servis tanpa garansi</div>')
-    : (n.garansi ? `<div class="gar">🛡️ ${esc(n.garansi)}</div>` : '')}
+      ${payInfoHTML(n, t)}
+      ${gText ? `<div class="gar">🛡️ ${esc(gText)}${sv && Number(n.garansiServis) && !String(n.catatanGaransi || '').trim() ? ' (sejak unit diambil, untuk kerusakan yang sama)' : ''}</div>` : sv ? '<div class="gar">Servis tanpa garansi</div>' : ''}
+      ${showSK(n) ? `<div class="sk"><b>Syarat &amp; Ketentuan Garansi</b><ol>${SK_GARANSI.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+      ${kb ? `<div class="gar kel">${kb.kel.length ? `📦 <b>Kelengkapan:</b> ${esc(kb.kel.join(', '))}` : ''}${kb.kel.length && kb.bon.length ? '<br>' : ''}${kb.bon.length ? `🎁 <b>Bonus:</b> ${esc(kb.bon.join(', '))} <i>(bonus tidak termasuk garansi unit)</i>` : ''}</div>` : ''}
       ${n.catatan ? `<div class="gar" style="background:#FFF7E6;color:#7A5200">📝 ${esc(n.catatan)}</div>` : ''}
       <div class="sign">
         <div class="sg"><div class="sl">${sv ? 'Pelanggan' : 'Pembeli'}</div><div class="sp"></div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
@@ -124,6 +218,34 @@
     : 'Terima kasih telah berbelanja di Laptop Bengkulu 🙏<br>Simpan nota ini sebagai bukti garansi.<br>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan kecuali klaim garansi.'}</div>`;
     Store.LS.set(DRAFT_KEY, n);
   }
+
+  // ---------- metode bayar QRIS & kelengkapan/bonus ----------
+  function syncPayUI() {
+    const q = n.metode === 'QRIS';
+    $('#nQrisBox').hidden = !q;
+    if (!q) return;
+    const t = totals();
+    $('#nQrisHint').textContent = n.qrisMode === 'tagihan'
+      ? 'Ditambahkan ke tagihan pembeli sebagai baris terpisah di nota.'
+      : 'Ditanggung toko: total tagihan pembeli tetap, tidak tampil di nota/PNG/PDF, mengurangi laba bersih di rekap.';
+    const unpaid = payStatus(n, t) !== 'LUNAS';
+    $('#nShowQrisRow').hidden = !unpaid;
+  }
+  function syncBonusUI() {
+    const show = !isServis(n) && jenisTrx(n).hasLaptop;
+    $('#nBonusBox').hidden = !show;
+    if (!show) return;
+    document.querySelectorAll('#nKelChips .chip-btn').forEach((b) => b.classList.toggle('active', (n.kelengkapan || []).includes(b.dataset.v)));
+    document.querySelectorAll('#nBonChips .chip-btn').forEach((b) => b.classList.toggle('active', (n.bonus || []).includes(b.dataset.v)));
+  }
+  const toggleChip = (key) => (e) => {
+    const b = e.target.closest('.chip-btn'); if (!b) return;
+    const arr = n[key] = Array.isArray(n[key]) ? n[key] : [];
+    const i = arr.indexOf(b.dataset.v); if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.v);
+    render();
+  };
+  $('#nKelChips').addEventListener('click', toggleChip('kelengkapan'));
+  $('#nBonChips').addEventListener('click', toggleChip('bonus'));
 
   function renderItems() {
     $('#nItems').innerHTML = n.items.map((x, i) => `<div class="item-row" data-i="${i}">
@@ -170,13 +292,13 @@
     n.items.push({ nama: stokItemName(it), qty: 1, harga: Number(it.harga) || 0, stokId: it.id, sn: it.sn || '', kategori: k,
       modal: Number(it.hargaModal) || 0, div: 'laptop', garansiHari: it.garansi === 'non' ? 0 : it.garansi === '3' ? 90 : 30 });
     n.stokIds.push(it.id);
-    if (!isServis(n) && k === 'laptop') n.garansi = it.garansi === 'non' ? 'Non Garansi (Lulus QC & Siap Pakai)' : `Garansi ${it.garansi === '3' ? 3 : 1} Bulan (Mesin & Part)`;
+    if (!isServis(n) && k === 'laptop') n.garansiPilih = it.garansi === 'non' ? 'non' : it.garansi === '3' ? '3' : '1';
     fill(); toast('Ditambahkan ke nota');
   }
   function fromCCTV(d) {
     n = blank('jual');
     Object.assign(n, { nama: d.nama || '', wa: d.wa || '', alamat: d.alamat || '', items: d.items, diskon: d.diskon || 0,
-      garansi: 'Garansi CCTV 1 Tahun (Unit) & 1 Bulan (Instalasi)' });
+      garansiPilih: 'cctv' });
     fill(); toast('RAB CCTV dipindahkan ke nota');
   }
 
@@ -185,7 +307,16 @@
   bindTxt(F.unit, 'unit'); bindTxt(F.keluhan, 'keluhan'); bindTxt(F.tindakan, 'tindakan');
   F.tanggal.addEventListener('change', () => { n.tanggal = F.tanggal.value; render(); });
   F.metode.addEventListener('change', () => { n.metode = F.metode.value; render(); });
-  F.garansi.addEventListener('change', () => { n.garansi = F.garansi.value; render(); });
+  F.garansi.addEventListener('change', () => { n.garansiPilih = F.garansi.value; render(); });
+  bindTxt(F.catGaransi, 'catatanGaransi'); bindTxt(F.kelLain, 'kelLain'); bindTxt(F.bonLain, 'bonLain');
+  F.qrisMode.addEventListener('change', () => { n.qrisMode = F.qrisMode.value; render(); });
+  F.showQris.addEventListener('change', () => {
+    n.showQris = F.showQris.checked;
+    if (n.showQris && !Store.LS.get('dev_qris_img', '')) toast('Gambar QRIS belum diunggah di tab Opsi → Info Rekening & QRIS');
+    render();
+  });
+  App.bindRupiahInput(F.qrisFee, () => { n.qrisFee = num(F.qrisFee.value); render(); });
+  App.bindRupiahInput(F.biayaBonus, () => { n.biayaBonus = num(F.biayaBonus.value); render(); });
   F.perangkat.addEventListener('change', () => { n.perangkat = F.perangkat.value; render(); });
   F.garansiServis.addEventListener('change', () => { n.garansiServis = Number(F.garansiServis.value) || 0; render(); });
   F.statusKerja.addEventListener('change', () => { n.statusKerja = F.statusKerja.value; render(); });
@@ -212,11 +343,17 @@
     L.push('');
     L.push(`Subtotal: ${rp(t.sub)}`);
     if (num(n.diskon)) L.push(`Diskon: - ${rp(num(n.diskon))}`);
+    if (t.qt) L.push(`Biaya Admin QRIS: ${rp(t.qt)}`);
     L.push(`*TOTAL: ${rp(t.total)}*`);
     L.push(`Dibayar (${n.metode}): ${rp(t.bayar)}`);
     if (t.sisa) L.push(`*Sisa: ${rp(t.sisa)}*`); else L.push('Status bayar: *LUNAS* ✅');
-    if (sv) { if (Number(n.garansiServis)) L.push('', `🛡️ Garansi servis ${Number(n.garansiServis)} hari`); }
-    else if (n.garansi) L.push('', `🛡️ ${n.garansi}`);
+    const st = payStatus(n, t), rk = rekening();
+    if (st !== 'LUNAS' && n.metode === 'Transfer' && rk.no) L.push(`🏦 Transfer ke: ${rk.bank || ''} ${rk.no}${rk.nama ? ' a.n. ' + rk.nama : ''}`);
+    const gt = garansiText(n);
+    if (gt) L.push('', `🛡️ ${gt}`);
+    const kb = kelBonus(n);
+    if (kb && kb.kel.length) L.push(`📦 Kelengkapan: ${kb.kel.join(', ')}`);
+    if (kb && kb.bon.length) L.push(`🎁 Bonus: ${kb.bon.join(', ')} (tidak termasuk garansi unit)`);
     if (n.catatan) L.push(`📝 ${n.catatan}`);
     L.push('', sv ? 'Terima kasih telah servis di Laptop Bengkulu 🙏' : 'Terima kasih telah berbelanja di Laptop Bengkulu 🙏', `📞 ${App.TOKO.wa} | TikTok/IG @${App.TOKO.tiktok}`);
     return L.join('\n');
@@ -386,7 +523,12 @@
     const now = new Date(today() + 'T00:00:00').getTime();
     return { hari, end, sisa: Math.round((end - now) / DAY) };
   }
-  const garansiItem = (nota, x) => hitungGaransi(x.garansiHari != null ? Number(x.garansiHari) : hariGaransiNota(nota.garansi), nota.tanggal);
+  const hariNota = (nota) => {
+    const g = nota.garansiPilih;
+    if (g === '1') return 30; if (g === '3') return 90; if (g === 'cctv') return 365; if (g === 'non') return 0;
+    return hariGaransiNota(nota.garansi);
+  };
+  const garansiItem = (nota, x) => hitungGaransi(x.garansiHari != null ? Number(x.garansiHari) : hariNota(nota), nota.tanggal);
   const tglPendek = (ms) => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   function badgeGaransi(g) {
     if (!g.hari) return '<span class="wb none">Tanpa Garansi</span>';
@@ -427,6 +569,7 @@
     const hist = Store.LS.get(HIST_KEY, []);
     const f = $('#nRwFilter').value;
     const list = hist.map((x, i) => [x, i]).filter(([x]) => !f || (f === 'jual' ? !isServis(x) : f === 'servis' ? isServis(x) : isServis(x) && !notaVoid(x) && x.statusKerja !== 'DIAMBIL'));
+    if (!$('#nKsPane').hidden) renderKonsumen();
     $('#nRiwayat').innerHTML = list.length ? list.slice(0, 80).map(([x, i]) => riwayatHTML(x, i)).join('') : `<p class="hint">Belum ada ${f.startsWith('servis') ? 'servis' : 'nota'} tersimpan.</p>`;
   }
   $('#nRwFilter').addEventListener('change', renderRiwayat);
@@ -457,8 +600,10 @@
     const aktif = notas.filter((x) => !notaVoid(x));
     const lunas = aktif.filter(notaLunas);
     const D = { laptop: { o: 0, m: 0 }, cctv: { o: 0, m: 0 }, servis: { o: 0, m: 0 } };
-    let tanpaModal = 0;
+    let tanpaModal = 0, potQris = 0, biayaBonus = 0;
     lunas.forEach((x) => {
+      potQris += qrisToko(x);
+      biayaBonus += num(x.biayaBonus);
       const items = (x.items || []).filter((it) => (it.nama || '').trim());
       const jasa = isServis(x) ? num(x.jasa) : 0;
       const sub = items.reduce((a, it) => a + (Number(it.qty) || 0) * num(it.harga), 0) + jasa;
@@ -479,7 +624,7 @@
         D[div === 'cctv' ? 'cctv' : 'laptop'].m += q * md;
       });
     });
-    const O = D.laptop.o + D.cctv.o + D.servis.o, M = D.laptop.m + D.cctv.m + D.servis.m, P = O - M;
+    const O = D.laptop.o + D.cctv.o + D.servis.o, M = D.laptop.m + D.cctv.m + D.servis.m, P = O - M - potQris - biayaBonus;
     const row = (nm, d) => `<span class="n">${nm}</span><span>${rp(d.o)}</span><span>${rp(d.m)}</span><span class="pf">${rp(d.o - d.m)}</span>`;
     const belum = aktif.length - lunas.length, nVoid = notas.length - aktif.length;
     $('#finBody').innerHTML = `
@@ -494,7 +639,8 @@
         ${row('📹 CCTV & Jasa Instalasi', D.cctv)}
         ${row('🔧 Servis', D.servis)}
       </div>
-      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} transaksi aktif & LUNAS dihitung${belum ? `, ${belum} belum lunas / DP` : ''}${nVoid ? `, ${nVoid} nota VOID` : ''} tidak dihitung.${tanpaModal ? ` ⚠️ ${tanpaModal} barang/part belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
+      ${potQris || biayaBonus ? `<div class="fin-cut">${potQris ? `<div><span>Potongan QRIS (ditanggung toko)</span><b>- ${rp(potQris)}</b></div>` : ''}${biayaBonus ? `<div><span>Biaya bonus laptop</span><b>- ${rp(biayaBonus)}</b></div>` : ''}</div>` : ''}
+      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} transaksi aktif & LUNAS dihitung${belum || nVoid ? `; ${[belum && `${belum} belum lunas / DP`, nVoid && `${nVoid} nota VOID`].filter(Boolean).join(', ')} tidak dihitung` : ''}.${potQris || biayaBonus ? ' Laba bersih sudah dikurangi potongan QRIS yang ditanggung toko & biaya bonus.' : ''}${tanpaModal ? ` ⚠️ ${tanpaModal} barang/part belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
   }
   $('#finBulan').addEventListener('change', renderFin);
   $('#finTahun').addEventListener('change', renderFin);
@@ -505,7 +651,7 @@
     const hist = Store.LS.get(HIST_KEY, []);
     const x = hist[i]; if (!x) return;
     if (b.dataset.a === 'buka') {
-      n = Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x)));
+      n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
       // nota penjualan dibuka sebagai salinan (simpan = nota baru); servis aktif tetap record yang sama (simpan = update status)
       if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; if (isServis(x)) n.no = nextNo('servis'); }
       fill(); window.scrollTo(0, 0);
@@ -532,11 +678,82 @@
     });
   }
 
+  // ---------- KONSUMEN: disusun otomatis dari riwayat nota & servis (tanpa store / event sinkron baru) ----------
+  /** 08xx / +62xx / 8xx (spasi, "-") → 62xx; terlalu pendek → '' */
+  const normWA = (v) => { const d = App.waNumber(v); return d.length >= 9 ? d : ''; };
+  function konsumenList() {
+    const hist = Store.LS.get(HIST_KEY, []).filter((x) => !notaVoid(x));
+    const by = new Map(), out = [];
+    const when = (x) => String(x.tanggal || '') + String(x.saved || 0).padStart(15, '0');
+    hist.forEach((x) => {
+      const nama = String(x.nama || '').trim();
+      const wa = normWA(x.wa);
+      if (!wa && !nama) return;
+      if (!wa) { out.push({ key: 'id:' + x.id, wa: '', nama, names: [], notas: [x] }); return; } // tanpa nomor: tidak digabung berdasarkan nama
+      if (!by.has(wa)) { const c = { key: wa, wa, nama: '', names: [], notas: [] }; by.set(wa, c); out.push(c); }
+      by.get(wa).notas.push(x);
+    });
+    out.forEach((c) => {
+      c.notas.sort((a, b) => (when(b) > when(a) ? 1 : -1));
+      const names = [];
+      c.notas.forEach((x) => { const nm = String(x.nama || '').trim(); if (nm && !names.some((y) => y.toLowerCase() === nm.toLowerCase())) names.push(nm); });
+      c.nama = names[0] || '(tanpa nama)'; c.names = names.slice(1);
+      c.last = c.notas[0] && c.notas[0].tanggal;
+    });
+    return out.sort((a, b) => String(b.last || '').localeCompare(String(a.last || '')));
+  }
+  const fmtWA = (d) => (d ? '+' + d.replace(/^(62)(\d{3})(\d{4})(\d+)$/, '$1 $2-$3-$4') : '');
+  function renderKonsumen() {
+    const q = $('#ksCari').value.trim().toLowerCase();
+    const qd = q.replace(/[^0-9]/g, '');
+    const list = konsumenList().filter((c) => !q || [c.nama].concat(c.names).join(' ').toLowerCase().includes(q) || (qd && (c.wa.includes(qd) || c.wa.includes(normWA(qd)))));
+    const withWA = konsumenList().filter((c) => c.wa).length;
+    $('#ksVcf').textContent = `⬇ Unduh Kontak (.vcf) • ${withWA}`;
+    $('#ksList').innerHTML = list.length ? list.slice(0, 150).map((c) => `<div class="ks-item">
+      <div class="ks-h"><div><b>${esc(c.nama)}</b>${c.wa ? `<div class="ks-wa">${esc(fmtWA(c.wa))}</div>` : '<div class="ks-wa muted">tanpa nomor WA</div>'}
+        ${c.names.length ? `<div class="ks-alias">juga tercatat: ${esc(c.names.join(', '))}</div>` : ''}</div>
+        ${c.wa ? `<button type="button" class="btn green small" data-chat="${c.wa}">Chat WA</button>` : ''}</div>
+      <div class="ks-meta">${c.notas.length} transaksi • terakhir ${esc(tglText(c.last))}</div>
+      <div class="ks-notas">${c.notas.slice(0, 12).map((x) => `<button type="button" class="ks-no" data-id="${esc(x.id)}">${esc(x.no)}<small>${rp(x.total)}</small></button>`).join('')}${c.notas.length > 12 ? `<span class="muted">+${c.notas.length - 12}</span>` : ''}</div>
+    </div>`).join('') : `<p class="hint">${q ? 'Tidak ada konsumen yang cocok.' : 'Belum ada konsumen. Konsumen muncul otomatis dari nota & servis yang disimpan.'}</p>`;
+  }
+  function bukaNota(x) {
+    n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
+    if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; if (isServis(x)) n.no = nextNo('servis'); }
+    fill(); window.scrollTo(0, 0);
+    toast(isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
+  }
+  $('#ksCari').addEventListener('input', renderKonsumen);
+  $('#ksList').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-chat]');
+    if (c) { const url = 'https://wa.me/' + c.dataset.chat; if (App.isApp) window.AndroidBridge.openUrl(url); else window.open(url, '_blank', 'noopener'); return; }
+    const b = e.target.closest('.ks-no'); if (!b) return;
+    const x = Store.LS.get(HIST_KEY, []).find((h) => h.id === b.dataset.id); if (x) bukaNota(x);
+  });
+  /** vCard 3.0: hanya konsumen yang punya nomor WA (untuk impor ulang ke Kontak HP) */
+  $('#ksVcf').addEventListener('click', async () => {
+    const list = konsumenList().filter((c) => c.wa);
+    if (!list.length) { toast('Belum ada konsumen dengan nomor WA'); return; }
+    const vesc = (v) => String(v).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => '\\' + m).replace(/\r?\n/g, ' ');
+    const vcf = list.map((c) => ['BEGIN:VCARD', 'VERSION:3.0', `FN:${vesc(c.nama)}`, `N:${vesc(c.nama)};;;;`, `TEL;TYPE=CELL:+${c.wa}`,
+      `NOTE:${vesc(`Konsumen Laptop Bengkulu • ${c.notas.length} transaksi • terakhir ${c.last || '-'}`)}`, 'END:VCARD'].join('\r\n')).join('\r\n') + '\r\n';
+    const b64 = btoa(unescape(encodeURIComponent(vcf)));
+    await App.saveFile('data:text/vcard;base64,' + b64, `Kontak_Konsumen_LaptopBengkulu_${App.fileStamp()}.vcf`);
+  });
+  $('#nRwMode').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-m]'); if (!b) return;
+    document.querySelectorAll('#nRwMode button').forEach((x) => x.classList.toggle('active', x === b));
+    $('#nRwPane').hidden = b.dataset.m !== 'riwayat';
+    $('#nKsPane').hidden = b.dataset.m !== 'konsumen';
+    if (b.dataset.m === 'konsumen') renderKonsumen();
+  });
+
   document.addEventListener('stokchange', renderItems);
+  document.addEventListener('payinfochange', () => render());
   document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRiwayat(); renderItems(); } });
   fill(); renderRiwayat(); finInit(); renderFin();
 
-  document.addEventListener('datarestored', () => { const d = Store.LS.get(DRAFT_KEY, {}) || {}; n = Object.assign(blank(d.jenis), d); fill(); renderRiwayat(); finInit(); renderFin(); });
+  document.addEventListener('datarestored', () => { const d = Store.LS.get(DRAFT_KEY, {}) || {}; n = normalize(Object.assign(blank(d.jenis), d)); fill(); renderRiwayat(); finInit(); renderFin(); });
   document.addEventListener('syncapplied', () => { renderRiwayat(); finInit(); renderFin(); renderItems(); });
 
   App.NotaTab = { addFromStok, fromCCTV, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };

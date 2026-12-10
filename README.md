@@ -47,6 +47,7 @@ Atur di **tab Opsi → Impor via Foto (AI)**:
 web/                               # SATU-SATUNYA sumber kode tampilan (HTML/CSS/JS), dipakai APK & versi web
 web/index.html, css/, js/, img/, fonts/
 web/js/sync.js                     # paket update WhatsApp (.lbupdate.json) + layar Tinjau Update
+web/version.json                   # SATU sumber versi: label di tab Opsi + versionName/versionCode APK (naikkan tiap PR)
 web/manifest.webmanifest, web/sw.js  # PWA (hanya versi web)
 app/build.gradle.kts               # tugas syncWebAssets: salin web/ → app/src/main/assets/ otomatis sebelum build
 app/src/main/java/id/laptopbengkulu/app/MainActivity.kt   # WebView, bridge simpan/bagikan, biometrik

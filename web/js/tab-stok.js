@@ -5,9 +5,13 @@
   const cari = $('#stokCari');
   const filter = $('#stokFilter');
   // pilihan tampilan & kategori: lokal per perangkat (dev_), tidak ikut backup / paket update
-  const VIEW_KEY = 'dev_stok_view', KAT_KEY = 'dev_stok_kat';
-  let view = Store.LS.get(VIEW_KEY, 'detail') === 'list' ? 'list' : 'detail';
+  const VIEW_KEY = 'dev_stok_view', KAT_KEY = 'dev_stok_kat', SORT_KEY = 'dev_stok_sort', GROUP_KEY = 'dev_stok_group';
+  const VIEWS = ['detail', 'grid', 'list'];
+  const SORTS = { baru: 'Baru ditambahkan', brand: 'Brand (A–Z)', murah: 'Harga termurah', mahal: 'Harga termahal' };
+  let view = Store.LS.get(VIEW_KEY, 'detail'); if (!VIEWS.includes(view)) view = 'detail';
   let katF = Store.LS.get(KAT_KEY, '') || '';
+  let sortBy = Store.LS.get(SORT_KEY, 'baru'); if (!SORTS[sortBy]) sortBy = 'baru';
+  let groupBrand = !!Store.LS.get(GROUP_KEY, false);
   const IC = { laptop: '💻', printer: '🖨️', part: '🔩' };
   const satuan = (it) => (App.kat(it) === 'printer' ? 'unit' : 'pcs');
 
@@ -15,7 +19,13 @@
     document.querySelectorAll('#stokKat .chip-btn').forEach((b) => b.classList.toggle('active', b.dataset.k === katF));
     document.querySelectorAll('#stokView button').forEach((b) => b.classList.toggle('active', b.dataset.v === view));
     list.classList.toggle('as-list', view === 'list');
+    list.classList.toggle('as-grid', view === 'grid');
+    $('#stokSort').value = sortBy;
+    $('#stokGroup').checked = groupBrand;
   }
+  $('#stokSort').innerHTML = Object.entries(SORTS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  $('#stokSort').addEventListener('change', (e) => { sortBy = e.target.value; Store.LS.set(SORT_KEY, sortBy); render(); });
+  $('#stokGroup').addEventListener('change', (e) => { groupBrand = e.target.checked; Store.LS.set(GROUP_KEY, groupBrand); render(); });
   $('#stokKat').addEventListener('click', (e) => {
     const b = e.target.closest('.chip-btn'); if (!b) return;
     katF = b.dataset.k; Store.LS.set(KAT_KEY, katF); syncControls(); render();
@@ -52,7 +62,7 @@
       if (f === 'ready' && !App.tersedia(it)) return false;
       if (f === 'terjual' && App.tersedia(it)) return false;
       if (!q) return true;
-      return (it.nama + ' ' + (it.kondisi || '') + ' ' + (it.sn || '') + ' ' + specSummary(it)).toLowerCase().includes(q);
+      return (it.nama + ' ' + (it.kondisi || '') + ' ' + (it.sn || '') + ' ' + App.brandOf(it) + ' ' + specSummary(it)).toLowerCase().includes(q);
     });
     // ringkasan per kategori
     const per = { laptop: 0, printer: 0, part: 0 };
@@ -70,15 +80,60 @@
       list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' ? ' yang cocok' : ''}.<br>Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.</div>`;
       return;
     }
+    sortItems(items);
+    const groups = groupBrand ? groupByBrand(items) : [[null, items]];
+    const head = (b, n) => (b == null ? '' : `<div class="brand-head"><span>${esc(b)}</span><small>${n}</small></div>`);
     if (view === 'list') {
-      // baris ringkas: nama, harga jual, status/qty (tanpa harga modal). Ketuk baris → detail & aksi
-      list.innerHTML = `<div class="card stok-rows">${items.map((it) => `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'}" data-id="${it.id}">
-          <span class="ic">${IC[App.kat(it)]}</span>
-          <span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>
-          <span class="pr">${rp(it.harga)}</span>${stBadge(it)}<span class="go">›</span></button>`).join('')}</div>`;
-      return;
+      // baris ringkas: nama + 1 baris spek, harga jual, status/qty (tanpa harga modal). Ketuk baris → detail & aksi
+      list.innerHTML = `<div class="card stok-rows">${groups.map(([b, g]) => head(b, g.length) + g.map(rowHTML).join('')).join('')}</div>`;
+    } else if (view === 'grid') {
+      list.innerHTML = `<div class="stok-grid">${groups.map(([b, g]) => head(b, g.length) + g.map(gridHTML).join('')).join('')}</div>`;
+    } else {
+      list.innerHTML = groups.map(([b, g]) => head(b, g.length) + g.map(detailHTML).join('')).join('');
     }
-    list.innerHTML = items.map((it) => {
+    for (const el of list.querySelectorAll('[data-thumb]')) {
+      const p = await App.Stok.photo(App.Stok.get(el.dataset.thumb));
+      if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
+    }
+  }
+  // ---------- urut & grup brand ----------
+  function sortItems(items) {
+    const cmpBaru = (a, b) => (b.created || 0) - (a.created || 0);
+    const by = {
+      baru: cmpBaru,
+      brand: (a, b) => App.brandOf(a).localeCompare(App.brandOf(b), 'id') || String(a.nama).localeCompare(String(b.nama), 'id') || cmpBaru(a, b),
+      murah: (a, b) => (Number(a.harga) || 0) - (Number(b.harga) || 0) || cmpBaru(a, b),
+      mahal: (a, b) => (Number(b.harga) || 0) - (Number(a.harga) || 0) || cmpBaru(a, b),
+    }[sortBy];
+    return items.sort(by);
+  }
+  /** grup brand A–Z ("Lainnya" paling akhir); isi tiap grup tetap mengikuti urutan pilihan */
+  function groupByBrand(items) {
+    const m = new Map();
+    items.forEach((it) => { const b = App.brandOf(it); if (!m.has(b)) m.set(b, []); m.get(b).push(it); });
+    return [...m.entries()].sort(([a], [b]) => (a === App.BRAND_LAIN) - (b === App.BRAND_LAIN) || a.localeCompare(b, 'id'));
+  }
+  const spekOf = (it) => (App.kat(it) === 'part' ? '' : App.spekPendek(it));
+  function rowHTML(it) {
+    const sp = spekOf(it);
+    return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'}" data-id="${it.id}">
+          <span class="ic">${IC[App.kat(it)]}</span>
+          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}</span>
+          <span class="pr">${rp(it.harga)}</span>${stBadge(it)}<span class="go">›</span></button>`;
+  }
+  function gridHTML(it) {
+    const k = App.kat(it), sp = spekOf(it);
+    return `<div class="gcard ${App.tersedia(it) ? '' : 'sold'}" data-id="${it.id}" data-open="1">
+        <div class="gph" data-thumb="${it.id}">${IC[k]}</div>
+        <div class="gbd">${stBadge(it)}</div>
+        <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
+        ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
+        <div class="gpr">${rp(it.harga)}</div>
+        ${Number(it.hargaModal) ? `<div class="gmd owner-only">Modal ${rp(it.hargaModal)}</div>` : ''}
+        <div class="gact">${k === 'laptop' ? '<button type="button" class="btn red small" data-a="poster">Poster</button>' : ''}<button type="button" class="btn green small" data-a="wa">WA</button></div>
+      </div>`;
+  }
+  function detailHTML(it) {
       const k = App.kat(it);
       const sold = !App.tersedia(it);
       const g = it.garansi === 'non' ? '<span class="badge n">Non Garansi</span>' : `<span class="badge g">Garansi ${it.garansi === '3' ? 3 : 1} Bln</span>`;
@@ -95,11 +150,6 @@
         </div>
         <div class="stok-actions">${actionsHTML(it)}</div>
       </div>`;
-    }).join('');
-    for (const el of list.querySelectorAll('[data-thumb]')) {
-      const p = await App.Stok.photo(App.Stok.get(el.dataset.thumb));
-      if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
-    }
   }
   function actionsHTML(it) {
     const k = App.kat(it), sold = it.status === 'terjual';
@@ -124,7 +174,7 @@
           <div class="sp">${esc(specSummary(it) || it.deskripsi || '')}</div>
           <div class="pr">${rp(it.harga)} ${stBadge(it)}</div>
           ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
-          ${marginHTML(it)}
+          ${view === 'list' ? '' : marginHTML(it)}
         </div>
       </div>
       <div class="stok-actions" data-id="${it.id}">${actionsHTML(it)}</div>`, async (root) => {
@@ -147,6 +197,7 @@
       <label>Kategori</label>
       <div class="seg" id="eKat">${Object.entries(App.KATEGORI).map(([k, l]) => `<button type="button" data-k="${k}">${IC[k]} ${l}</button>`).join('')}</div>
       <label>Nama / Tipe Barang</label><input id="eNama" type="text" value="${esc(it.nama)}">
+      <label>Brand <small class="muted" id="eBrandAuto"></small></label><input id="eBrand" type="text" value="${esc(it.brand || '')}" placeholder="kosongkan = otomatis dari nama">
       <div class="grid2">
         <div><label>Kondisi</label><input id="eKondisi" type="text" value="${esc(it.kondisi || '')}" placeholder="(2ND) / Baru"></div>
         <div><label>Lama Garansi</label><select id="eGaransi"><option value="1">Garansi 1 Bulan</option><option value="3">Garansi 3 Bulan</option><option value="non">Non Garansi</option></select></div>
@@ -166,11 +217,45 @@
         <div class="form-head mt"><h3>Spesifikasi</h3><button type="button" class="btn small navy" id="eAddSp">+ Baris</button></div>
         <div id="eSpecs"></div>
       </div>
-      <p class="hint k-laptop">Foto unit diatur lewat tombol <b>Jadikan Poster</b> → Pilih Foto → Simpan ke Stok.</p>
+      <div class="k-laptop">
+        <label class="mt">Foto Unit</label>
+        <div class="photo-pick">
+          <div class="thumb" id="ePhoto"><span>Belum ada foto</span></div>
+          <div class="photo-btns">
+            <button type="button" class="btn navy small" id="eCariFoto">🔎 Cari Foto Produk</button>
+            <label class="btn ghost small file-btn">📷 Foto Unit Asli<input id="eFoto" type="file" accept="image/*" hidden></label>
+            <button type="button" class="btn ghost small" id="eHapusFoto">Hapus Foto</button>
+          </div>
+        </div>
+        <p class="ref-note" id="eRefNote" hidden>📌 Foto referensi dari internet. Ganti dengan foto unit asli bila sudah ada (catatan ini tidak tampil di poster).</p>
+      </div>
+      <div class="dup-warn" id="eDupWarn" hidden></div>
       <p class="hint k-part">Part kecil disimpan tanpa foto agar penyimpanan & paket WA tetap ringan.</p>
       <div class="action-row mt"><button type="button" class="btn navy" id="eSave">💾 Simpan</button></div>`,
     (root, close) => {
       root.querySelector('#eGaransi').value = it.garansi || '1';
+      // brand otomatis
+      const brandAuto = () => { root.querySelector('#eBrandAuto').textContent = `(otomatis: ${App.detectBrand(root.querySelector('#eNama').value)})`; };
+      root.querySelector('#eNama').addEventListener('input', brandAuto); brandAuto();
+      // foto unit (laptop): foto referensi dari internet atau foto asli dari galeri
+      let photoData, photoRef = !!it.fotoReferensi, photoChanged = false;
+      const thumb = root.querySelector('#ePhoto');
+      const drawPhoto = () => {
+        if (photoData) { thumb.style.backgroundImage = `url('${photoData}')`; thumb.innerHTML = ''; } else { thumb.style.backgroundImage = ''; thumb.innerHTML = '<span>Belum ada foto</span>'; }
+        root.querySelector('#eRefNote').hidden = !(photoData && photoRef);
+      };
+      App.Stok.photo(it).then((p) => { if (!photoChanged) { photoData = p; drawPhoto(); } });
+      root.querySelector('#eCariFoto').addEventListener('click', () => App.ImgSearch.open({
+        nama: root.querySelector('#eNama').value,
+        onPick: (d) => { photoData = d; photoRef = true; photoChanged = true; drawPhoto(); toast('Foto referensi dipilih • tekan Simpan'); },
+      }));
+      root.querySelector('#eFoto').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+        try { App.loading(true, 'Memproses foto...'); photoData = await Store.compressImage(f); photoRef = false; photoChanged = true; drawPhoto(); }
+        catch (err) { toast('Gagal membaca foto: ' + err.message); } finally { App.loading(false); }
+      });
+      root.querySelector('#eHapusFoto').addEventListener('click', () => { photoData = null; photoRef = false; photoChanged = true; drawPhoto(); });
+      let dupConfirm = null;
       root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : 'ready';
       const setKat = (k) => {
         it.kategori = k;
@@ -199,23 +284,44 @@
       App.bindRupiahInput(root.querySelector('#eModal'), upd);
       App.bindRupiahInput(root.querySelector('#eJual'), upd);
       upd();
-      root.querySelector('#eSave').addEventListener('click', () => {
+      root.querySelector('#eSave').addEventListener('click', async () => {
         const nama = root.querySelector('#eNama').value.trim();
         if (!nama) { toast('Isi nama barang'); return; }
         const k = it.kategori;
+        const sn = root.querySelector('#eSn').value.trim();
+        // duplikat laptop: hanya bila SN sama dengan unit aktif lain (nama sama tapi spek beda BUKAN duplikat)
+        const warn = root.querySelector('#eDupWarn');
+        if (k === 'laptop' && sn) {
+          const twin = App.stokDupSN(sn, it.id);
+          if (twin && dupConfirm !== App.normKey(sn)) {
+            dupConfirm = App.normKey(sn);
+            warn.hidden = false; warn.className = 'dup-warn bad';
+            warn.textContent = `⚠️ DUPLIKAT: SN "${sn}" sudah dipakai unit aktif "${twin.nama}${twin.kondisi ? ' ' + twin.kondisi : ''}". Periksa SN, atau tekan Simpan sekali lagi untuk tetap menyimpan.`;
+            warn.scrollIntoView({ block: 'center' });
+            return;
+          }
+        }
         Object.assign(it, {
           nama, kondisi: root.querySelector('#eKondisi').value.trim(), garansi: root.querySelector('#eGaransi').value,
-          sn: root.querySelector('#eSn').value.trim(),
+          sn,
           hargaModal: num(root.querySelector('#eModal').value), harga: num(root.querySelector('#eJual').value),
           deskripsi: root.querySelector('#eDesk').value.trim(),
           specs: k === 'part' ? [] : it.specs.filter((s) => (s.value || '').trim()).map((s) => ({ label: s.label, value: s.value, icon: s.icon && ICONS.SPEC[s.icon] ? s.icon : App.iconFor(s.label, s.value) })),
         });
         if (k === 'laptop') { it.status = root.querySelector('#eStatus').value; delete it.qty; }
         else { it.qty = Math.max(0, parseInt(root.querySelector('#eQty').value, 10) || 0); delete it.status; }
-        if (k === 'part') { delete it.photoId; delete it.photoHash; } // part kecil tanpa foto
+        const brand = root.querySelector('#eBrand').value.trim();
+        if (brand) it.brand = brand; else delete it.brand;
+        if (k === 'part') { delete it.photoId; delete it.photoHash; delete it.fotoReferensi; } // part kecil tanpa foto
+        else if (k === 'laptop' && photoChanged) {
+          await App.Stok.setPhoto(it, photoData || null);
+          if (photoData && photoRef) it.fotoReferensi = true; else delete it.fotoReferensi;
+        }
+        const mirip = k === 'laptop' && !sn ? App.stokMirip(it, it.id) : null;
         App.Stok.upsert(it);
-        if (k === 'part') Store.LaptopPhotos.gc();
-        close(); render(); toast(isNew ? 'Barang ditambahkan' : 'Perubahan disimpan');
+        if (k === 'part' || photoChanged) Store.LaptopPhotos.gc();
+        close(); render();
+        toast(mirip ? `Disimpan sebagai unit terpisah • Mirip dengan "${mirip.nama}" (spek sama, tanpa SN)` : isNew ? 'Barang ditambahkan' : 'Perubahan disimpan');
         document.dispatchEvent(new CustomEvent('stokchange'));
       });
     });
@@ -247,8 +353,11 @@
   list.addEventListener('click', (e) => {
     const row = e.target.closest('.srow');
     if (row) { const it = App.Stok.get(row.dataset.id); if (it) itemSheet(it); return; }
-    const b = e.target.closest('button[data-a]'); if (!b) return;
-    act(b.dataset.a, b.closest('[data-id]').dataset.id);
+    const b = e.target.closest('button[data-a]');
+    if (b) { act(b.dataset.a, b.closest('[data-id]').dataset.id); return; }
+    // mode Grid: ketuk kartu → aksi lengkap (Edit, Nota, SOLD, Hapus)
+    const card = e.target.closest('[data-open]');
+    if (card) { const it = App.Stok.get(card.dataset.id); if (it) itemSheet(it); }
   });
   let pendingDel = null, pendingT;
   function confirmDel(it) {

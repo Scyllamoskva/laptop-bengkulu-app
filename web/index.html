@@ -43,6 +43,7 @@
       <div class="seg" id="posterMode">
         <button type="button" class="active" data-mode="satuan">Poster Satuan</button>
         <button type="button" data-mode="grid">Katalog Grid</button>
+        <button type="button" data-mode="batch">Batch Satuan</button>
       </div>
       <div class="card preview-card">
         <div class="preview-wrap" id="previewWrap">
@@ -67,15 +68,25 @@
       </div>
 
       <div class="card form" id="gridPanel" hidden>
-        <div class="form-head"><h3>Pilih Unit (4–9)</h3><span class="chip" id="gridCount">0 dipilih</span></div>
+        <div class="form-head"><h3>Pilih Unit (2–9)</h3><span class="chip" id="gridCount">0 dipilih</span></div>
         <label>Judul Katalog</label>
         <input id="gJudul" type="text" value="KATALOG LAPTOP READY STOK">
-        <p class="hint">Centang unit ready dari Stok. Urutan di poster mengikuti urutan centang.</p>
+        <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu.</p>
         <div class="action-row">
           <button type="button" class="btn ghost small" id="gAuto">Pilih 6 Terbaru</button>
           <button type="button" class="btn ghost small" id="gClear">Kosongkan</button>
         </div>
-        <div id="gridList"></div>
+        <div id="gridList" class="pick-grid"></div>
+      </div>
+
+      <div class="card form" id="batchPanel" hidden>
+        <div class="form-head"><h3>Batch Poster Satuan (maks. 10)</h3><span class="chip" id="batchCount">0 dipilih</span></div>
+        <p class="hint">Pilih beberapa unit laptop, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit dibuat sebagai Poster Satuan (1 harga, garansi dinamis, stempel SOLD OUT bila terjual) satu per satu, lalu disimpan / dibagikan sekaligus.</p>
+        <div class="action-row">
+          <button type="button" class="btn ghost small" id="bReady">Pilih READY (maks. 10)</button>
+          <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
+        </div>
+        <div id="batchList" class="pick-grid"></div>
       </div>
 
       <div class="card form" id="singlePanel">
@@ -102,7 +113,7 @@
         </div>
 
         <label>Deskripsi Keunggulan (kapsul biru)</label>
-        <textarea id="fDeskripsi" rows="2" placeholder="Laptop bisnis tangguh &amp; kencang untuk kerja profesional!"></textarea>
+        <textarea id="fDeskripsi" rows="2" placeholder="kosong = kalimat otomatis dari seri + RAM/SSD"></textarea>
 
         <label>Foto Laptop</label>
         <div class="photo-pick">
@@ -111,9 +122,11 @@
             <label class="btn navy file-btn">📷 Pilih Foto
               <input id="fFoto" type="file" accept="image/*" hidden>
             </label>
+            <button class="btn ghost" id="btnCariFoto" type="button">🔎 Cari Foto Produk</button>
             <button class="btn ghost" id="btnHapusFoto" type="button">Hapus Foto</button>
           </div>
         </div>
+        <p class="ref-note" id="fRefNote" hidden>📌 Foto referensi dari internet. Ganti dengan foto unit asli bila sudah ada (catatan ini tidak tampil di poster).</p>
         <div class="grid2">
           <div>
             <label>Ukuran Foto <b id="zoomVal">100%</b></label>
@@ -193,8 +206,13 @@
           </div>
           <div class="seg mini" id="stokView">
             <button type="button" data-v="detail">Detail</button>
+            <button type="button" data-v="grid">Grid</button>
             <button type="button" data-v="list">List</button>
           </div>
+        </div>
+        <div class="sort-row">
+          <label class="sort-l">Urutkan <select id="stokSort"></select></label>
+          <label class="check"><input type="checkbox" id="stokGroup"> Grup per brand</label>
         </div>
         <div class="stok-summary" id="stokSummary"></div>
         <div class="action-row">
@@ -227,36 +245,24 @@
           <input id="cLokasi" type="text" placeholder="Rumah / Toko / Kantor, alamat">
         </div>
 
-        <div class="card form">
+        <div class="card form" id="cPaketBox">
           <div class="form-head"><h3>⚡ Paket Instalasi 1 Klik</h3></div>
-          <p class="hint">Isi otomatis: kamera, 1 DVR/NVR, 1 HDD, power supply, konektor BNC/DC, kabel & jasa pasang per titik. Merek & harga diambil dari Database K.I.B dan bisa diubah setelahnya.</p>
+          <div class="grid2">
+            <div><label>Jalur Paket</label>
+              <div class="seg mini" id="pJalur"><button type="button" data-j="analog" class="active">Analog</button><button type="button" data-j="ip">IP / PoE</button></div></div>
+            <div><label>Merek Utama</label><select id="pMerek"></select></div>
+          </div>
+          <div class="grid2">
+            <div><label>Kabel per Titik (m)</label><input id="pKabel" type="number" min="0" value="20"></div>
+            <div class="p-hint-cell"><p class="hint" id="pJalurHint"></p></div>
+          </div>
           <div class="preset-row">
             <button type="button" class="btn navy" data-preset="2">Paket<br><b>2 Kamera</b></button>
             <button type="button" class="btn navy" data-preset="4">Paket<br><b>4 Kamera</b></button>
             <button type="button" class="btn navy" data-preset="8">Paket<br><b>8 Kamera</b></button>
           </div>
+          <p class="hint">Komponen dipilih otomatis dari Database (kamera Wi-Fi/4G/Solar & barang non-CCTV dilewati). Komponen yang belum ada di database muncul sebagai baris ⚠️ untuk dipilih manual. Semua baris bisa diubah setelahnya.</p>
         </div>
-
-        <details class="card form" id="cPaketBox">
-          <summary>⚡ Paket Cepat (isi otomatis dari database)</summary>
-          <label>Kamera</label>
-          <select id="pKamera"></select>
-          <div class="grid2">
-            <div><label>Jumlah Kamera</label><div class="stepper"><button type="button">−</button><input id="pJumlah" type="number" min="1" value="4"><button type="button">+</button></div></div>
-            <div><label>Kabel per Titik (m)</label><input id="pKabel" type="number" min="0" value="20"></div>
-          </div>
-          <div class="grid2">
-            <div><label>Perekam</label><select id="pRecorder"><option value="auto">Otomatis (DVR/NVR)</option><option value="">Tanpa perekam</option></select></div>
-            <div><label>Hardisk</label><select id="pHdd"></select></div>
-          </div>
-          <div class="checks">
-            <label class="check"><input id="pKonektor" type="checkbox" checked> Konektor</label>
-            <label class="check"><input id="pPsu" type="checkbox" checked> Power Supply</label>
-            <label class="check"><input id="pAks" type="checkbox" checked> Box/Pipa/Klem</label>
-            <label class="check"><input id="pOnline" type="checkbox" checked> Setting Online</label>
-          </div>
-          <div class="action-row mt"><button type="button" class="btn navy" id="pTambah">Tambahkan ke RAB</button></div>
-        </details>
 
         <div class="card form">
           <div class="form-head"><h3>Rincian Barang</h3></div>
@@ -359,21 +365,41 @@
         <div class="grid2">
           <div>
             <label>Pembayaran</label>
-            <select id="nMetode"><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option><option>Kredit / Cicilan</option></select>
+            <select id="nMetode"><option>Tunai</option><option>Transfer</option><option>QRIS</option></select>
           </div>
           <div id="nGaransiBox">
             <label>Garansi</label>
             <select id="nGaransi">
-              <option value="Garansi 1 Bulan (Mesin & Part)">Garansi 1 Bulan</option>
-              <option value="Garansi 3 Bulan (Mesin & Part)">Garansi 3 Bulan</option>
-              <option value="Non Garansi (Lulus QC & Siap Pakai)">Non Garansi</option>
-              <option value="Garansi CCTV 1 Tahun (Unit) & 1 Bulan (Instalasi)">Garansi CCTV</option>
+              <option value="1">Garansi 1 Bulan</option>
+              <option value="3">Garansi 3 Bulan</option>
+              <option value="non">Non Garansi</option>
+              <option value="cctv">Garansi CCTV</option>
               <option value="">Tanpa keterangan</option>
             </select>
           </div>
         </div>
+        <div id="nQrisBox" class="sub-box" hidden>
+          <div class="grid2">
+            <div><label>Potongan / Admin QRIS (Rp)</label><input id="nQrisFee" type="text" inputmode="numeric" value="0"></div>
+            <div><label>Perlakuan Potongan</label><select id="nQrisMode"><option value="toko">Potong laba toko</option><option value="tagihan">Tambah ke tagihan</option></select></div>
+          </div>
+          <p class="hint" id="nQrisHint"></p>
+          <label class="check" id="nShowQrisRow"><input type="checkbox" id="nShowQris"> Tampilkan QRIS di nota (hanya saat BELUM / DP)</label>
+        </div>
+        <label>Catatan Garansi (opsional)</label>
+        <input id="nCatGaransi" type="text" placeholder="kosong = teks garansi bawaan">
+        <div id="nBonusBox" class="sub-box" hidden>
+          <label>Kelengkapan</label>
+          <div class="chips" id="nKelChips"><button type="button" class="chip-btn" data-v="Charger">Charger</button></div>
+          <input id="nKelLain" type="text" placeholder="kelengkapan lain (opsional), mis. Dus">
+          <label>Bonus</label>
+          <div class="chips" id="nBonChips"><button type="button" class="chip-btn" data-v="Tas">Tas</button><button type="button" class="chip-btn" data-v="Mouse">Mouse</button><button type="button" class="chip-btn" data-v="Alas mouse">Alas mouse</button></div>
+          <input id="nBonLain" type="text" placeholder="bonus lain (opsional)">
+          <label>Biaya Bonus (Rp) <small class="muted">internal, mengurangi laba</small></label>
+          <input id="nBiayaBonus" type="text" inputmode="numeric" value="0">
+        </div>
         <label>Catatan</label>
-        <textarea id="nCatatan" rows="2" placeholder="contoh: Kelengkapan charger + tas"></textarea>
+        <textarea id="nCatatan" rows="2" placeholder="catatan tambahan (opsional)"></textarea>
       </div>
 
       </div>
@@ -400,9 +426,20 @@
       </div>
 
       <div class="card">
-        <div class="form-head"><h3>Riwayat Nota &amp; Servis</h3>
-          <select id="nRwFilter" class="rw-filter"><option value="">Semua</option><option value="jual">Penjualan</option><option value="servis">Servis</option><option value="servis-aktif">Servis belum diambil</option></select></div>
-        <div id="nRiwayat"></div>
+        <div class="seg" id="nRwMode">
+          <button type="button" class="active" data-m="riwayat">🧾 Riwayat</button>
+          <button type="button" data-m="konsumen">👥 Konsumen</button>
+        </div>
+        <div id="nRwPane">
+          <div class="form-head"><h3>Riwayat Nota &amp; Servis</h3>
+            <select id="nRwFilter" class="rw-filter"><option value="">Semua</option><option value="jual">Penjualan</option><option value="servis">Servis</option><option value="servis-aktif">Servis belum diambil</option></select></div>
+          <div id="nRiwayat"></div>
+        </div>
+        <div id="nKsPane" hidden>
+          <div class="stok-tools"><input id="ksCari" type="search" placeholder="Cari nama / nomor WA..."><button type="button" class="btn ghost small" id="ksVcf">⬇ Unduh Kontak (.vcf)</button></div>
+          <p class="hint">Disusun otomatis dari riwayat nota &amp; servis. Transaksi dengan nomor WA sama digabung jadi 1 konsumen.</p>
+          <div id="ksList"></div>
+        </div>
       </div>
 
     </section>
@@ -496,6 +533,37 @@
           <p class="hint">Paket gratis keduanya punya batas pemakaian harian/menit, cukup untuk impor foto sehari-hari.</p>
         </details>
       </div>
+
+      <div class="card form">
+        <h3>🔎 Cari Foto Produk (API Gambar)</h3>
+        <p class="hint">Dipakai tombol <b>Cari Foto Produk</b> di Stok &amp; Poster (hanya saat diklik). Disimpan lokal di perangkat ini, <b>tidak ikut</b> Export Backup maupun paket .lbupdate.json. Kosongkan untuk memakai cara cadangan (buka pencarian gambar di browser lalu unggah dari galeri).</p>
+        <label>Penyedia</label>
+        <select id="imgProv"><option value="">— Tidak dipakai (cadangan browser) —</option></select>
+        <div id="imgKeyBox"><label>API Key</label><input id="imgKey" type="password" autocomplete="off" spellcheck="false"></div>
+        <div id="imgUrlBox" hidden><label>URL JSON (pakai {q} untuk kata kunci, {key} opsional)</label><input id="imgUrl" type="url" placeholder="https://contoh.com/search?q={q}&amp;key={key}" autocomplete="off" spellcheck="false"></div>
+        <div class="action-row"><button class="btn small navy" id="imgSave" type="button">💾 Simpan API Gambar</button><button class="btn small danger" id="imgDel" type="button">Hapus</button></div>
+      </div>
+
+      <div class="card form">
+        <h3>🏦 Info Rekening &amp; QRIS (untuk Nota)</h3>
+        <p class="hint">Tampil di nota hanya bila metode <b>Transfer</b> (atau <b>QRIS</b> + toggle) dan status <b>BELUM / DP</b>. Disembunyikan saat LUNAS. Disimpan lokal di perangkat ini, tidak ikut backup &amp; paket .lbupdate.json.</p>
+        <div class="grid2">
+          <div><label>Bank</label><input id="rkBank" type="text" placeholder="mis. BRI"></div>
+          <div><label>No. Rekening</label><input id="rkNo" type="text" inputmode="numeric"></div>
+        </div>
+        <label>Atas Nama</label><input id="rkNama" type="text">
+        <label>Gambar QRIS (opsional)</label>
+        <div class="photo-pick">
+          <div class="thumb qris" id="rkQrisThumb"><span>Belum ada</span></div>
+          <div class="photo-btns">
+            <label class="btn ghost small file-btn">📷 Pilih Gambar QRIS<input id="rkQris" type="file" accept="image/*" hidden></label>
+            <button class="btn ghost small" id="rkQrisDel" type="button">Hapus QRIS</button>
+          </div>
+        </div>
+        <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
+      </div>
+
+      <div class="app-version" id="appVersion">Versi …</div>
     </section>
   </main>
 
@@ -509,6 +577,7 @@
 
   <div id="toast" class="toast"></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
+  <div id="batchProg" class="loading batch-prog" hidden><div class="spinner"></div><div id="batchText">Membuat poster...</div><button type="button" class="btn ghost small" id="batchCancel">Batal</button></div>
   <div id="exportStage" aria-hidden="true"></div>
 
   <script src="js/lib/html2canvas.min.js"></script>

@@ -149,9 +149,29 @@
         msg('Biometrik tidak aktif. Untuk reset: Setelan HP → Aplikasi → Laptop Bengkulu → Penyimpanan → Hapus Data, lalu Restore dari file backup.');
       }
     });
-    if (autoBio && canBio && document.visibilityState === 'visible') setTimeout(doBio, 350);
-    else setTimeout(() => { const i = box.querySelector('#liPw'); if (i && !canBio) i.focus(); }, 150);
+    // biometrik otomatis: 1x per sesi kunci, hanya bila tidak cooldown & bukan baru menekan Kunci/Logout
+    autoBioFn = doBio;
+    autoBioPending = !!(autoBio && canBio && !failWait());
+    if (autoBioPending) setTimeout(tryAutoBio, 350);
+    else setTimeout(() => { const i = box.querySelector('#liPw'); if (i && !(autoBio && canBio)) i.focus(); }, 150);
   }
+
+  // ---------- biometrik otomatis saat aplikasi dibuka (Android) ----------
+  // Dipanggil 1x setelah Activity RESUMED & jendela fokus (AndroidBridge.isForeground / __lbFocus).
+  // Batal / tombol negatif → tidak diulang otomatis (tombol "Masuk dengan Sidik Jari / Wajah" tetap ada, fokus ke PIN).
+  let autoBioPending = false, autoBioFn = null;
+  const appForeground = () => {
+    try { return window.AndroidBridge && window.AndroidBridge.isForeground ? !!window.AndroidBridge.isForeground() : document.visibilityState === 'visible'; }
+    catch (e) { return false; }
+  };
+  function tryAutoBio() {
+    if (!autoBioPending || unlocked || !autoBioFn || !document.body.classList.contains('locked')) return;
+    if (!bioOn() || failWait() || bioCb) return;
+    if (!appForeground()) return; // tunggu __lbFocus(true)
+    autoBioPending = false;
+    autoBioFn();
+  }
+  window.__lbFocus = (on) => { if (on) setTimeout(tryAutoBio, 120); };
 
   function renderReset() {
     box.innerHTML = `${themeBtn}${LOGO}
@@ -177,24 +197,27 @@
   // ---------- kunci / buka ----------
   let unlocked = false;
   function unlock(note) {
-    unlocked = true;
+    unlocked = true; autoBioPending = false;
     document.body.classList.remove('locked');
     box.innerHTML = '';
     document.dispatchEvent(new CustomEvent('unlocked'));
     if (note) toast(note);
   }
-  function lock() {
+  /** manual = tombol Kunci / Logout → biometrik TIDAK muncul otomatis (pakai tombol / PIN) */
+  function lock(manual) {
     unlocked = false;
     if (App.closeSheet) try { App.closeSheet(); } catch (e) { /* abaikan */ }
     document.body.classList.add('locked');
     window.scrollTo(0, 0);
-    if (account()) renderLogin(true); else renderSetup();
+    if (account()) renderLogin(manual !== true); else renderSetup();
   }
   // kunci otomatis setelah aplikasi lama di latar belakang
   let bgAt = 0;
   const onBg = (bg) => {
     if (bg) { bgAt = Date.now(); return; }
     if (unlocked && account() && Store.LS.get(AUTOLOCK, true) && bgAt && Date.now() - bgAt > LOCK_AFTER) lock();
+    // kembali dari latar belakang dalam keadaan terkunci → sesi kunci baru: biometrik otomatis boleh 1x lagi
+    else if (!unlocked && bgAt && account() && bioOn() && !failWait() && box.querySelector('#liBio')) { autoBioPending = true; setTimeout(tryAutoBio, 200); }
     bgAt = 0;
   };
   window.__lbBg = onBg;

@@ -39,8 +39,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -50,6 +54,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var insetsController: WindowInsetsControllerCompat
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
+
+    /** Waktu tombol Kembali terakhir ditekan (keluar aplikasi = tekan 2x dalam 2 detik). */
+    private var lastBackAt = 0L
+
+    /** true bila Activity sedang RESUMED & jendela fokus (dipakai untuk memunculkan biometrik otomatis). */
+    @Volatile
+    private var foreground = false
 
     /** Ambil foto dari galeri HP */
     private val pickImage =
@@ -198,12 +209,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Tombol Kembali: halaman HTML menutup modal/pratinjau/dialog yang terbuka (handled = true).
+        // Tidak ada modal -> TIDAK menelusuri riwayat tab (tanpa webView.goBack());
+        // keluar hanya bila ditekan 2x dalam 2 detik.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Biarkan halaman HTML menangani tombol kembali (tutup dialog / pindah tab)
-                webView.evaluateJavascript("(window.appBack && window.appBack()) ? '1' : '0'") { result ->
-                    if (result?.contains("1") != true) {
-                        if (webView.canGoBack()) webView.goBack() else finish()
+                webView.evaluateJavascript(
+                    "(function(){try{return (window.handleAndroidBack && window.handleAndroidBack()) ? '1' : '0'}catch(e){return '0'}})()"
+                ) { result ->
+                    if (result?.contains("1") == true) return@evaluateJavascript
+                    val now = System.currentTimeMillis()
+                    if (now - lastBackAt < 2000) {
+                        finish()
+                    } else {
+                        lastBackAt = now
+                        Toast.makeText(this@MainActivity, "Tekan kembali sekali lagi untuk keluar", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -225,6 +245,30 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (::webView.isInitialized) webView.evaluateJavascript("window.__lbBg && window.__lbBg(false)", null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (hasWindowFocus()) setForeground(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        setForeground(false)
+    }
+
+    /** Biometrik otomatis baru dipanggil saat Activity benar-benar aktif & jendela fokus. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        setForeground(hasFocus && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
+
+    private fun setForeground(on: Boolean) {
+        if (foreground == on) return
+        foreground = on
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.__lbFocus && window.__lbFocus(" + (if (on) "true" else "false") + ")", null)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -371,6 +415,7 @@ class MainActivity : AppCompatActivity() {
         name.endsWith(".pdf") -> "application/pdf"
         name.endsWith(".jpg") || name.endsWith(".jpeg") -> "image/jpeg"
         name.endsWith(".json") -> "application/json"
+        name.endsWith(".vcf") -> "text/x-vcard"
         else -> "image/png"
     }
 
@@ -405,6 +450,81 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             "Gagal membagikan: ${e.message}"
         }
+    }
+
+    /** Bagikan banyak gambar sekaligus (Batch Poster) lewat ACTION_SEND_MULTIPLE. */
+    private fun shareBatchFiles(text: String): String {
+        return try {
+            val dir = File(cacheDir, "shared_batch")
+            val files = dir.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: emptyList()
+            if (files.isEmpty()) return "Tidak ada gambar untuk dibagikan."
+            val uris = ArrayList<Uri>(files.map { FileProvider.getUriForFile(this, "$packageName.fileprovider", it) })
+            val base = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "image/png"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread {
+                val installed = listOf("com.whatsapp", "com.whatsapp.w4b").filter { isInstalled(it) }
+                if (installed.size == 1) {
+                    try {
+                        startActivity(Intent(base).setPackage(installed[0]))
+                        return@runOnUiThread
+                    } catch (_: ActivityNotFoundException) { }
+                }
+                startActivity(Intent.createChooser(base, "Kirim ${files.size} poster lewat"))
+            }
+            "OK"
+        } catch (e: Exception) {
+            "Gagal membagikan: ${e.message}"
+        }
+    }
+
+    /** Ambil URL https di thread latar (tanpa batasan CORS WebView) untuk fitur Cari Foto Produk.
+     *  Hasil dikirim ke window.__lbHttp(reqId, status, mime, base64). Maks. 8 MB. */
+    private fun httpFetch(reqId: String, url: String, headersJson: String) {
+        Thread {
+            var status = 0
+            var mime = ""
+            var b64 = ""
+            try {
+                val u = URL(url)
+                if (u.protocol != "https") throw IllegalArgumentException("hanya https")
+                val con = u.openConnection() as HttpURLConnection
+                con.connectTimeout = 15000
+                con.readTimeout = 20000
+                con.instanceFollowRedirects = true
+                con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) LaptopBengkuluApp")
+                if (headersJson.isNotBlank()) {
+                    val h = JSONObject(headersJson)
+                    h.keys().forEach { k -> con.setRequestProperty(k, h.optString(k)) }
+                }
+                status = con.responseCode
+                mime = con.contentType ?: ""
+                val input = if (status in 200..299) con.inputStream else con.errorStream
+                if (input != null) {
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(16384)
+                    input.use {
+                        while (true) {
+                            val n = it.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            if (out.size() > 8 * 1024 * 1024) throw IllegalStateException("file terlalu besar")
+                        }
+                    }
+                    b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                }
+                con.disconnect()
+            } catch (e: Exception) {
+                if (status in 200..299 || status == 0) status = -1
+                mime = "error/" + (e.message ?: "gagal")
+                b64 = ""
+            }
+            val js = "window.__lbHttp && window.__lbHttp(" + jsString(reqId) + "," + status + "," + jsString(mime) + ",\"" + b64 + "\")"
+            runOnUiThread { if (::webView.isInitialized) webView.evaluateJavascript(js, null) }
+        }.start()
     }
 
     private fun isInstalled(pkg: String): Boolean = try {
@@ -482,6 +602,41 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openUrl(url: String) = openExternal(url)
+
+        /** Batch poster: kosongkan folder bagikan sementara. */
+        @JavascriptInterface
+        fun beginShareBatch(): String {
+            val dir = File(cacheDir, "shared_batch").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            return "OK"
+        }
+
+        /** Batch poster: tulis 1 gambar PNG ke folder bagikan sementara (dipanggil per poster agar string tidak raksasa). */
+        @JavascriptInterface
+        fun addShareFile(base64: String, fileName: String): String = try {
+            val dir = File(cacheDir, "shared_batch").apply { mkdirs() }
+            val bytes = Base64.decode(cleanBase64(base64), Base64.DEFAULT)
+            FileOutputStream(File(dir, safeName(fileName, "png"))).use { it.write(bytes) }
+            "OK"
+        } catch (e: Exception) {
+            "Gagal: ${e.message}"
+        }
+
+        /** Batch poster: bagikan semua gambar sekaligus (Intent.ACTION_SEND_MULTIPLE, image/png). */
+        @JavascriptInterface
+        fun commitShareBatch(text: String): String {
+            val msg = shareBatchFiles(text)
+            if (msg != "OK") toast(msg)
+            return msg
+        }
+
+        /** Fetch https tanpa CORS (Cari Foto Produk). Hasil asinkron ke window.__lbHttp. */
+        @JavascriptInterface
+        fun httpGet(reqId: String, url: String, headersJson: String) = httpFetch(reqId, url, headersJson)
+
+        /** Activity RESUMED & jendela fokus? */
+        @JavascriptInterface
+        fun isForeground(): Boolean = foreground
 
         @JavascriptInterface
         fun showToast(msg: String) = toast(msg)
