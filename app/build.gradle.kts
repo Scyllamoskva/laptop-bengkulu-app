@@ -3,6 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Satu sumber versi untuk APK & PWA: web/version.json (dibaca juga oleh tab Opsi).
+// versionName = "version", versionCode = "build". Naikkan di setiap PR.
+val webVersion = groovy.json.JsonSlurper().parse(rootProject.file("web/version.json")) as Map<*, *>
+val appVersionName = webVersion["version"].toString()
+val appVersionCode = (webVersion["build"] as Number).toInt()
+
 android {
     namespace = "id.laptopbengkulu.app"
     compileSdk = 35
@@ -11,8 +17,8 @@ android {
         applicationId = "id.laptopbengkulu.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     buildTypes {

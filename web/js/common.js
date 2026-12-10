@@ -27,8 +27,8 @@
     if (openSheet) { openSheet.remove(); openSheet = null; document.body.classList.remove('noscroll'); return true; }
     return false;
   }
-  const prevBack = window.appBack;
-  window.appBack = function () { if (closeSheet()) return true; return prevBack ? prevBack() : false; };
+  // tombol Kembali Android: tutup lembar dialog yang terbuka
+  App.onBack(() => closeSheet());
 
   // ---------------- Ikon otomatis dari judul spesifikasi ----------------
   function iconFor(label, value) {
@@ -104,6 +104,7 @@
     const base = {
       id: Store.uid(), kategori, status: /terjual|sold|habis/i.test(String(o.status || '')) ? 'terjual' : 'ready',
       sn: String(o.sn || o.serial || o.serial_number || ''),
+      brand: String(o.brand || o.merek || '').trim(),
       nama: String(nama), kondisi: o.kondisi || '', warnaJudul: o.warnaJudul || 'navy',
       deskripsi: o.deskripsi || o.keunggulan || '',
       garansi: parseGaransi(o.garansi),
@@ -112,6 +113,7 @@
       harga: num(firstDef(o.harga_jual, o.hargaJual, o.harga, o.jual, o.harga_user, o.user, 0)),
       specs: kategori === 'part' ? [] : normSpecs(o),
     };
+    if (!base.brand) delete base.brand;
     if (kategori !== 'laptop') { base.qty = Math.max(0, parseInt(firstDef(o.qty, o.stok, o.stock, o.jumlah, 1), 10) || 0); delete base.status; }
     return base;
   }
@@ -294,6 +296,26 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return { provider: 'Groq', list, note };
   }
 
+  // ---------------- Deteksi duplikat Stok (berbeda dari Database CCTV) ----------------
+  // Laptop: SN diisi → DUPLIKAT hanya bila SN sama dengan unit aktif (deletedAt == null).
+  //         SN kosong → peringatan "Mirip" bila nama + prosesor + ram + penyimpanan + layar sama (tetap boleh disimpan).
+  const nk = (v) => String(v || '').toUpperCase().replace(/\s+/g, '');
+  function miripKey(it) {
+    if (!it || (it.kategori && it.kategori !== 'laptop')) return null;
+    const parts = ['prosesor', 'ram', 'penyimpanan', 'layar'].map((k) => nk(App.specVal(it, k)));
+    return nk(it.nama) + '|' + parts.join('|');
+  }
+  /** unit laptop aktif dengan SN sama (kecuali exceptId) */
+  function stokDupSN(sn, exceptId) {
+    const k = App.normKey(sn); if (!k) return null;
+    return App.Stok.all().find((x) => x.id !== exceptId && App.kat(x) === 'laptop' && App.normKey(x.sn) === k) || null;
+  }
+  /** unit laptop aktif dengan nama + spek inti sama (dipakai saat unit baru tanpa SN; it._key boleh diisi langsung) */
+  function stokMirip(it, exceptId) {
+    const key = it._key || miripKey(it); if (!key) return null;
+    return App.Stok.all().find((x) => x.id !== exceptId && App.kat(x) === 'laptop' && miripKey(x) === key) || null;
+  }
+
   /** Pratinjau hasil baca foto yang bisa diedit sebelum disimpan.
    *  - Baris dengan kunci sama (CCTV: MEREK|KODE, Stok: nama) ditandai DUPLIKAT
    *  - Filter "Cuma yang perlu dicek": harga kosong (USER / Modal) atau DUPLIKAT
@@ -305,10 +327,13 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     const rows = res.list.map((o) => {
       if (cctv) { const n = normCctv(o); return n && { o, merek: n.merek, kode: n.kode, tipe: n.tipe, nama: n.nama, modal: n.modal, jual: n.jual }; }
       // foto stok: harga yang terbaca = harga MODAL, harga jual dikosongkan. Tempel JSON: harga sesuai kolomnya
-      const n = normStok(o); return n && { o, nama: n.nama, kondisi: n.kondisi, kategori: n.kategori, qty: n.qty == null ? 1 : n.qty,
-        modal: fromPhoto ? (n.hargaModal || n.harga) : n.hargaModal, jual: fromPhoto ? 0 : n.harga, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • ') };
+      const n = normStok(o); return n && { o, nama: n.nama, kondisi: n.kondisi, kategori: n.kategori, qty: n.qty == null ? 1 : n.qty, sn: n.sn || '',
+        modal: fromPhoto ? (n.hargaModal || n.harga) : n.hargaModal, jual: fromPhoto ? 0 : n.harga, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • '),
+        mirip: miripKey(n) };
     }).filter(Boolean);
     if (!rows.length) { toast(fromPhoto ? 'Tidak ada data yang dikenali dari foto' : 'Tidak ada baris yang dikenali (butuh kolom nama)'); return; }
+    // Stok: SN yang sudah dipakai unit aktif → DUPLIKAT (tidak dicentang otomatis)
+    if (!cctv) rows.forEach((r) => { r.dbDup = r.kategori === 'laptop' && !!stokDupSN(r.sn); });
     const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">${fromPhoto ? 'Dibaca oleh ' + res.provider : 'Dari tempel JSON'}</span><span id="pvCount">${rows.length} baris</span></div>
       ${res.note ? `<p class="hint">⚠️ ${esc(res.note)}</p>` : ''}
       <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : fromPhoto ? '. Harga dari foto masuk ke <b>Modal</b>; isi Harga Jual sendiri (boleh nanti)' : ''}. Hapus centang untuk melewati baris.</p>
@@ -324,31 +349,61 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         </div>
         <div class="pv-tipe"><label>Tipe</label><select data-k="tipe">${window.CCTV_TIPE.map((t) => `<option ${t === r.tipe ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>`
       : `<div class="pv-row" data-i="${i}">
-        <div class="pv-top"><input type="checkbox" data-k="on" checked><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama laptop"><span class="pv-dup" hidden>DUPLIKAT</span></div>
+        <div class="pv-top"><input type="checkbox" data-k="on" ${r.dbDup ? '' : 'checked'}><input data-k="nama" value="${esc(r.nama)}" placeholder="Nama laptop"><span class="pv-dup" hidden>DUPLIKAT</span><span class="pv-mirip" hidden>MIRIP</span></div>
         ${r.sp ? `<div class="pv-sp">${esc(r.sp)}</div>` : ''}
         <div class="pv-grid3">
           <div><label>Kategori</label><select data-k="kategori">${Object.entries(App.KATEGORI).map(([k, l]) => `<option value="${k}" ${k === r.kategori ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           <div><label>Kondisi</label><input data-k="kondisi" value="${esc(r.kondisi)}"></div>
           <div class="pv-qty" ${r.kategori === 'laptop' ? 'hidden' : ''}><label>Qty</label><input data-k="qty" type="number" min="0" value="${Number(r.qty) || 0}"></div>
         </div>
-        <div class="pv-grid3 pv-2">
+        <div class="pv-grid3">
           <div><label>Modal</label><input data-k="modal" inputmode="numeric" value="${fmt(r.modal)}"></div>
           <div><label>Harga Jual</label><input data-k="jual" inputmode="numeric" value="${fmt(r.jual)}" placeholder="isi nanti"></div>
-        </div></div>`).join('');
+          <div><label>SN</label><input data-k="sn" value="${esc(r.sn)}" placeholder="opsional" autocapitalize="characters"></div>
+        </div><div class="pv-note" hidden></div></div>`).join('');
     const foot = `<button class="btn navy" id="pvSave" type="button">💾 Simpan ke ${cctv ? 'Database' : 'Stok'}</button>`;
     sheet('Pratinjau Impor Foto', `<div class="pv-list">${body}</div>`, (root, close) => {
       const rowEls = [...root.querySelectorAll('.pv-row')];
       const g = (row, k) => { const el = row.querySelector(`[data-k=${k}]`); return el ? el.value.trim() : ''; };
+      // CCTV: kunci gabung MEREK|KODE (tidak berubah). Stok: lihat stokRowKey (SN / nama+kondisi untuk non-laptop)
       const keyOf = (row) => (cctv
         ? App.normKey(g(row, 'merek')) + '|' + App.normKey(g(row, 'kode') || g(row, 'nama'))
-        : App.normKey(g(row, 'nama')) + '|' + App.normKey(g(row, 'kondisi')));
-      const needCheck = (row) => row.classList.contains('dup') || !num(g(row, cctv ? 'jual' : 'modal'));
+        : stokRowKey(row));
+      const stokRowKey = (row) => {
+        const k = g(row, 'kategori');
+        if (k === 'laptop') { const sn = App.normKey(g(row, 'sn')); return sn ? 'SN|' + sn : null; } // tanpa SN: bukan duplikat (paling "Mirip")
+        return 'NM|' + k + '|' + App.normKey(g(row, 'nama')) + '|' + App.normKey(g(row, 'kondisi'));
+      };
+      const miripOf = (row) => {
+        if (g(row, 'kategori') !== 'laptop' || g(row, 'sn')) return null;
+        const r = rows[+row.dataset.i];
+        return r.mirip ? nk(g(row, 'nama')) + '|' + r.mirip.split('|').slice(1).join('|') : null;
+      };
+      const needCheck = (row) => row.classList.contains('dup') || row.classList.contains('mirip') || !num(g(row, cctv ? 'jual' : 'modal'));
       function mark() {
-        const count = new Map();
-        rowEls.forEach((row) => { if (row.querySelector('[data-k=on]').checked) { const k = keyOf(row); count.set(k, (count.get(k) || 0) + 1); } });
+        const count = new Map(), mcount = new Map();
         rowEls.forEach((row) => {
-          const dup = row.querySelector('[data-k=on]').checked && count.get(keyOf(row)) > 1;
+          if (!row.querySelector('[data-k=on]').checked) return;
+          const k = keyOf(row); if (k) count.set(k, (count.get(k) || 0) + 1);
+          const m = !cctv && miripOf(row); if (m) mcount.set(m, (mcount.get(m) || 0) + 1);
+        });
+        rowEls.forEach((row) => {
+          const on = row.querySelector('[data-k=on]').checked;
+          const k = keyOf(row);
+          let dup = on && !!k && count.get(k) > 1, note = '';
+          if (!cctv && g(row, 'kategori') === 'laptop' && g(row, 'sn')) {
+            const ex = stokDupSN(g(row, 'sn'));
+            if (ex) { dup = true; note = `SN sudah dipakai unit aktif: ${ex.nama}${ex.kondisi ? ' ' + ex.kondisi : ''}`; }
+          }
           row.classList.toggle('dup', dup); row.querySelector('.pv-dup').hidden = !dup;
+          if (!cctv) {
+            const m = miripOf(row);
+            const exM = m && stokMirip({ nama: g(row, 'nama'), _key: m });
+            const mirip = !dup && !!m && on && (mcount.get(m) > 1 || !!exM);
+            row.classList.toggle('mirip', mirip); row.querySelector('.pv-mirip').hidden = !mirip;
+            if (mirip && !note) note = exM ? `Mirip dengan stok: ${exM.nama} (spek sama, tanpa SN) • tetap disimpan sebagai unit terpisah` : 'Mirip baris lain (spek sama, tanpa SN) • tetap disimpan sebagai unit terpisah';
+            const ne = row.querySelector('.pv-note'); ne.hidden = !note; ne.textContent = note;
+          }
           row.classList.toggle('pv-warn', !num(g(row, cctv ? 'jual' : 'modal')));
         });
         const only = root.querySelector('#pvOnlyCheck').checked;
@@ -367,9 +422,9 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
       root.querySelector('#pvSave').addEventListener('click', () => {
         // baris dengan kunci sama: dipakai baris TERAKHIR yang dicentang
         const byKey = new Map(); let dup = 0;
-        rowEls.forEach((row) => {
+        rowEls.forEach((row, idx) => {
           if (!row.querySelector('[data-k=on]').checked || !g(row, 'nama')) return;
-          const k = keyOf(row); if (byKey.has(k)) { byKey.delete(k); dup++; }
+          const k = keyOf(row) || 'ROW|' + idx; if (byKey.has(k)) { byKey.delete(k); dup++; }
           byKey.set(k, row);
         });
         const out = [...byKey.values()].map((row) => {
@@ -379,8 +434,8 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
             ['modal_kib', 'harga_user', 'hargaJual', 'harga_jual', 'modal', 'hargaModal', 'kib', 'KIB', 'jual', 'user', 'USER', 'kode_barang', 'sku'].forEach((k) => delete o[k]);
             return o;
           }
-          const o = Object.assign({}, r.o, { nama: g(row, 'nama'), kondisi: g(row, 'kondisi'), kategori: g(row, 'kategori'), qty: parseInt(g(row, 'qty'), 10) || 0, harga_modal: num(g(row, 'modal')), harga_jual: num(g(row, 'jual')) });
-          ['harga', 'hargaJual', 'jual', 'user', 'harga_user', 'modal', 'hargaModal', 'modal_kib', 'kib', 'category', 'jenis', 'stok', 'stock', 'jumlah'].forEach((k) => delete o[k]);
+          const o = Object.assign({}, r.o, { nama: g(row, 'nama'), kondisi: g(row, 'kondisi'), kategori: g(row, 'kategori'), qty: parseInt(g(row, 'qty'), 10) || 0, harga_modal: num(g(row, 'modal')), harga_jual: num(g(row, 'jual')), sn: g(row, 'sn') });
+          ['serial', 'serial_number', 'harga', 'hargaJual', 'jual', 'user', 'harga_user', 'modal', 'hargaModal', 'modal_kib', 'kib', 'category', 'jenis', 'stok', 'stock', 'jumlah'].forEach((k) => delete o[k]);
           return o;
         });
         if (!out.length) { toast('Tidak ada baris dipilih'); return; }
@@ -435,5 +490,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
 
   const normKey = (v) => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  Object.assign(App, { normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  Object.assign(App, { miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();

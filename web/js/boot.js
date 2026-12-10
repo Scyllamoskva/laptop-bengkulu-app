@@ -1,6 +1,6 @@
 /* Urutan start aplikasi: buka database IndexedDB dulu, baru muat modul-modul aplikasi. */
 (function () {
-  const SCRIPTS = ['js/poster.js', 'js/app.js', 'js/common.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/tab-cctv.js', 'js/tab-nota.js', 'js/settings.js', 'js/sync.js', 'js/auth.js'];
+  const SCRIPTS = ['js/poster.js', 'js/app.js', 'js/common.js', 'js/imgsearch.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/tab-cctv.js', 'js/tab-nota.js', 'js/settings.js', 'js/sync.js', 'js/auth.js'];
   function load(src) {
     return new Promise((res, rej) => {
       const s = document.createElement('script');

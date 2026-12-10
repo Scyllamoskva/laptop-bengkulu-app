@@ -39,7 +39,7 @@
     App.Auth.setBio(on); toast(on ? 'Login biometrik aktif' : 'Login biometrik dimatikan'); renderAkun();
   });
   $('#setAutoLock').addEventListener('change', (e) => { Store.LS.set('lb_autolock', e.target.checked); toast(e.target.checked ? 'Kunci otomatis aktif' : 'Kunci otomatis dimatikan'); });
-  $('#btnKunci').addEventListener('click', () => App.Auth.lock());
+  $('#btnKunci').addEventListener('click', () => App.Auth.lock(true));
   $('#btnUbahSandi').addEventListener('click', () => {
     App.sheet('Ubah Kata Sandi / PIN', `
       <label>Kata Sandi Lama</label><input id="cpOld" type="password" autocomplete="off">
@@ -193,6 +193,62 @@
   $('#aiShow').addEventListener('click', () => { const t = kG.type === 'password' ? 'text' : 'password'; kG.type = t; kQ.type = t; });
   $('#aiDel').addEventListener('click', () => { App.AIKeys.set('gemini', ''); App.AIKeys.set('groq', ''); aiFill(); toast('Kunci API dihapus dari HP'); });
   aiFill();
+
+  // ---------- API pencarian foto produk (sec_ → tidak ikut backup & paket) ----------
+  const IS = App.ImgSearch;
+  $('#imgProv').innerHTML += Object.entries(IS.PROVIDERS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
+  function imgFill() {
+    const c = IS.Config.get();
+    $('#imgProv').value = c.provider; $('#imgKey').value = c.key; $('#imgUrl').value = c.url; imgSync();
+  }
+  function imgSync() {
+    const p = $('#imgProv').value;
+    $('#imgKeyBox').hidden = !p; $('#imgUrlBox').hidden = p !== 'custom';
+    $('#imgKey').placeholder = p === 'custom' ? 'opsional (dipakai sebagai {key})' : 'API key';
+  }
+  $('#imgProv').addEventListener('change', imgSync);
+  $('#imgSave').addEventListener('click', () => {
+    const c = { provider: $('#imgProv').value, key: $('#imgKey').value.trim(), url: $('#imgUrl').value.trim() };
+    if (c.provider === 'custom' && !/^https:\/\/.+\{q\}/.test(c.url)) { toast('URL kustom harus https dan memuat {q}'); return; }
+    if (c.provider && c.provider !== 'custom' && !c.key) { toast('Isi API key penyedia'); return; }
+    IS.Config.set(c); imgFill();
+    toast(c.provider ? 'API gambar disimpan (lokal, tidak ikut backup)' : 'API gambar dimatikan, pakai cadangan browser');
+  });
+  $('#imgDel').addEventListener('click', () => { IS.Config.set({}); imgFill(); toast('API gambar dihapus dari perangkat ini'); });
+  imgFill();
+
+  // ---------- info rekening & QRIS (dev_ → lokal per perangkat, tidak ikut backup & paket) ----------
+  function rkFill() {
+    const r = Store.LS.get('dev_rekening', {}) || {};
+    $('#rkBank').value = r.bank || ''; $('#rkNo').value = r.no || ''; $('#rkNama').value = r.nama || '';
+    const q = Store.LS.get('dev_qris_img', ''), t = $('#rkQrisThumb');
+    if (q) { t.style.backgroundImage = `url('${q}')`; t.innerHTML = ''; } else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada</span>'; }
+  }
+  $('#rkSave').addEventListener('click', () => {
+    const r = { bank: $('#rkBank').value.trim(), no: $('#rkNo').value.replace(/[^0-9 -]/g, '').trim(), nama: $('#rkNama').value.trim() };
+    if (r.bank || r.no || r.nama) Store.LS.set('dev_rekening', r); else Store.LS.del('dev_rekening');
+    rkFill(); toast('Info rekening disimpan di perangkat ini');
+    document.dispatchEvent(new CustomEvent('payinfochange'));
+  });
+  $('#rkQris').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      App.loading(true, 'Mengompres gambar QRIS...');
+      // QRIS dikompres kecil (maks. 520 px) & disimpan di IndexedDB lokal
+      const d = await Store.compressImage(f, 520, 0.9);
+      Store.LS.set('dev_qris_img', d); rkFill(); toast('Gambar QRIS disimpan (' + Store.fmtBytes(d.length) + ')');
+      document.dispatchEvent(new CustomEvent('payinfochange'));
+    } catch (err) { toast('Gagal membaca gambar: ' + err.message); }
+    finally { App.loading(false); }
+  });
+  $('#rkQrisDel').addEventListener('click', () => { Store.LS.del('dev_qris_img'); rkFill(); toast('Gambar QRIS dihapus'); document.dispatchEvent(new CustomEvent('payinfochange')); });
+  rkFill();
+
+  // ---------- label versi (1 sumber: version.json, juga dipakai versionName/versionCode APK) ----------
+  fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+    App.version = v;
+    $('#appVersion').textContent = `Versi ${v.version}${v.label ? ` (${v.label})` : ''} · ${App.isApp ? 'APK' : 'PWA'}`;
+  }).catch(() => { $('#appVersion').textContent = App.isApp ? 'APK' : 'PWA'; });
 
   document.addEventListener('tabshow', (e) => { if (e.detail === 'setelan') { renderAkun(); renderStorage(); } });
   document.addEventListener('authready', renderAkun);

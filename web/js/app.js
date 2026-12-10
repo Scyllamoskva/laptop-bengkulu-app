@@ -281,11 +281,11 @@
     setelan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
   };
+  // Pindah tab hanya mengubah state di memori: TANPA history.pushState / hash, sehingga tombol Kembali
+  // Android tidak menelusuri riwayat tab (lihat handleAndroidBack).
   let current = 'poster';
-  const history = [];
-  function show(tab, fromBack) {
+  function show(tab) {
     if (tab === current) return;
-    if (!fromBack) history.push(current);
     current = tab;
     $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + tab));
     $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
@@ -299,17 +299,123 @@
   });
   $('#tbLogo').innerHTML = ICONS.LOGO_LB;
 
-  // dipanggil oleh tombol Kembali Android
-  window.appBack = function () {
-    if (document.body.classList.contains('locked')) return false;
-    if (!$('#loading').hidden) return true;
-    const t = history.pop();
-    if (t) { show(t, true); return true; }
+  // ---------- tombol Kembali Android ----------
+  // Penangan modal didaftarkan modul lain (sheet, pratinjau, proses batch). Urutan: terakhir didaftarkan = dicek dulu.
+  // true  = ada modal/pratinjau/dialog yang ditutup (Android tidak keluar)
+  // false = tidak ada modal → Android menerapkan "tekan 2x untuk keluar". Tab TIDAK pernah ditelusuri mundur.
+  const backHandlers = [];
+  function onBack(fn) { backHandlers.unshift(fn); }
+  window.handleAndroidBack = function () {
+    for (const fn of backHandlers) { try { if (fn()) return true; } catch (e) { console.error(e); } }
+    if (!$('#loading').hidden) return true; // sedang memproses: jangan keluar
     return false;
   };
+  window.appBack = window.handleAndroidBack; // nama lama
+
+  // ---------- brand laptop (deteksi otomatis dari nama; field "brand" opsional untuk override) ----------
+  const BRAND_RULES = [
+    ['Lenovo', /\b(LENOVO|THINKPAD|IDEAPAD|THINKBOOK|YOGA|LEGION|LOQ)\b/],
+    ['Dell', /\b(DELL|LATITUDE|INSPIRON|VOSTRO|XPS|PRECISION|ALIENWARE)\b/],
+    ['HP', /\b(HP|HEWLETT|ELITEBOOK|PROBOOK|PAVILION|ENVY|OMEN|VICTUS|ZBOOK|SPECTRE|COMPAQ|CHROMEBOOK HP)\b/],
+    ['Acer', /\b(ACER|ASPIRE|SWIFT|NITRO|PREDATOR|TRAVELMATE|EXTENSA)\b/],
+    ['ASUS', /\b(ASUS|VIVOBOOK|ZENBOOK|ROG|TUF|EXPERTBOOK|EEEPC|STRIX)\b/],
+    ['Apple', /\b(APPLE|MACBOOK|IMAC)\b/],
+    ['MSI', /\b(MSI)\b/],
+    ['Toshiba', /\b(TOSHIBA|DYNABOOK|PORTEGE|TECRA|SATELLITE)\b/],
+    ['Microsoft', /\b(MICROSOFT|SURFACE)\b/],
+    ['Samsung', /\b(SAMSUNG|GALAXY BOOK)\b/],
+    ['Fujitsu', /\b(FUJITSU|LIFEBOOK)\b/],
+    ['Panasonic', /\b(PANASONIC|TOUGHBOOK)\b/],
+    ['Axioo', /\b(AXIOO)\b/], ['Advan', /\b(ADVAN)\b/], ['Huawei', /\b(HUAWEI|MATEBOOK)\b/], ['Xiaomi', /\b(XIAOMI|REDMIBOOK)\b/],
+    ['Infinix', /\b(INFINIX|INBOOK)\b/], ['Sony', /\b(SONY|VAIO)\b/], ['Zyrex', /\b(ZYREX)\b/],
+    ['Epson', /\b(EPSON)\b/], ['Canon', /\b(CANON|PIXMA)\b/], ['Brother', /\b(BROTHER)\b/],
+  ];
+  const BRAND_LAIN = 'Lainnya';
+  function detectBrand(nama) {
+    const t = ' ' + String(nama || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
+    const hit = BRAND_RULES.find(([, re]) => re.test(t));
+    return hit ? hit[0] : BRAND_LAIN;
+  }
+  /** brand unit: field "brand" (override manual) → deteksi dari nama → "Lainnya" */
+  function brandOf(it) {
+    const b = String((it && it.brand) || '').trim();
+    if (b) { const known = BRAND_RULES.find(([n]) => n.toUpperCase() === b.toUpperCase()); return known ? known[0] : b; }
+    return detectBrand(it && it.nama);
+  }
+
+  // ---------- ringkasan spek pendek: prosesor · ram · penyimpanan ----------
+  const SPEC_MATCH = {
+    prosesor: (s) => s.icon === 'cpu' || /proses|cpu|processor/i.test(s.label || ''),
+    ram: (s) => s.icon === 'ram' || /^\s*ram\b|memori/i.test(s.label || ''),
+    penyimpanan: (s) => s.icon === 'ssd' || s.icon === 'hdd' || /penyimpanan|storage|ssd|hdd|nvme/i.test(s.label || ''),
+    layar: (s) => s.icon === 'layar' || /layar|display|screen/i.test(s.label || ''),
+  };
+  function specVal(it, k) {
+    const sp = ((it && it.specs) || []).filter((s) => String(s.value || '').trim());
+    const hit = sp.find(SPEC_MATCH[k]);
+    if (hit) return String(hit.value).trim();
+    const direct = it && it[k]; // data impor lama berbentuk kolom
+    return direct ? String(direct).trim() : '';
+  }
+  const shortCpu = (v) => String(v || '').replace(/\([^)]*\)/g, ' ').replace(/\b(Intel|AMD|Processor|Prosesor|CPU|®|™)\b/gi, ' ')
+    .replace(/\bCore\s+(?=i\d)/i, '').replace(/\s+/g, ' ').trim();
+  const shortTxt = (v, max) => { const t = String(v || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
+  /** 1 baris spek pendek, mis. "i5-8365U · 8GB DDR4 · SSD 256GB" */
+  function spekPendek(it) {
+    return [shortTxt(shortCpu(specVal(it, 'prosesor')), 22), shortTxt(specVal(it, 'ram'), 14), shortTxt(specVal(it, 'penyimpanan'), 16)].filter(Boolean).join(' · ');
+  }
+
+  // ---------- bagikan banyak gambar sekaligus (Batch Poster) ----------
+  /** list = [{ dataUrl, name }]. Android: ACTION_SEND_MULTIPLE image/png. Browser: Web Share (files) → unduh berurutan. */
+  async function shareImages(list, text) {
+    if (!list.length) return 'KOSONG';
+    if (isApp && window.AndroidBridge.commitShareBatch) {
+      window.AndroidBridge.beginShareBatch();
+      for (const x of list) {
+        const r = window.AndroidBridge.addShareFile(x.dataUrl, x.name);
+        if (r !== 'OK') { toast(r); return r; }
+        await new Promise((res) => setTimeout(res, 20));
+      }
+      return window.AndroidBridge.commitShareBatch(text || '');
+    }
+    try {
+      const files = [];
+      for (const x of list) { const blob = await (await fetch(x.dataUrl)).blob(); files.push(new File([blob], x.name, { type: 'image/png' })); }
+      if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: text || '' }); return 'OK'; }
+    } catch (e) { if (e && e.name === 'AbortError') return 'BATAL'; }
+    for (const x of list) { await saveImage(x.dataUrl, x.name); await new Promise((res) => setTimeout(res, 350)); }
+    toast(`${list.length} poster diunduh, kirim manual lewat WhatsApp`);
+    return 'OK';
+  }
+
+  // ---------- ambil URL eksternal (Cari Foto Produk) ----------
+  // APK: lewat jembatan Android (tanpa batasan CORS). Browser/PWA: fetch biasa (bisa diblokir CORS → pakai cadangan).
+  const httpWait = new Map();
+  window.__lbHttp = (id, status, mime, b64) => { const cb = httpWait.get(id); httpWait.delete(id); if (cb) cb({ status, mime, b64 }); };
+  /** → { status, mime, blob }  (throw bila gagal jaringan / CORS) */
+  async function fetchExternal(url, headers) {
+    if (isApp && window.AndroidBridge.httpGet) {
+      const id = Store.uid();
+      const r = await new Promise((res, rej) => {
+        const t = setTimeout(() => { httpWait.delete(id); rej(new Error('waktu habis')); }, 40000);
+        httpWait.set(id, (v) => { clearTimeout(t); res(v); });
+        window.AndroidBridge.httpGet(id, url, JSON.stringify(headers || {}));
+      });
+      if (r.status <= 0) throw new Error(String(r.mime || '').replace(/^error\//, '') || 'gagal mengambil data');
+      const bin = atob(r.b64 || ''); const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return { status: r.status, mime: r.mime, blob: new Blob([u8], { type: String(r.mime || '').split(';')[0] }) };
+    }
+    let res;
+    try { res = await fetch(url, { headers: headers || {}, mode: 'cors', credentials: 'omit' }); }
+    catch (e) { const err = new Error('diblokir browser (CORS) atau tidak ada koneksi'); err.cors = true; throw err; }
+    return { status: res.status, mime: res.headers.get('content-type') || '', blob: await res.blob() };
+  }
 
   window.App = {
     $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, TOKO, isApp,
+    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal,
+    get currentTab() { return current; },
   };
 })();

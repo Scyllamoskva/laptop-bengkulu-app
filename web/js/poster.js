@@ -102,9 +102,40 @@
       </div>`;
   }
 
+  // ---------- kalimat jualan otomatis (bila deskripsi kosong) ----------
+  // Tidak pernah ditulis balik ke database; deskripsi manual / dari JSON selalu diutamakan.
+  const specText = (s, re, lre) => {
+    const sp = (s.specs || []).find((x) => String(x.value || '').trim() && (re.test(x.icon || '') || lre.test(x.label || '')));
+    return sp ? String(sp.value) : '';
+  };
+  function autoTagline(s) {
+    const nama = String(s.nama || '').toUpperCase();
+    if (!nama.trim()) return '';
+    const bisnis = /THINKPAD|PROBOOK|ELITEBOOK|LATITUDE/.test(nama);
+    const perf = /\bTUF\b|\bROG\b/.test(nama);
+    const ramV = specText(s, /^ram$/, /^\s*ram|memori/i);
+    const stV = specText(s, /^(ssd|hdd)$/, /penyimpanan|storage|ssd|hdd/i);
+    const ramM = /(\d+)\s*GB/i.exec(ramV);
+    const stM = /(\d+(?:[.,]\d+)?)\s*(GB|TB)/i.exec(stV);
+    const stJenis = /hdd|hard/i.test(stV) && !/ssd|nvme/i.test(stV) ? 'HDD' : 'SSD';
+    const kap = [ramM ? `RAM ${ramM[1]}GB` : '', stM ? `${stJenis} ${stM[1]}${stM[2].toUpperCase()}` : ''].filter(Boolean).join(' & ');
+    const head = bisnis ? 'Laptop bisnis tangguh' : perf ? 'Laptop performa tinggi' : 'Laptop andal untuk harian';
+    const tail = bisnis ? 'siap kerja!' : perf ? 'siap gaming & editing!' : 'lancar untuk belajar!';
+    const out = kap ? `${head}, ${kap} ${tail}` : `${head}, ${tail}`;
+    return out.split(/\s+/).slice(0, 12).join(' ');
+  }
+  /** deskripsi kapsul: manual bila ada (selain kata "second/2nd/bekas" saja), selain itu kalimat otomatis */
+  function captionOf(s) {
+    const d = String(s.deskripsi || '').trim();
+    if (d && !/^(\(?\s*(second|2nd|seken|bekas)\s*\)?[.!]?)$/i.test(d)) return d;
+    return autoTagline(s);
+  }
+
   /** Membuat HTML poster ke dalam elemen el (ukuran 1080x1440). */
   function render(el, s, photoUrl) {
-    const hasCap = !!(s.deskripsi || '').trim();
+    el.classList.remove('pg'); el.style.height = '';
+    const caption = captionOf(s);
+    const hasCap = !!caption;
     const zoom = Math.max(0.5, Math.min(1.6, Number(s.zoom) || 1));
     const geser = Number(s.geserY) || 0;
     const photo = photoUrl
@@ -119,7 +150,7 @@
       <div class="p-card">
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
-          ${hasCap ? `<div class="p-capsule">${esc(s.deskripsi)}</div>` : ''}
+          ${hasCap ? `<div class="p-capsule">${esc(caption)}</div>` : ''}
           <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
@@ -194,68 +225,80 @@
     return canvas.toDataURL('image/png');
   }
 
-  // ======================= MODE B: KATALOG GRID =======================
+  // ======================= MODE B: KATALOG GRID (2–9 unit, 2 kolom) =======================
+  // Tiap kartu: bar atas (nomor bulat merah + judul di pita biru tua), tengah foto kiri + spek kanan, bawah pita harga merah.
+  // Tinggi kanvas mengikuti jumlah baris (tidak dipaksa 9 kotak). Jumlah ganjil → kartu terakhir melebar penuh.
+  const G = { top: 352, title: 70, card: 372, gap: 16, foot: 286 };
   function gridSpecs(it) {
     const sp = (it.specs || []).filter((x) => (x.value || '').trim());
     const pick = [];
-    ['cpu', 'ram', 'ssd', 'hdd', 'gpu', 'layar'].forEach((k) => sp.forEach((x) => { if (x.icon === k && !pick.includes(x) && pick.length < 3) pick.push(x); }));
-    sp.forEach((x) => { if (!pick.includes(x) && pick.length < 3) pick.push(x); });
-    return pick;
+    const take = (pred) => { const x = sp.find((y) => !pick.includes(y) && pred(y)); if (x && pick.length < 5) pick.push(x); };
+    take((x) => x.icon === 'cpu' || /proses|cpu/i.test(x.label || ''));
+    take((x) => x.icon === 'ram' || /^\s*ram/i.test(x.label || ''));
+    take((x) => x.icon === 'ssd' || x.icon === 'hdd' || /penyimpanan|storage/i.test(x.label || ''));
+    take((x) => x.icon === 'layar' || /layar|display/i.test(x.label || ''));
+    take((x) => x.icon === 'os' || x.icon === 'keyboard' || /os|windows|sistem|keyboard/i.test(x.label || ''));
+    take((x) => x.icon === 'gpu');
+    sp.forEach((x) => { if (pick.length < 4 && !pick.includes(x)) pick.push(x); });
+    return pick.slice(0, 5).map((x) => ({ icon: x.icon, value: String(x.value).length > 46 ? String(x.value).slice(0, 44) + '…' : String(x.value) }));
   }
-  function gridGaransi(g) {
-    if (g === 'non') return '<span class="g-tag non">SIAP PAKAI</span>';
-    return `<span class="g-tag">GARANSI ${g === '3' ? 3 : 1} BLN</span>`;
+  const gTag = (g) => (g === 'non' ? '<span class="gc-g non">NON GARANSI</span>' : `<span class="gc-g">GARANSI ${g === '3' ? 3 : 1} BLN</span>`);
+  /** garansi seragam (1/3 bulan) → badge di header; selain itu null (badge per kartu) */
+  function uniformGaransi(items) {
+    const g = items.map((x) => (x.garansi === 'non' ? 'non' : x.garansi === '3' ? '3' : '1'));
+    return g.length && g.every((x) => x === g[0]) && g[0] !== 'non' ? g[0] : null;
   }
-  /** items: [{...stok, photo}] 4–9 unit; opts: {judul} */
+  function gridHeight(n) {
+    const rows = Math.max(1, Math.ceil(n / 2));
+    return G.top + G.title + rows * G.card + (rows - 1) * G.gap + G.foot;
+  }
+  /** items: [{...stok, photo}] 2–9 unit; opts: {judul}. Mengembalikan tinggi kanvas (px). */
   function renderGrid(el, items, opts) {
     const n = items.length;
-    const cols = n <= 4 ? 2 : 3;
-    const rows = Math.max(1, Math.ceil(n / cols));
+    const rows = Math.max(1, Math.ceil(n / 2));
+    const H = gridHeight(n);
     const judul = (opts && opts.judul) || 'KATALOG LAPTOP READY STOK';
+    const ug = uniformGaransi(items);
+    el.classList.add('pg');
+    el.style.height = H + 'px';
     el.innerHTML = `${headerHTML()}
-      <div class="p-badge"><div class="in"><div class="t1">READY</div><div class="t2">STOK</div></div></div>
+      ${ug ? badgeHTML(ug) : '<div class="p-badge"><div class="in"><div class="t1">READY</div><div class="t2">STOK</div></div></div>'}
       <div class="p-plane">${PLANE}</div>
-      <div class="g-wrap">
+      <div class="g-wrap" style="height:${H - G.top - G.foot + 6}px">
         <div class="g-title">${esc(judul)}</div>
-        <div class="g-grid c${cols}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);">
-          ${items.map((it) => `<div class="g-card">
-            <div class="g-photo">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${gridGaransi(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
-            <div class="g-name">${esc(it.nama)}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</div>
-            <div class="g-specs">${gridSpecs(it).map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
-            <div class="g-price">RP. ${rupiah(it.harga)}</div>
+        <div class="g-grid" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(${rows},${G.card}px);gap:${G.gap}px;">
+          ${items.map((it, i) => `<div class="gc${n % 2 === 1 && i === n - 1 ? ' full' : ''}"${n % 2 === 1 && i === n - 1 ? ' style="grid-column:1 / -1"' : ''}>
+            <div class="gc-top"><div class="gc-no">${String(i + 1).padStart(2, '0')}</div><div class="gc-tt"><span class="tx">${esc(it.nama)}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</span></div></div>
+            <div class="gc-mid">
+              <div class="gc-ph">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${ug ? '' : gTag(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
+              <div class="gc-sp">${gridSpecs(it).map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
+            </div>
+            <div class="gc-pr">RP. ${rupiah(it.harga)}</div>
           </div>`).join('')}
         </div>
       </div>
-      <div class="g-note">Garansi Toko Amanah sesuai keterangan tiap unit • Stok terbatas, tanyakan ketersediaan via WhatsApp</div>
+      <div class="g-note">${ug ? `Garansi Toko Amanah: Mesin &amp; Part ${ug} Bulan` : 'Garansi Toko Amanah sesuai keterangan tiap unit'} • Stok terbatas, tanyakan via WhatsApp</div>
       ${footerHTML()}`;
-    fitGrid(el, cols);
+    fitGrid(el);
+    return H;
   }
-  function fitGrid(el, cols) {
-    const base = cols === 2 ? 1 : 0.8;
-    el.querySelectorAll('.g-card').forEach((card) => {
-      const name = card.querySelector('.g-name');
-      const sp = card.querySelector('.g-specs');
-      const photo = card.querySelector('.g-photo');
-      const pr = card.querySelector('.g-price');
-      pr.style.fontSize = Math.round(44 * base) + 'px';
-      let fs = Math.round(38 * base);
-      const setName = () => { name.style.fontSize = fs + 'px'; };
-      setName();
-      // nama maksimal 2 baris
-      while (fs > 16 && name.offsetHeight > fs * 1.04 * 2 + 2) { fs--; setName(); }
-      let ss = Math.round(23 * base);
-      const apply = () => sp.querySelectorAll('.g-sp').forEach((r) => {
+  function fitGrid(el) {
+    el.querySelectorAll('.gc').forEach((card) => {
+      const tt = card.querySelector('.gc-tt'), tx = tt.querySelector('.tx');
+      let fs = card.classList.contains('full') ? 36 : 30;
+      const setT = () => { tx.style.fontSize = fs + 'px'; };
+      setT();
+      while (fs > 15 && (tx.offsetHeight > tt.clientHeight || tx.scrollWidth > tt.clientWidth)) { fs--; setT(); }
+      const sp = card.querySelector('.gc-sp');
+      const rowsEl = [...sp.querySelectorAll('.g-sp')];
+      let ss = card.classList.contains('full') ? 24 : 21;
+      const apply = () => rowsEl.forEach((r) => {
         r.style.fontSize = ss + 'px';
-        const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.3) + 'px'; i.style.padding = Math.round(ss * 0.2) + 'px';
+        const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.45) + 'px'; i.style.padding = Math.round(ss * 0.24) + 'px';
       });
       apply();
-      // foto minimal 38% tinggi kartu
-      const minPhoto = card.clientHeight * 0.34;
-      const floor = Math.round(18 * base);
-      while (ss > floor && photo.clientHeight < minPhoto) { ss--; apply(); }
-      const rows = [...sp.querySelectorAll('.g-sp')];
-      while (rows.length > 1 && photo.clientHeight < minPhoto) { rows.pop().remove(); }
-      while (fs > Math.round(26 * base) && photo.clientHeight < minPhoto) { fs--; setName(); }
+      while (ss > 13 && sp.scrollHeight > sp.clientHeight + 1) { ss--; apply(); }
+      while (rowsEl.length > 3 && sp.scrollHeight > sp.clientHeight + 1) { rowsEl.pop().remove(); }
     });
   }
   async function exportGridPNG(items, opts, scale) {
@@ -263,16 +306,18 @@
     const stage = document.getElementById('exportStage');
     stage.innerHTML = '<div class="poster"></div>';
     const el = stage.firstChild;
-    renderGrid(el, items, opts);
+    const H = renderGrid(el, items, opts);
+    stage.style.height = H + 'px';
     await Promise.all(items.filter((x) => x.photo).map((x) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = x.photo; })));
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((r) => setTimeout(r, 80));
+    // seluruh kanvas (header + baris pertama s/d footer) dirender utuh dari y=0
     const canvas = await html2canvas(el, {
       scale: scale || 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
-      width: 1080, height: 1440, windowWidth: 1200, windowHeight: 1600, scrollX: 0, scrollY: 0,
+      width: 1080, height: H, windowWidth: 1200, windowHeight: H + 200, scrollX: 0, scrollY: 0,
     });
-    stage.innerHTML = '';
+    stage.innerHTML = ''; stage.style.height = '';
     return canvas.toDataURL('image/png');
   }
 
-  window.Poster = { render, exportPNG, renderGrid, exportGridPNG, rupiah };
+  window.Poster = { render, exportPNG, renderGrid, exportGridPNG, gridHeight, rupiah, autoTagline, captionOf };
 })();
