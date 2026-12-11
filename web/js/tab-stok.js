@@ -456,6 +456,7 @@
     bukti: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"/><path d="M8 8h8M8 12h8"/>',
     del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    teks: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 19 5-5-2-2-5 5v2Z"/>',
     chev: '<path d="m9 6 6 6-6 6"/>',
     trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
     k_laptop: '<rect x="4" y="4.5" width="16" height="11" rx="1.6"/><path d="M2 19h20"/>',
@@ -482,6 +483,7 @@
       ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
       ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
       ${row('riwayat', 'riwayat', 'Riwayat unit')}
+      ${row('teks', 'teks', 'Teks Jualan (WA / caption / marketplace)')}
       ${it.photoId || (it.photoIds || []).length ? row('foto', 'foto', 'Kirim Foto') : ''}
       ${it.sumber && it.sumber.jenis === 'konsumen' ? row('bukti', 'bukti', 'Bukti Beli', 'owner-only') : ''}
       ${row('del', 'del', 'Hapus', 'danger')}
@@ -802,6 +804,7 @@
         App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY');
         document.dispatchEvent(new CustomEvent('stokchange')); break;
       case 'riwayat': App.StokPlus.riwayatSheet(it); break;
+      case 'teks': App.Promo.teksSheet([it]); break;
       case 'bukti': App.openWA(App.StokPlus.buktiBeliText(it), (it.sumber && it.sumber.wa) || ''); break;
       case 'foto': {
         const ids = [it.photoId].concat(it.photoIds || []).filter(Boolean);

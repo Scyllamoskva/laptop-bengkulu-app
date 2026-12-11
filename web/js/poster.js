@@ -3,18 +3,18 @@
   const I = window.ICONS;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  const DECO_TL = `<svg viewBox="0 0 210 470" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  const DECO_TL0 = `<svg viewBox="0 0 210 470" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E6BFF"/><stop offset="1" stop-color="#0A2FA8"/></linearGradient></defs>
     <path d="M0 0h70c-20 40 10 70 -20 110 -30 40 -10 70 30 110 40 40 30 100 -10 140 -30 30 -40 70 -70 110z" fill="url(#dB)"/>
     <path d="M0 210c40 20 70 60 60 110 -8 40 -40 70 -60 90" fill="none" stroke="#fff" stroke-width="14" opacity=".85"/>
   </svg>`;
-  const DECO_TR = `<svg viewBox="0 0 170 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  const DECO_TR0 = `<svg viewBox="0 0 170 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF2A2A"/><stop offset="1" stop-color="#B80012"/></linearGradient></defs>
     <path d="M60 0h110v400c-50-10 -80-40 -70-80 10-40 50-60 40-100 -10-40 -70-40 -70-90 0-40 40-60 20-90 -10-15 -20-25 -30-40z" fill="url(#dR)"/>
     <path d="M100 0c20 40 -20 70 10 110" fill="none" stroke="#fff" stroke-width="10" opacity=".85"/>
   </svg>`;
-  const DECO_BL = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 40c40 0 70 30 60 70 -4 20 10 30 20 40H0z" fill="#1E4FE0"/></svg>`;
-  const DECO_BR = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 30c-40 0 -70 30 -60 70 4 20 -10 35 -20 50h80z" fill="#D90429"/></svg>`;
+  const DECO_BL0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 40c40 0 70 30 60 70 -4 20 10 30 20 40H0z" fill="#1E4FE0"/></svg>`;
+  const DECO_BR0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 30c-40 0 -70 30 -60 70 4 20 -10 35 -20 50h80z" fill="#D90429"/></svg>`;
   const DOTS = (() => {
     let c = '';
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) c += `<circle cx="${12 + k * 24}" cy="${12 + r * 24}" r="5" fill="#0A2472"/>`;
@@ -24,6 +24,64 @@
     <path d="M14 122c10-30 40-30 50-46 8-14 30-18 50-26" fill="none" stroke="#0A2472" stroke-width="3" stroke-dasharray="9 8" stroke-linecap="round"/>
     <path d="M168 6L92 44l22 10z" fill="#3A8DFF"/><path d="M168 6l-54 48 10 30z" fill="#1565C0"/><path d="M168 6L114 54l40 16z" fill="#62B0FF"/>
   </svg>`;
+
+  // ======================= PR 12: opsi tampilan (tema musiman, watermark, font, teks besar) =======================
+  const TEMA = {
+    standar: { nama: 'Standar (biru–merah)', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    ramadhan: { nama: 'Ramadhan', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'BERKAH RAMADHAN, HARGA BERSAHABAT', script: 'Selamat Menunaikan <span class="red">Ibadah</span> Puasa', orn: 'bulan' },
+    lebaran: { nama: 'Idul Fitri', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'PROMO SPESIAL IDUL FITRI', script: 'Mohon Maaf <span class="red">Lahir</span> &amp; Batin', orn: 'bulan' },
+    merdeka: { nama: 'HUT Kemerdekaan RI', a: ['#FF2A2A', '#B80012'], b: ['#FF2A2A', '#B80012'], bl: '#D90429', br: '#D90429', ribbon: 'PROMO HUT KEMERDEKAAN RI', script: 'Merdeka <span class="red">Kerja</span> &amp; Belajar!', orn: 'bendera' },
+    sekolah: { nama: 'Tahun Ajaran Baru', a: ['#38BDF8', '#0369A1'], b: ['#FB923C', '#C2410C'], bl: '#0284C7', br: '#EA580C', ribbon: 'PROMO TAHUN AJARAN BARU', script: 'Siap <span class="red">Sekolah</span> &amp; Kuliah!' },
+    akhirtahun: { nama: 'Akhir Tahun', a: ['#8B5CF6', '#4C1D95'], b: ['#F5C542', '#A67C00'], bl: '#6D28D9', br: '#C99A06', ribbon: 'PROMO AKHIR TAHUN', script: 'Tahun Baru, <span class="red">Laptop</span> Baru!', orn: 'bintang' },
+  };
+  const OPT_DEF = { tema: 'standar', wm: false, font: 'condensed', teks: 'normal' };
+  let OPT = Object.assign({}, OPT_DEF);
+  function setOpt(o) { OPT = Object.assign({}, OPT_DEF, o || {}); if (!TEMA[OPT.tema]) OPT.tema = 'standar'; }
+  const tema = () => TEMA[OPT.tema] || TEMA.standar;
+  const recolor = (svg, from, to) => from.reduce((a, c, i) => a.split(c).join(to[i]), svg);
+  function decoSet() {
+    const t = tema();
+    return {
+      tl: recolor(DECO_TL0, ['#2E6BFF', '#0A2FA8'], t.a), tr: recolor(DECO_TR0, ['#FF2A2A', '#B80012'], t.b),
+      bl: recolor(DECO_BL0, ['#1E4FE0'], [t.bl]), br: recolor(DECO_BR0, ['#D90429'], [t.br]),
+    };
+  }
+  const ORN = {
+    bulan: `<svg viewBox="0 0 170 130" xmlns="http://www.w3.org/2000/svg"><path d="M112 8a56 56 0 1 0 42 96A46 46 0 1 1 112 8z" fill="#D4A017"/><path d="M58 20l6 14 15 1-12 9 4 15-13-8-13 8 4-15-12-9 15-1z" fill="#F5C542"/><path d="M30 70l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z" fill="#10B981"/></svg>`,
+    bendera: `<svg viewBox="0 0 170 130" xmlns="http://www.w3.org/2000/svg"><rect x="34" y="6" width="6" height="122" rx="3" fill="#0A2472"/><path d="M40 10h110v40H40z" fill="#E10600"/><path d="M40 50h110v40H40z" fill="#fff" stroke="#C9D0E2" stroke-width="2"/></svg>`,
+    bintang: `<svg viewBox="0 0 170 130" xmlns="http://www.w3.org/2000/svg"><path d="M120 6l9 22 24 2-18 15 6 23-21-12-21 12 6-23-18-15 24-2z" fill="#F5C542"/><path d="M50 50l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#8B5CF6"/><circle cx="150" cy="100" r="8" fill="#F5C542"/><circle cx="24" cy="24" r="6" fill="#8B5CF6"/></svg>`,
+  };
+  /** kelas tampilan di elemen .poster (tema, font judul, teks besar) */
+  function setCls(el, grid) {
+    el.className = 'poster' + (grid ? ' pg' : '') + ` tm-${OPT.tema} fj-${OPT.font} tk-${OPT.teks}`;
+  }
+  /** watermark toko (diagonal, transparan) di atas foto: mencegah foto dipakai toko lain */
+  function wmHTML() {
+    if (!OPT.wm) return '';
+    const line = Array(4).fill('LAPTOP BENGKULU • 0853-6862-5619').join(' • ');
+    return `<div class="p-wm"><div class="wm-in">${Array(9).fill(`<div>${line}</div>`).join('')}</div></div>`;
+  }
+  /** label hemat otomatis: 500000 → "500RB", 1250000 → "1,25JT" */
+  function singkatRp(n) {
+    n = Math.round(Number(n) || 0);
+    if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + 'JT';
+    return Math.round(n / 1000) + 'RB';
+  }
+  const coretOf = (s) => (Number(s.hargaCoret) > Number(s.harga) ? Number(s.hargaCoret) : 0);
+  function priceHTML(s) {
+    const c = coretOf(s);
+    return c ? `<span class="pc">RP. ${rupiah(c)}<i></i></span><span>RP. ${rupiah(s.harga)}</span>` : `RP. ${rupiah(s.harga)}`;
+  }
+  /** stiker promo bulat di pojok foto (harga coret / label promo) */
+  function promoHTML(s, small) {
+    const c = coretOf(s);
+    const lbl = String(s.promoLabel || '').trim() || (c ? 'HEMAT ' + singkatRp(c - Number(s.harga)) : '');
+    if (!lbl || s.status === 'terjual') return '';
+    const w = lbl.toUpperCase().split(/\s+/); const h = Math.ceil(w.length / 2);
+    const sd = s.promoSampai ? new Date(s.promoSampai + 'T00:00:00') : null;
+    const sdTx = sd && !isNaN(sd) ? 's/d ' + sd.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+    return `<div class="p-promo${small ? ' sm' : ''}"><div class="pr-in"><b>${esc(w.slice(0, h).join(' '))}</b><b class="big">${esc(w.slice(h).join(' '))}</b>${sdTx ? `<small>${esc(sdTx)}</small>` : ''}</div></div>`;
+  }
 
   function rupiah(n) {
     const v = Math.round(Number(n) || 0);
@@ -53,15 +111,17 @@
   function specsHTML(specs) {
     const list = (specs || []).filter((x) => (x.value || '').trim() || (x.label || '').trim());
     return list.map((x) => `<div class="p-spec"><div class="ic">${I.SPEC[x.icon] || I.SPEC.fitur}</div>
-      <div class="txt">${x.label && x.label.trim() ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
+      <div class="txt">${x.label && x.label.trim() && OPT.teks !== 'besar' ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
   }
 
+  const planeHTML = () => ORN[tema().orn] || PLANE;
   const SOLD = '<div class="sold-stamp"><div class="ss"><span>SOLD OUT</span></div></div>';
   function headerHTML() {
-    return `      <div class="deco deco-tl">${DECO_TL}</div>
-      <div class="deco deco-tr">${DECO_TR}</div>
-      <div class="deco deco-bl">${DECO_BL}</div>
-      <div class="deco deco-br">${DECO_BR}</div>
+    const d = decoSet(), t = tema();
+    return `      <div class="deco deco-tl">${d.tl}</div>
+      <div class="deco deco-tr">${d.tr}</div>
+      <div class="deco deco-bl">${d.bl}</div>
+      <div class="deco deco-br">${d.br}</div>
 
       <div class="p-logo">${I.LOGO_FULL}</div>
       <div class="p-dots">${DOTS}</div>
@@ -69,8 +129,8 @@
       <div class="p-head"><div class="tilt">
         <div class="h1">KOLEKSI LAPTOP</div>
         <div class="h2">BERKUALITAS</div>
-        <div class="ribbon">PERFORMA TERBAIK, HARGA BERSAHABAT</div>
-        <div class="script">Untuk Kerja, <span class="red">Belajar</span> &amp; Hiburan</div>
+        <div class="ribbon">${t.ribbon || 'PERFORMA TERBAIK, HARGA BERSAHABAT'}</div>
+        <div class="script">${t.script || 'Untuk Kerja, <span class="red">Belajar</span> &amp; Hiburan'}</div>
       </div></div>`;
   }
   function footerHTML() {
@@ -141,7 +201,7 @@
 
   /** Membuat HTML poster ke dalam elemen el (ukuran 1080x1440). */
   function render(el, s, photoUrl) {
-    el.classList.remove('pg'); el.style.height = '';
+    setCls(el, false); el.style.height = '';
     const caption = captionOf(s);
     const hasCap = !!caption;
     const zoom = Math.max(0.5, Math.min(1.6, Number(s.zoom) || 1));
@@ -153,16 +213,16 @@
 
     el.innerHTML = `${headerHTML()}
       ${badgeHTML(s.garansi, s.nonText)}
-      <div class="p-plane">${PLANE}</div>
+      <div class="p-plane">${planeHTML()}</div>
 
       <div class="p-card">
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
           ${hasCap ? `<div class="p-capsule">${esc(caption)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
-        <div class="p-price">RP. ${rupiah(s.harga)}</div>
+        <div class="p-price${coretOf(s) ? ' promo' : ''}">${priceHTML(s)}</div>
       </div>
 
       ${garansiHTML(s)}
@@ -200,7 +260,7 @@
     // ukuran ikon berdasarkan jumlah baris
     const ic = Math.max(52, Math.min(92, Math.floor(avail / n) - 10));
     let lb = Math.min(32, Math.max(19, Math.round(ic * 0.36)));
-    let vl = lb - 2;
+    let vl = OPT.teks === 'besar' ? Math.min(40, lb + 8) : lb - 2;
     const apply = () => rows.forEach((r) => {
       const i = r.querySelector('.ic');
       i.style.width = i.style.height = ic + 'px';
@@ -267,21 +327,21 @@
     const H = gridHeight(n);
     const judul = (opts && opts.judul) || 'KATALOG LAPTOP READY STOK';
     const ug = uniformGaransi(items);
-    el.classList.add('pg');
+    setCls(el, true);
     el.style.height = H + 'px';
     el.innerHTML = `${headerHTML()}
       ${ug ? badgeHTML(ug) : '<div class="p-badge"><div class="in"><div class="t1">READY</div><div class="t2">STOK</div></div></div>'}
-      <div class="p-plane">${PLANE}</div>
+      <div class="p-plane">${planeHTML()}</div>
       <div class="g-wrap" style="height:${H - G.top - G.foot + 6}px">
         <div class="g-title">${esc(judul)}</div>
         <div class="g-grid" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(${rows},${G.card}px);gap:${G.gap}px;">
           ${items.map((it, i) => `<div class="gc${n % 2 === 1 && i === n - 1 ? ' full' : ''}"${n % 2 === 1 && i === n - 1 ? ' style="grid-column:1 / -1"' : ''}>
             <div class="gc-top"><div class="gc-no">${String(i + 1).padStart(2, '0')}</div><div class="gc-tt"><span class="tx">${esc(it.nama)}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</span></div></div>
             <div class="gc-mid">
-              <div class="gc-ph">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>` : '<div class="g-ph">💻</div>'}${ug ? '' : gTag(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
+              <div class="gc-ph">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>${wmHTML()}` : '<div class="g-ph">💻</div>'}${promoHTML(it, true)}${ug ? '' : gTag(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
               <div class="gc-sp">${gridSpecs(it).map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
             </div>
-            <div class="gc-pr">RP. ${rupiah(it.harga)}</div>
+            <div class="gc-pr${coretOf(it) ? ' promo' : ''}">${priceHTML(it)}</div>
           </div>`).join('')}
         </div>
       </div>
@@ -299,7 +359,7 @@
       while (fs > 15 && (tx.offsetHeight > tt.clientHeight || tx.scrollWidth > tt.clientWidth)) { fs--; setT(); }
       const sp = card.querySelector('.gc-sp');
       const rowsEl = [...sp.querySelectorAll('.g-sp')];
-      let ss = card.classList.contains('full') ? 24 : 21;
+      let ss = (card.classList.contains('full') ? 24 : 21) + (OPT.teks === 'besar' ? 3 : 0);
       const apply = () => rowsEl.forEach((r) => {
         r.style.fontSize = ss + 'px';
         const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.45) + 'px'; i.style.padding = Math.round(ss * 0.24) + 'px';
@@ -327,5 +387,122 @@
     return canvas.toDataURL('image/png');
   }
 
-  window.Poster = { render, exportPNG, renderGrid, exportGridPNG, gridHeight, rupiah, autoTagline, captionOf };
+  // ======================= PR 12: POSTER BANDING 2 LAPTOP =======================
+  const BD_ROWS = [['prosesor', 'cpu', 'Prosesor'], ['grafis', 'gpu', 'Grafis'], ['ram', 'ram', 'RAM'], ['penyimpanan', 'ssd', 'Penyimpanan'], ['layar', 'layar', 'Layar']];
+  function renderBanding(el, items) {
+    setCls(el, false); el.style.height = '';
+    const sv = (it, k) => (window.App && App.specVal ? App.specVal(it, k) : '') || '–';
+    const sk = items.map((it) => (window.App && App.StokPlus ? App.StokPlus.skorPerforma(Object.assign({ kategori: 'laptop' }, it)) : null));
+    const col = (it, i) => `<div class="bd-col">
+        <div class="bd-top"><div class="bd-no">${i ? 'B' : 'A'}</div><div class="bd-nm"><span class="tx">${esc(it.nama || 'LAPTOP')}${it.kondisi ? ` <span class="kond">${esc(it.kondisi)}</span>` : ''}</span></div></div>
+        <div class="bd-ph">${it.photo ? `<div class="img" style="background-image:url('${it.photo}')"></div>${wmHTML()}` : '<div class="g-ph">💻</div>'}${promoHTML(it, true)}${gTag(it.garansi)}${it.status === 'terjual' ? SOLD : ''}</div>
+        <div class="bd-pr${coretOf(it) ? ' promo' : ''}">${priceHTML(it)}</div>
+      </div>`;
+    const rows = BD_ROWS.filter(([k]) => items.some((it) => sv(it, k) !== '–')).map(([k, ic, lb]) => `<div class="bd-row">
+        <div class="bd-v l">${esc(sv(items[0], k))}</div><div class="bd-k"><span class="gi">${I.SPEC[ic] || I.SPEC.fitur}</span><span>${lb}</span></div><div class="bd-v r">${esc(sv(items[1], k))}</div></div>`);
+    if (sk[0] || sk[1]) {
+      const a = sk[0] ? sk[0].skor : 0, b = sk[1] ? sk[1].skor : 0;
+      rows.push(`<div class="bd-row sk"><div class="bd-v l ${a > b ? 'win' : ''}">${a ? a + '/10' : '–'}${sk[0] ? `<small>${esc(sk[0].cocok)}</small>` : ''}</div><div class="bd-k"><span class="gi">${I.SPEC.cpu}</span><span>Performa</span></div><div class="bd-v r ${b > a ? 'win' : ''}">${b ? b + '/10' : '–'}${sk[1] ? `<small>${esc(sk[1].cocok)}</small>` : ''}</div></div>`);
+    }
+    el.innerHTML = `${headerHTML()}
+      <div class="p-badge"><div class="in"><div class="t1">PILIH</div><div class="t2">YANG PAS</div></div></div>
+      <div class="p-plane">${planeHTML()}</div>
+      <div class="bd-wrap">
+        <div class="g-title">BANDINGKAN SPESIFIKASINYA</div>
+        <div class="bd-cols">${items.map(col).join('')}<div class="bd-vs">VS</div></div>
+        <div class="bd-tbl">${rows.join('')}</div>
+      </div>
+      ${footerHTML()}`;
+    // judul: kecilkan sampai muat
+    el.querySelectorAll('.bd-nm').forEach((tt) => {
+      const tx = tt.querySelector('.tx'); let fs = 34;
+      tx.style.fontSize = fs + 'px';
+      while (fs > 16 && (tx.offsetHeight > tt.clientHeight || tx.scrollWidth > tt.clientWidth)) { fs--; tx.style.fontSize = fs + 'px'; }
+    });
+    const tbl = el.querySelector('.bd-tbl');
+    let fs = OPT.teks === 'besar' ? 38 : 33;
+    const apply = () => tbl.querySelectorAll('.bd-row:not(.sk) .bd-v').forEach((v) => { v.style.fontSize = fs + 'px'; });
+    apply();
+    while (fs > 15 && tbl.scrollHeight > tbl.clientHeight + 1) { fs--; apply(); }
+  }
+
+  // ======================= PR 12: POSTER TESTIMONI =======================
+  const STAR = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="#FFC300"/></svg>';
+  function renderTesti(el, t, photoUrl) {
+    setCls(el, false); el.style.height = '';
+    const n = Math.max(1, Math.min(5, Number(t.bintang) || 5));
+    el.innerHTML = `${headerHTML()}
+      <div class="p-badge"><div class="in"><div class="t1">TERIMA</div><div class="t2">KASIH</div></div></div>
+      <div class="p-plane">${planeHTML()}</div>
+      <div class="ts-wrap">
+        <div class="g-title">TESTIMONI PELANGGAN</div>
+        <div class="ts-ph">${photoUrl ? `<div class="img" style="background-image:url('${photoUrl}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO PELANGGAN</div><div style="font-size:26px;font-weight:600">dengan unit yang dibeli</div></div>'}</div>
+        <div class="ts-card">
+          <div class="ts-q">“</div>
+          <div class="ts-stars">${Array(n).fill(STAR).join('')}</div>
+          <div class="ts-tx">${esc(t.teks || 'Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!')}</div>
+          <div class="ts-nm">— ${esc(t.nama || 'Nama Pelanggan')}${t.kota ? ', ' + esc(t.kota) : ''}${t.unit ? `<span>membeli ${esc(t.unit)}</span>` : ''}</div>
+        </div>
+      </div>
+      ${footerHTML()}`;
+    const tx = el.querySelector('.ts-tx'), card = el.querySelector('.ts-card');
+    let fs = 38; tx.style.fontSize = fs + 'px';
+    while (fs > 20 && card.scrollHeight > card.clientHeight + 1) { fs--; tx.style.fontSize = fs + 'px'; }
+  }
+
+  /** render elemen poster 1080 x H apa pun ke PNG (dipakai banding & testimoni) */
+  async function exportWith(fn, photos, scale) {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const stage = document.getElementById('exportStage');
+    stage.innerHTML = '<div class="poster"></div>';
+    const el = stage.firstChild;
+    fn(el);
+    await Promise.all((photos || []).filter(Boolean).map((u) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = u; })));
+    await new Promise((r) => setTimeout(r, 60));
+    const H = el.offsetHeight || 1440;
+    const canvas = await html2canvas(el, { scale: scale || 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1080, height: H, windowWidth: 1200, windowHeight: H + 160, scrollX: 0, scrollY: 0 });
+    stage.innerHTML = '';
+    return canvas.toDataURL('image/png');
+  }
+  const exportBandingPNG = (items, scale) => exportWith((el) => renderBanding(el, items), items.map((x) => x.photo), scale);
+  const exportTestiPNG = (t, photo, scale) => exportWith((el) => renderTesti(el, t, photo), [photo], scale);
+
+  // ======================= PR 12: UKURAN GAMBAR (4:5 feed, 1:1, 9:16 status/story) =======================
+  const RASIO = { asli: null, '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
+  function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('gambar gagal dimuat')); i.src = src; }); }
+  /** tempatkan poster (utuh, tidak terpotong) di kanvas rasio lain dengan latar & pita toko */
+  async function compose(dataUrl, rasio, scale) {
+    const R = RASIO[rasio]; if (!R) return dataUrl;
+    const img = await loadImg(dataUrl);
+    const k = scale || img.width / 1080;
+    const W = Math.round(R[0] * k), H = Math.round(R[1] * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const t = tema();
+    const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, t.a[1]); grd.addColorStop(1, t.b[1]);
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    const story = rasio === '9:16';
+    const band = story ? Math.round(150 * k) : Math.round(18 * k);
+    const availH = H - band * 2, availW = W - (story ? Math.round(40 * k) : Math.round(36 * k));
+    const f = Math.min(availW / img.width, availH / img.height);
+    const w = Math.round(img.width * f), h = Math.round(img.height * f);
+    const x = Math.round((W - w) / 2), y = Math.round((H - h) / 2);
+    g.fillStyle = '#ffffff';
+    const r = Math.round(24 * k);
+    g.beginPath(); if (g.roundRect) g.roundRect(x - 6 * k, y - 6 * k, w + 12 * k, h + 12 * k, r); else g.rect(x - 6 * k, y - 6 * k, w + 12 * k, h + 12 * k); g.fill();
+    g.drawImage(img, x, y, w, h);
+    if (story) {
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${Math.round(64 * k)}px Oswald, Impact, sans-serif`;
+      g.fillText(t.ribbon ? t.ribbon.split(',')[0] : 'READY STOK • LAPTOP BENGKULU', W / 2, y / 2, W * 0.92);
+      g.font = `700 ${Math.round(46 * k)}px Barlow, Arial, sans-serif`;
+      g.fillText('Chat WA 0853-6862-5619', W / 2, y + h + (H - y - h) / 2 - 22 * k);
+      g.font = `600 ${Math.round(30 * k)}px Barlow, Arial, sans-serif`;
+      g.fillText('Balas status ini untuk tanya unit 👆', W / 2, y + h + (H - y - h) / 2 + 30 * k);
+    }
+    return c.toDataURL('image/png');
+  }
+
+  window.Poster = { render, exportPNG, renderGrid, exportGridPNG, gridHeight, rupiah, autoTagline, captionOf,
+    TEMA, setOpt, getOpt: () => Object.assign({}, OPT), renderBanding, exportBandingPNG, renderTesti, exportTestiPNG, compose, RASIO, singkatRp };
 })();

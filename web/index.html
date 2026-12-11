@@ -44,6 +44,8 @@
         <button type="button" class="active" data-mode="satuan">Poster Satuan</button>
         <button type="button" data-mode="grid">Katalog Grid</button>
         <button type="button" data-mode="batch">Batch Satuan</button>
+        <button type="button" data-mode="banding">Banding 2</button>
+        <button type="button" data-mode="testi">Testimoni</button>
       </div>
       <div class="card preview-card">
         <div class="preview-wrap" id="previewWrap">
@@ -65,6 +67,41 @@
           <option value="3">Sangat Tajam (3240 x 4320)</option>
           <option value="1.5">Ringan (1620 x 2160)</option>
         </select>
+        <details class="pz-opt" id="posterOpt">
+          <summary>🎨 Ukuran, Tema &amp; Tampilan Poster</summary>
+          <div class="grid2">
+            <div><label>Ukuran gambar</label><select id="fRasio">
+              <option value="asli">Asli 3:4 (katalog)</option>
+              <option value="4:5">4:5 Feed IG/FB</option>
+              <option value="1:1">1:1 Kotak</option>
+              <option value="9:16">9:16 Status WA / Story</option>
+            </select></div>
+            <div><label>Tema</label><select id="fTema"></select></div>
+          </div>
+          <div class="grid2">
+            <div><label>Font judul</label><select id="fFont">
+              <option value="condensed">Barlow Condensed (standar)</option>
+              <option value="oswald">Oswald (tegas)</option>
+              <option value="barlow">Barlow (lebar)</option>
+            </select></div>
+            <div><label>Teks spesifikasi</label><select id="fTeks">
+              <option value="normal">Normal (judul + isi)</option>
+              <option value="besar">Besar (isi saja)</option>
+            </select></div>
+          </div>
+          <label class="check"><input type="checkbox" id="fWm"> 💧 Watermark toko di foto (cegah foto dipakai toko lain)</label>
+          <p class="hint">Berlaku untuk semua mode poster. Ukuran selain 3:4 menaruh poster utuh di tengah (tidak terpotong); 9:16 menambah pita judul &amp; nomor WA untuk Status WA.</p>
+        </details>
+      </div>
+
+      <div class="card form" id="alatCard">
+        <div class="form-head"><h3>🧰 Alat Promosi</h3></div>
+        <div class="alat-grid">
+          <button type="button" class="btn ghost small" id="btnTeksJual">📝 Teks Jualan</button>
+          <button type="button" class="btn ghost small" id="btnLabelQR">🏷️ Label Harga QR</button>
+          <button type="button" class="btn ghost small" id="btnKartuNama">🪪 Kartu Nama QR</button>
+          <button type="button" class="btn ghost small" id="btnVideo">🎬 Video Poster</button>
+        </div>
       </div>
 
       <div class="card form" id="gridPanel" hidden>
@@ -74,6 +111,7 @@
         <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu; geser urutannya dengan tombol ‹ › di bawah.</p>
         <div class="action-row">
           <button type="button" class="btn ghost small" id="gAuto">Pilih 6 Terbaru</button>
+          <button type="button" class="btn ghost small" id="gSold">✅ Terjual 7 Hari</button>
           <button type="button" class="btn ghost small" id="gClear">Kosongkan</button>
         </div>
         <div class="grid-order" id="gridOrder" hidden></div>
@@ -85,9 +123,42 @@
         <p class="hint">Pilih beberapa unit laptop, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit dibuat sebagai Poster Satuan (1 harga, garansi dinamis, stempel SOLD OUT bila terjual) satu per satu, lalu disimpan / dibagikan sekaligus.</p>
         <div class="action-row">
           <button type="button" class="btn ghost small" id="bReady">Pilih READY (maks. 10)</button>
+          <button type="button" class="btn ghost small" id="bSold">✅ Terjual 7 Hari</button>
           <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
         </div>
         <div id="batchList" class="pick-grid"></div>
+      </div>
+
+      <div class="card form" id="bandingPanel" hidden>
+        <div class="form-head"><h3>Banding 2 Laptop</h3><span class="chip" id="bandingCount">0 dipilih</span></div>
+        <p class="hint">Ketuk 2 unit. Poster menampilkan foto, harga, dan spek berdampingan (A vs B) + skor performa bila prosesor dikenali. Cocok untuk calon pembeli yang ragu memilih.</p>
+        <div class="action-row"><button type="button" class="btn ghost small" id="bdSwap">⇄ Tukar A/B</button><button type="button" class="btn ghost small" id="bdClear">Kosongkan</button></div>
+        <div id="bandingList" class="pick-grid"></div>
+      </div>
+
+      <div class="card form" id="testiPanel" hidden>
+        <div class="form-head"><h3>Poster Testimoni</h3></div>
+        <label>Ambil dari nota (opsional)</label>
+        <select id="tNota"><option value="">— pilih pembeli dari riwayat nota —</option></select>
+        <label>Foto pelanggan / serah terima</label>
+        <div class="photo-pick">
+          <div class="thumb" id="tThumb"><span>Belum ada foto</span></div>
+          <div class="photo-btns">
+            <label class="btn navy file-btn">📷 Pilih Foto<input id="tFoto" type="file" accept="image/*" hidden></label>
+            <button class="btn ghost" id="tHapusFoto" type="button">Hapus Foto</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div><label>Nama pelanggan</label><input id="tNama" type="text" placeholder="Budi"></div>
+          <div><label>Kota (opsional)</label><input id="tKota" type="text" placeholder="Bengkulu"></div>
+        </div>
+        <label>Unit yang dibeli</label>
+        <input id="tUnit" type="text" placeholder="Lenovo ThinkPad T480">
+        <label>Kata-kata pelanggan</label>
+        <textarea id="tTeks" rows="3" placeholder="Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!"></textarea>
+        <label>Bintang</label>
+        <select id="tBintang"><option>5</option><option>4</option><option>3</option></select>
+        <p class="hint">Minta izin pelanggan sebelum fotonya dipakai untuk promosi.</p>
       </div>
 
       <div class="card form" id="singlePanel">
@@ -160,6 +231,16 @@
           <option value="ready">READY (tersedia)</option>
           <option value="terjual">TERJUAL (SOLD OUT) – tampilkan stempel di poster</option>
         </select>
+        <details class="pz-opt" id="promoBox">
+          <summary>🏷️ Promo / Harga Coret</summary>
+          <div class="grid2">
+            <div><label>Harga normal (dicoret)</label><input id="fCoret" type="text" inputmode="numeric" placeholder="harus &gt; harga jual"></div>
+            <div><label>Promo berlaku s/d</label><input id="fPromoSd" type="date"></div>
+          </div>
+          <label>Tulisan stiker promo</label>
+          <input id="fPromoLbl" type="text" maxlength="24" placeholder="kosong = otomatis HEMAT …RB / isi mis. CUCI GUDANG">
+          <p class="hint">Harga coret &amp; stiker tampil di poster, katalog grid, banding, dan teks WA. Kosongkan keduanya untuk mematikan promo.</p>
+        </details>
         <label class="check"><input type="checkbox" id="fSkor"> ⚡ Tampilkan skor performa di foto <small class="muted" id="fSkorPrev"></small></label>
         <div id="garansiPartBox">
           <label>Part yang digaransi</label>
@@ -635,6 +716,7 @@
 
   <script src="js/lib/html2canvas.min.js"></script>
   <script src="js/lib/jspdf.umd.min.js"></script>
+  <script src="js/lib/qrcode.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>

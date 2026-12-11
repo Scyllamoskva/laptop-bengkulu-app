@@ -33,8 +33,10 @@
     const ram = +((/(\d+)\s*gb/i.exec(ramT) || [])[1] || 0);
     if (ram) s += ram >= 32 ? 1.5 : ram >= 16 ? 1 : ram >= 8 ? 0 : -1;
     if (/ssd|nvme|m\.2/.test(disk)) s += 0.5; else if (/hdd|hard/.test(disk)) s -= 1;
-    if (/rtx|gtx|radeon\s*rx|\bmx\s?\d{3}|quadro|arc\s*a\d/.test(gpu)) s += 1;
-    s = Math.max(1, Math.min(10, Math.round(s)));
+    const dgpu = /rtx|gtx|radeon\s*rx|\bmx\s?\d{3}|quadro|arc\s*a\d/.test(gpu);
+    if (dgpu) s += 1;
+    // tanpa kartu grafis terpisah: maks. 8 (tidak disebut "gaming")
+    s = Math.max(1, Math.min(dgpu ? 10 : 8, Math.round(s)));
     const cocok = s <= 3 ? 'Office & Internet' : s <= 5 ? 'Office & Belajar' : s <= 7 ? 'Kerja & Multitasking' : s <= 8 ? 'Desain & Editing' : 'Gaming & Kerja Berat';
     return { skor: s, cocok };
   }

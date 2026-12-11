@@ -10,7 +10,7 @@
   const K = { state: 'dev_sync_state', log: 'dev_sync_log', peers: 'dev_peers', recv: 'dev_received_ids', pending: 'dev_pending_photos' };
   const HIST_KEY = 'lb_nota_riwayat';
   const MODAL_FIELDS = ['hargaModal', 'modal_kib', 'hargaMin', 'sumber']; // data internal: ikut paket hanya bila "Sertakan Harga Modal"
-  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'total', 'sub', 'hargaMin'];
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'total', 'sub', 'hargaMin', 'hargaCoret'];
   const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID', 'SERVIS_BARU', 'SERVIS_UPDATE'];
   const CREATES = ['TAMBAH', 'NOTA_BARU', 'SERVIS_BARU'];
   K.last = 'dev_last_packet';
@@ -234,7 +234,7 @@
     status: 'Status', sn: 'SN', specs: 'Spesifikasi', deskripsi: 'Deskripsi', garansi: 'Garansi', part: 'Part Garansi', photoHash: 'Foto', deletedAt: 'Dihapus',
     merek: 'Merek', kode: 'Kode', tipe: 'Tipe', satuan: 'Satuan', no: 'No. Nota', tanggal: 'Tanggal', total: 'Total', sub: 'Subtotal', items: 'Item',
     voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', catatan: 'Catatan',
-    tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', brand: 'Brand' };
+    tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', brand: 'Brand', hargaCoret: 'Harga Coret', promoLabel: 'Label Promo', promoSampai: 'Promo s/d' };
   const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId', 'updatedAt', 'stokDitawarkan'];
   const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS' };
   const ENT_IC = { laptop: '💻', cctv: '📹', nota: '🧾' };
