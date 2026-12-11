@@ -10,7 +10,7 @@
     closeSheet();
     const wrap = document.createElement('div');
     wrap.className = 'sheet-wrap';
-    wrap.innerHTML = `<div class="sheet${opt && opt.cls ? ' ' + opt.cls : ''}"><div class="sheet-head"><b>${esc(title)}</b><button type="button" class="sheet-x">✕</button></div>`
+    wrap.innerHTML = `<div class="sheet${opt && opt.cls ? ' ' + opt.cls : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><b>${esc(title)}</b><button type="button" class="sheet-x" aria-label="Tutup">✕</button></div>`
       + (opt && opt.top ? `<div class="sheet-top form">${opt.top}</div>` : '')
       + `<div class="sheet-body form">${bodyHTML}</div>`
       + (opt && opt.foot ? `<div class="sheet-foot">${opt.foot}</div>` : '') + '</div>';
@@ -29,6 +29,8 @@
   }
   // tombol Kembali Android: tutup lembar dialog yang terbuka
   App.onBack(() => closeSheet());
+  // keyboard (versi web/PC): Esc menutup lembar dialog yang terbuka
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheet) closeSheet(); });
 
   // ---------------- Ikon otomatis dari judul spesifikasi ----------------
   function iconFor(label, value) {

@@ -109,7 +109,7 @@
     const ready = Config.ready();
     wrap = document.createElement('div');
     wrap.className = 'sheet-wrap isr-wrap';
-    wrap.innerHTML = `<div class="sheet"><div class="sheet-head"><b>🔎 Cari Foto Produk</b><button type="button" class="sheet-x">✕</button></div>
+    wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Cari Foto Produk"><div class="sheet-head"><b>🔎 Cari Foto Produk</b><button type="button" class="sheet-x" aria-label="Tutup">✕</button></div>
       <div class="sheet-body form">
         <label>Kata kunci</label>
         <div class="isr-q"><input id="isrQ" type="text" value="${esc(q0)}"><button type="button" class="btn navy small" id="isrGo">Cari</button></div>

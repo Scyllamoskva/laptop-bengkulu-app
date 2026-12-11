@@ -834,3 +834,82 @@ html[data-theme=dark] .int-box { background: #1A2436; }
 html[data-theme=dark] .calc-box { background: var(--card); }
 html[data-theme=dark] .bd-r.best { background: #16352A; }
 html[data-theme=dark] .dup-warn.warn { background: #3A2E16; color: #F7D9A0; border-color: #6B5320; }
+
+/* =====================================================================
+   PR 12: rapikan UI/UX (review UI UX Pro Max)
+   kontras, ukuran area sentuh, fokus keyboard, gerak dikurangi, tombol nonaktif
+   ===================================================================== */
+/* kontras: teks putih di tombol hijau minimal 4.5:1 (sebelumnya #1FA855 ≈ 3:1) */
+:root { --green-btn: #15803D; --ok-text: #137A3C; }
+.btn.green, .stok-actions .ab.green { background: var(--green-btn); }
+html[data-theme=dark] .stok-actions .ab.green { background: var(--green-btn); }
+html[data-theme=dark] .chip-btn.active { background: #2563EB; border-color: #2563EB; }
+
+/* tombol baris aksi: turun baris di HP kecil, bukan teks terjepit 3 baris */
+.action-row { flex-wrap: wrap; }
+.action-row > * { flex: 1 1 0; min-width: min(132px, 100%); }
+.sticky-actions > * { min-width: 0; }
+
+/* area sentuh minimal ±40–44px (pedoman Android 48dp) */
+.btn { min-height: 44px; }
+.btn.small { min-height: 40px; }
+.gcard .gact .btn { min-height: 40px; }
+.chip-btn { min-height: 38px; }
+.seg button { min-height: 40px; }
+.seg.mini button { min-height: 36px; }
+.sheet-x { width: 40px; height: 40px; flex: none; }
+.fav-btn { width: 36px; height: 36px; color: #7C87A6; }
+.spec-row .tools button { width: 36px; height: 36px; }
+.go-item button { width: 40px; height: 36px; }
+.ph-x button { width: 28px; height: 28px; }
+.pw-eye { width: 44px; height: 44px; right: 2px; }
+.cari-btn { width: 44px; height: 44px; }
+.stepper button { width: 44px; }
+.extra-row button, .item-row button { min-height: 40px; }
+
+/* teks terlalu kecil (10.5–11px) dinaikkan sedikit agar terbaca */
+.rw-st, .ut { font-size: 11.5px; }
+.pv-row label, .tipe-chip, .kat-tag, .pv-dup, .pv-mirip, .wb, .pk-sp, .pk-g, .isr-c span { font-size: 12px !important; }
+.nota .sk { font-size: 11px; }
+
+/* tombol nonaktif terlihat jelas tidak bisa ditekan */
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* kartu terjual: redupkan info saja, tombol aksi (mis. READY) tetap jelas */
+.card.sold { opacity: 1; }
+.card.sold .stok-item { opacity: .72; }
+
+/* fokus keyboard (versi web/PC) */
+:focus { outline: none; }
+:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-color: var(--navy2); box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+html[data-theme=dark] :focus-visible { outline-color: #93C5FD; }
+
+/* hover hanya untuk perangkat yang punya pointer */
+@media (hover: hover) {
+  .btn:not(:disabled):hover { filter: brightness(1.08); }
+  .chip-btn:hover, .stok-actions .ab:hover { filter: brightness(.97); }
+}
+
+/* kontras teks status di Mode Gelap (hijau/merah tua di atas kartu gelap) */
+html[data-theme=dark] .srow .pr, html[data-theme=dark] .gcard .gpr { color: #FF7A8E; }
+html[data-theme=dark] .gcard .gmd, html[data-theme=dark] .calc-out b, html[data-theme=dark] .sy-log.in .d,
+html[data-theme=dark] .sy-counts .ok, html[data-theme=dark] .key-st.ok, html[data-theme=dark] .auth-msg.ok { color: #4ADE80; }
+html[data-theme=dark] .qty-warn, html[data-theme=dark] .danger-card h3, html[data-theme=dark] .riwayat-item .vr,
+html[data-theme=dark] .fin-cut div, html[data-theme=dark] .sy-counts .gg, html[data-theme=dark] .isr-msg.bad,
+html[data-theme=dark] .key-st.bad, html[data-theme=dark] .auth-msg { color: #FF8A9B !important; }
+html[data-theme=dark] .pv-note, html[data-theme=dark] .sy-counts .bt, html[data-theme=dark] .sy-f em { color: #FCD34D; }
+html[data-theme=dark] .pv-row.mirip .pv-note { color: #7DD3FC; }
+html[data-theme=dark] .fav-btn { color: #94A3B8; }
+html[data-theme=dark] .fav-btn.on { color: #FBBF24; }
+html[data-theme=dark] .go-item button:disabled { background: #475569; color: #94A3B8; }
+html[data-theme=dark] .int-box, html[data-theme=dark] .sub-box { border-color: #475569; }
+html[data-theme=dark] .btn-eye.on { background: #4A3A12 !important; color: #FDE68A !important; }
+
+/* pengguna yang memilih "kurangi animasi" di HP */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .spinner { animation: spin 1.6s linear infinite !important; }
+}
+html[data-theme=dark] input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible,
+html[data-theme=dark] select:focus-visible, html[data-theme=dark] textarea:focus-visible { border-color: #60A5FA; box-shadow: 0 0 0 3px rgba(96,165,250,.3); }

@@ -291,7 +291,11 @@
     if (tab === current) return;
     current = tab;
     $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + tab));
-    $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    $$('.nav-btn').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     $('#tbTitle').textContent = TITLES[tab];
     window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent('tabshow', { detail: tab }));

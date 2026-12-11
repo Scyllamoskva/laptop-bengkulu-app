@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A2472">
   <title>Laptop Bengkulu</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -431,13 +431,13 @@
       <div class="dk-right dk-sticky">
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
       <div class="action-row">
+        <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
-        <button class="btn red" id="nSimpanGambar">⬇ Gambar Nota</button>
-        <button class="btn red" id="nSimpanPdf">📄 Simpan PDF Nota</button>
       </div>
       <div class="action-row">
-        <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
-        <button class="btn green" id="nKirimPdf">Kirim PDF ke WA</button>
+        <button class="btn ghost" id="nSimpanGambar">⬇ Gambar Nota</button>
+        <button class="btn ghost" id="nSimpanPdf">📄 Simpan PDF</button>
+        <button class="btn ghost" id="nKirimPdf">PDF ke WA</button>
         <button class="btn ghost" id="nBaru2" type="button">＋ Nota Baru</button>
       </div>
 
@@ -611,16 +611,16 @@
     </section>
   </main>
 
-  <nav class="bottomnav">
-    <button class="nav-btn active" data-tab="poster"><span class="ni" data-ic="poster"></span>Poster</button>
+  <nav class="bottomnav" aria-label="Menu utama">
+    <button class="nav-btn active" data-tab="poster" aria-current="page"><span class="ni" data-ic="poster"></span>Poster</button>
     <button class="nav-btn" data-tab="stok"><span class="ni" data-ic="stok"></span>Stok</button>
     <button class="nav-btn" data-tab="cctv"><span class="ni" data-ic="cctv"></span>CCTV</button>
     <button class="nav-btn" data-tab="nota"><span class="ni" data-ic="nota"></span>Nota</button>
     <button class="nav-btn" data-tab="setelan"><span class="ni" data-ic="setelan"></span>Opsi</button>
   </nav>
 
-  <div id="toast" class="toast"></div>
-  <div id="loading" class="loading" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loading" class="loading" role="status" aria-live="polite" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
   <div class="bulk-bar" id="bulkBar" hidden>
     <b id="bulkN">0 dipilih</b>
     <button type="button" class="btn ghost small" id="bulkAll">Semua</button>
