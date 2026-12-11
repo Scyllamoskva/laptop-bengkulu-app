@@ -13,17 +13,36 @@
   ];
   const blank = () => ({
     editingId: null, status: 'ready', sn: '', nama: '', kondisi: '', warnaJudul: 'navy', deskripsi: '', harga: 0, hargaModal: 0, garansi: '1',
-    part: 'SSD, LCD, RAM, Baterai', nonText: 'UNIT SIAP PAKAI', zoom: 1, geserY: 0,
+    part: 'SSD, LCD, RAM, Baterai', nonText: 'UNIT SIAP PAKAI', zoom: 1, geserY: 0, hargaCoret: 0, promoLabel: '', promoSampai: '',
     specs: JSON.parse(JSON.stringify(DEFAULT_SPECS)),
   });
 
   let state = Object.assign(blank(), Store.LS.get(DRAFT_KEY, {}));
   let photo = null; // dataURL foto aktif
 
+  // ---------- PR 12: opsi tampilan poster (tema, font, teks, watermark) + ukuran gambar ----------
+  const OPT_KEY = 'lb_poster_opt', RASIO_KEY = 'dev_poster_rasio';
+  Poster.setOpt(Store.LS.get(OPT_KEY, {}));
+  $('#fTema').innerHTML = Object.entries(Poster.TEMA).map(([k, t]) => `<option value="${k}">${esc(t.nama)}</option>`).join('');
+  function fillOpt() {
+    const o = Poster.getOpt();
+    $('#fTema').value = o.tema; $('#fFont').value = o.font; $('#fTeks').value = o.teks; $('#fWm').checked = !!o.wm;
+    $('#fRasio').value = Store.LS.get(RASIO_KEY, 'asli');
+  }
+  fillOpt();
+  ['#fTema', '#fFont', '#fTeks', '#fWm'].forEach((sel) => $(sel).addEventListener('change', () => {
+    const o = { tema: $('#fTema').value, font: $('#fFont').value, teks: $('#fTeks').value, wm: $('#fWm').checked };
+    Store.LS.set(OPT_KEY, o); Poster.setOpt(o); refresh(true);
+  }));
+  $('#fRasio').addEventListener('change', () => Store.LS.set(RASIO_KEY, $('#fRasio').value));
+  /** ubah poster ke ukuran pilihan (4:5 / 1:1 / 9:16); 3:4 asli dikembalikan apa adanya */
+  const finalize = (url) => Poster.compose(url, $('#fRasio').value, Number(F.scale.value) || 2);
+
   const F = {
     nama: $('#fNama'), kondisi: $('#fKondisi'), warna: $('#fWarna'), deskripsi: $('#fDeskripsi'),
     harga: $('#fHarga'), garansi: $('#fGaransi'), part: $('#fPart'), nonText: $('#fNonText'),
     zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'), status: $('#fStatus'), skor: $('#fSkor'),
+    coret: $('#fCoret'), promoLbl: $('#fPromoLbl'), promoSd: $('#fPromoSd'),
   };
 
   // ---------- pratinjau ----------
@@ -42,6 +61,8 @@
     const run = () => {
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
+      if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
+      if (mode === 'testi') { $('.preview-card').classList.remove('sample'); Poster.renderTesti(preview, testi, testiPhoto); scalePreview(); return; }
       // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
       const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
       $('.preview-card').classList.toggle('sample', !!sample);
@@ -67,6 +88,9 @@
     F.part.value = state.part || 'SSD, LCD, RAM, Baterai';
     F.status.value = state.status === 'terjual' ? 'terjual' : 'ready';
     F.skor.checked = !!state.tampilSkor; skorPrev();
+    F.coret.value = Number(state.hargaCoret) ? Number(state.hargaCoret).toLocaleString('id-ID').replace(/,/g, '.') : '';
+    F.promoLbl.value = state.promoLabel || ''; F.promoSd.value = state.promoSampai || '';
+    $('#promoBox').open = !!(Number(state.hargaCoret) || state.promoLabel);
     F.nonText.value = state.nonText || 'UNIT SIAP PAKAI';
     F.zoom.value = Math.round((state.zoom || 1) * 100);
     F.geser.value = state.geserY || 0;
@@ -99,6 +123,9 @@
   F.garansi.addEventListener('change', () => { state.garansi = F.garansi.value; toggleGaransiFields(); refresh(); });
   App.bindRupiahInput(F.harga, () => { state.harga = num(F.harga.value); refresh(); });
   App.bindRupiahInput(F.modal, () => { state.hargaModal = num(F.modal.value); saveDraft(); });
+  App.bindRupiahInput(F.coret, () => { state.hargaCoret = num(F.coret.value); refresh(); });
+  bind(F.promoLbl, 'promoLabel');
+  F.promoSd.addEventListener('change', () => { state.promoSampai = F.promoSd.value; refresh(); });
   F.zoom.addEventListener('input', () => { state.zoom = F.zoom.value / 100; $('#zoomVal').textContent = F.zoom.value + '%'; refresh(); });
   F.geser.addEventListener('input', () => { state.geserY = Number(F.geser.value); refresh(); });
 
@@ -180,17 +207,42 @@
   });
 
   // ---------- simpan / bagikan ----------
-  const posterName = () => mode === 'grid' ? `Katalog_LaptopBengkulu_${App.fileStamp()}.png` : `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`;
+  const posterName = () => (mode === 'grid' ? `Katalog_LaptopBengkulu_${App.fileStamp()}.png`
+    : mode === 'banding' ? `Banding_${App.slug(bandingSel.map((id) => (App.Stok.get(id) || {}).nama).join('_vs_'))}_${App.fileStamp()}.png`
+      : mode === 'testi' ? `Testimoni_${App.slug(testi.nama || 'Pelanggan')}_${App.fileStamp()}.png`
+        : `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`);
   async function makePNG() {
     if (mode === 'grid' && (gridSel.length < 2 || gridSel.length > 9)) throw new Error('Pilih 2 sampai 9 unit untuk katalog grid');
+    if (mode === 'banding' && bandingSel.length !== 2) throw new Error('Pilih 2 unit untuk dibandingkan');
     loading(true, 'Membuat poster HD...');
     try {
-      if (mode === 'grid') return await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value }, Number(F.scale.value) || 2);
-      if (!String(state.nama || '').trim()) throw new Error('Isi nama laptop dulu (pratinjau saat ini hanya contoh)');
-      return await Poster.exportPNG(state, photo, Number(F.scale.value) || 2);
+      const sc = Number(F.scale.value) || 2;
+      let url;
+      if (mode === 'grid') url = await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value }, sc);
+      else if (mode === 'banding') url = await Poster.exportBandingPNG(await bandingItems(), sc);
+      else if (mode === 'testi') {
+        if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) throw new Error('Isi nama & kata-kata pelanggan dulu');
+        url = await Poster.exportTestiPNG(testi, testiPhoto, sc);
+      } else {
+        if (!String(state.nama || '').trim()) throw new Error('Isi nama laptop dulu (pratinjau saat ini hanya contoh)');
+        url = await Poster.exportPNG(state, photo, sc);
+      }
+      return await finalize(url);
     }
     finally { loading(false); }
   }
+  function bandingWAText() {
+    const [a, b] = bandingSel.map((id) => App.Stok.get(id));
+    if (!a || !b) return '';
+    const L = ['*BANDINGKAN 2 LAPTOP* 💻⚖️💻', ''];
+    [a, b].forEach((it, i) => {
+      L.push(`*${i ? 'B' : 'A'}. ${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}* – ${App.rp(it.harga)}`);
+      const sp = App.spekPendek(it); if (sp) L.push('   ' + sp);
+    });
+    L.push('', 'Bingung pilih yang mana? Tanya kebutuhan Anda, kami bantu pilihkan 🙏', `📞 ${App.TOKO.wa}`);
+    return L.join('\n');
+  }
+  const testiWAText = () => `⭐ *TESTIMONI PELANGGAN LAPTOP BENGKULU* ⭐\n\n"${testi.teks || ''}"\n— ${testi.nama || ''}${testi.kota ? ', ' + testi.kota : ''}${testi.unit ? ' (membeli ' + testi.unit + ')' : ''}\n\nTerima kasih atas kepercayaannya 🙏\n📞 Info unit ready: ${App.TOKO.wa}`;
   function gridWAText() {
     const L = ['*KATALOG LAPTOP BENGKULU* 💻✅', ''];
     gridSel.map((id) => App.Stok.get(id)).filter(Boolean).forEach((it, i) => {
@@ -209,7 +261,7 @@
     if (mode === 'batch') { runBatch('share'); return; }
     try {
       const url = await makePNG();
-      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : App.stokWAText(state));
+      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : App.stokWAText(state));
     } catch (e) { toast(e.message); }
   });
 
@@ -224,6 +276,7 @@
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
       harga: state.harga, hargaModal: state.hargaModal || (old ? old.hargaModal : 0) || 0, garansi: state.garansi, part: state.part, nonText: state.nonText,
       zoom: state.zoom, geserY: state.geserY, tampilSkor: state.tampilSkor ? true : undefined,
+      hargaCoret: Number(state.hargaCoret) > Number(state.harga) ? Number(state.hargaCoret) : 0, promoLabel: String(state.promoLabel || '').trim(), promoSampai: state.promoSampai || '',
       specs: state.specs.filter((s) => (s.value || '').trim() || (s.label || '').trim()),
     });
     await App.Stok.setPhoto(item, photo);
@@ -250,10 +303,14 @@
     $('#singlePanel').hidden = m !== 'satuan';
     $('#gridPanel').hidden = m !== 'grid';
     $('#batchPanel').hidden = m !== 'batch';
+    $('#bandingPanel').hidden = m !== 'banding';
+    $('#testiPanel').hidden = m !== 'testi';
     $('#btnSavePoster').textContent = m === 'batch' ? '⬇ Simpan Semua Poster' : '⬇ Simpan Gambar Poster';
     $('#btnSharePoster').textContent = m === 'batch' ? 'Kirim Semua ke WA' : 'Kirim ke WA';
     if (m === 'grid') renderGridList();
     if (m === 'batch') renderBatchList();
+    if (m === 'banding') renderBandingList();
+    if (m === 'testi') fillTesti();
     refresh(true);
   }
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -340,9 +397,21 @@
     gridSel = readyStok().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((x) => x.id);
     renderGridList(); refresh(true);
   });
+  const DAY = 864e5;
+  /** unit laptop yang ditandai terjual dalam 7 hari terakhir (terbaru dulu) */
+  const soldRecent = () => laptops().filter((x) => x.status === 'terjual' && Date.now() - (x.terjualAt || x.updated || 0) <= 7 * DAY)
+    .sort((a, b) => (b.terjualAt || b.updated || 0) - (a.terjualAt || a.updated || 0));
+  const JUDUL_DEF = 'KATALOG LAPTOP READY STOK', JUDUL_SOLD = 'ALHAMDULILLAH SUDAH TERJUAL';
+  $('#gSold').addEventListener('click', () => {
+    const l = soldRecent();
+    if (l.length < 2) { toast(l.length ? 'Baru 1 unit terjual minggu ini (grid butuh minimal 2)' : 'Belum ada unit terjual 7 hari terakhir'); return; }
+    gridSel = l.slice(0, 9).map((x) => x.id);
+    if (!$('#gJudul').value.trim() || $('#gJudul').value === JUDUL_DEF) $('#gJudul').value = JUDUL_SOLD;
+    renderGridList(); refresh(true);
+  });
   $('#gClear').addEventListener('click', () => { gridSel = []; renderGridList(); refresh(true); });
   $('#gJudul').addEventListener('input', () => refresh());
-  document.addEventListener('stokchange', () => { if (mode === 'grid') { renderGridList(); refresh(); } if (mode === 'batch') { renderBatchList(); refresh(); } });
+  document.addEventListener('stokchange', () => { if (mode === 'grid') { renderGridList(); refresh(); } if (mode === 'batch') { renderBatchList(); refresh(); } if (mode === 'banding') { renderBandingList(); refresh(); } });
 
   // ---------- MODE: BATCH POSTER SATUAN (maks. 10 unit per proses) ----------
   const BATCH_MAX = 10;
@@ -365,6 +434,11 @@
     batchSel = readyStok().slice(0, BATCH_MAX).map((x) => x.id);
     renderBatchList(); refresh(true);
     if (!batchSel.length) toast('Belum ada unit READY');
+  });
+  $('#bSold').addEventListener('click', () => {
+    batchSel = soldRecent().slice(0, BATCH_MAX).map((x) => x.id);
+    renderBatchList(); refresh(true);
+    toast(batchSel.length ? `${batchSel.length} unit terjual 7 hari terakhir dipilih (poster dengan stempel SOLD OUT)` : 'Belum ada unit terjual 7 hari terakhir');
   });
   $('#bClear').addEventListener('click', () => { batchSel = []; renderBatchList(); refresh(true); });
   /** pratinjau batch = poster satuan unit pertama yang dipilih */
@@ -408,7 +482,7 @@
         $('#batchText').textContent = `Membuat ${i + 1}/${items.length} — ${[it.nama, it.kondisi].filter(Boolean).join(' ')}`;
         await new Promise((r) => setTimeout(r, 250)); // jeda agar WebView HP tidak macet
         if (batchJob.cancel) break;
-        const url = await Poster.exportPNG(posterStateOf(it), await App.Stok.photo(it), Number(F.scale.value) || 2);
+        const url = await finalize(await Poster.exportPNG(posterStateOf(it), await App.Stok.photo(it), Number(F.scale.value) || 2));
         const name = batchName(it);
         if (kind === 'save') { await App.saveImage(url, name); out.push({ name }); }
         else out.push({ dataUrl: url, name, it });
@@ -429,6 +503,69 @@
       refresh(true);
     }
   }
+
+  // ---------- MODE: BANDING 2 LAPTOP ----------
+  let bandingSel = (Store.LS.get('dev_banding_sel', []) || []).filter((id) => App.Stok.get(id)).slice(0, 2);
+  function saveBandingSel() {
+    bandingSel = bandingSel.filter((id) => App.Stok.get(id)).slice(0, 2);
+    Store.LS.set('dev_banding_sel', bandingSel);
+    $('#bandingCount').textContent = `${bandingSel.length}/2 dipilih`;
+    $('#bandingCount').style.background = bandingSel.length === 2 ? '#DDF5E5' : '#FFF1D6';
+  }
+  function renderBandingList() { saveBandingSel(); return renderPicker($('#bandingList'), gridStok(), bandingSel); }
+  async function bandingItems() {
+    const out = [];
+    for (const id of bandingSel) { const it = App.Stok.get(id); if (it) out.push(Object.assign({}, it, { photo: await App.Stok.photo(it) })); }
+    return out;
+  }
+  async function renderBandingPreview() {
+    $('.preview-card').classList.remove('sample');
+    const items = await bandingItems();
+    if (items.length < 2) {
+      preview.className = 'poster'; preview.style.height = '';
+      preview.innerHTML = '<div style="padding:200px 80px;text-align:center;font:600 44px Barlow,sans-serif;color:#8A9AC8">Ketuk 2 unit di daftar bawah untuk membuat poster banding A vs B</div>';
+      return;
+    }
+    Poster.renderBanding(preview, items);
+  }
+  $('#bandingList').addEventListener('click', (e) => {
+    const b = e.target.closest('.pk'); if (!b) return;
+    const id = b.dataset.id;
+    if (bandingSel.includes(id)) bandingSel = bandingSel.filter((x) => x !== id);
+    else { if (bandingSel.length >= 2) bandingSel.shift(); bandingSel.push(id); }
+    renderBandingList(); refresh();
+  });
+  $('#bdSwap').addEventListener('click', () => { bandingSel.reverse(); renderBandingList(); refresh(true); });
+  $('#bdClear').addEventListener('click', () => { bandingSel = []; renderBandingList(); refresh(true); });
+
+  // ---------- MODE: TESTIMONI ----------
+  const TESTI_KEY = 'lb_testi_draft';
+  let testi = Object.assign({ nama: '', kota: '', unit: '', teks: '', bintang: 5 }, Store.LS.get(TESTI_KEY, {}));
+  let testiPhoto = null;
+  Store.LaptopPhotos.get('testi').then((d) => { testiPhoto = d || null; });
+  const notaJual = () => (Store.LS.get('lb_nota_riwayat', []) || []).filter((n) => !n.voidedAt && n.jenis !== 'servis' && n.nama).slice(-40).reverse();
+  function fillTesti() {
+    $('#tNama').value = testi.nama || ''; $('#tKota').value = testi.kota || ''; $('#tUnit').value = testi.unit || '';
+    $('#tTeks').value = testi.teks || ''; $('#tBintang').value = String(testi.bintang || 5);
+    $('#tNota').innerHTML = '<option value="">— pilih pembeli dari riwayat nota —</option>' + notaJual().map((n, i) => `<option value="${i}">${esc(n.nama)} • ${esc(((n.items || [])[0] || {}).nama || '-')} • ${esc(n.tanggal || '')}</option>`).join('');
+    const t = $('#tThumb');
+    if (testiPhoto) { t.style.backgroundImage = `url('${testiPhoto}')`; t.innerHTML = ''; } else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada foto</span>'; }
+  }
+  const saveTesti = () => Store.LS.set(TESTI_KEY, testi);
+  [['#tNama', 'nama'], ['#tKota', 'kota'], ['#tUnit', 'unit'], ['#tTeks', 'teks']].forEach(([sel, k]) => $(sel).addEventListener('input', () => { testi[k] = $(sel).value; saveTesti(); refresh(); }));
+  $('#tBintang').addEventListener('change', () => { testi.bintang = Number($('#tBintang').value) || 5; saveTesti(); refresh(); });
+  $('#tNota').addEventListener('change', () => {
+    const n = notaJual()[Number($('#tNota').value)]; if (!n) return;
+    testi.nama = n.nama; testi.unit = ((n.items || [])[0] || {}).nama || '';
+    saveTesti(); fillTesti(); refresh();
+  });
+  $('#tFoto').addEventListener('change', async () => {
+    const f = $('#tFoto').files && $('#tFoto').files[0]; $('#tFoto').value = '';
+    if (!f) return;
+    try { loading(true, 'Memproses foto...'); testiPhoto = await Store.compressImage(f); await Store.LaptopPhotos.put('testi', testiPhoto); fillTesti(); refresh(true); }
+    catch (e) { toast('Gagal membaca foto: ' + e.message); } finally { loading(false); }
+  });
+  $('#tHapusFoto').addEventListener('click', async () => { testiPhoto = null; await Store.LaptopPhotos.put('testi', null); fillTesti(); refresh(true); });
 
   /** Dipanggil dari tab Stok: muat unit ke form poster */
   async function load(item, asNew) {
@@ -464,5 +601,12 @@
     if (mode === 'grid') renderGridList();
     batchSel = []; saveBatchSel(); if (mode === 'batch') renderBatchList();
   });
-  App.PosterTab = { load, newItem };
+  App.PosterTab = {
+    load, newItem, finalize,
+    get mode() { return mode; },
+    get state() { return state; },
+    /** unit pilihan mode aktif (untuk video / teks jualan) */
+    selectedIds() { return mode === 'grid' ? gridSel.slice() : mode === 'batch' ? batchSel.slice() : mode === 'banding' ? bandingSel.slice() : (state.editingId ? [state.editingId] : []); },
+    posterStateOf,
+  };
 })();

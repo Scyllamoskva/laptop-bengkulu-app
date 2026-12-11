@@ -123,7 +123,7 @@
     },
     /** hapus foto yang tidak dipakai unit aktif, draf poster, atau paket update yang sedang ditinjau */
     async gc() {
-      const keep = new Set(['draft']);
+      const keep = new Set(['draft', 'testi']);
       // foto unit aktif + unit di Tempat Sampah (belum lewat 30 hari & belum dihapus permanen) tetap disimpan
       const TRASH_MS = 30 * 864e5, now = Date.now();
       laptops.forEach((v) => {

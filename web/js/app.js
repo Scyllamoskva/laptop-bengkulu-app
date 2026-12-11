@@ -126,7 +126,7 @@
 
   // ---------- catatan perubahan (untuk paket update WhatsApp) ----------
   // Setiap tambah/ubah/hapus dicatat di "dev_changes" (khusus perangkat ini, tidak ikut backup).
-  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin'];
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin', 'hargaCoret'];
   const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId', 'photoIds']; // photoIds = foto tambahan, hanya di perangkat ini
   const same = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
   const Changes = {
@@ -266,7 +266,9 @@
     lines.push('📋 *Spesifikasi:*');
     (it.specs || []).filter((s) => (s.value || '').trim()).forEach((s) => lines.push(`• ${s.label ? s.label + ': ' : ''}${s.value}`));
     lines.push('');
-    lines.push(`💰 *Harga: ${rp(it.harga)}*`);
+    const coret = Number(it.hargaCoret) > Number(it.harga) ? Number(it.hargaCoret) : 0;
+    if (coret) lines.push(`🔥 *PROMO${it.promoLabel ? ' ' + String(it.promoLabel).toUpperCase() : ''}*: ~${rp(coret)}~ → *${rp(it.harga)}*${it.promoSampai ? ` (s/d ${new Date(it.promoSampai + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })})` : ''}`);
+    else lines.push(`💰 *Harga: ${rp(it.harga)}*`);
     if (kat(it) !== 'laptop') {
       lines.push(`📦 Stok: ${Number(it.qty) || 0} ${kat(it) === 'printer' ? 'unit' : 'pcs'}`);
       if (it.garansi && it.garansi !== 'non') lines.push(`🛡️ Garansi Toko ${it.garansi === '3' ? 3 : 1} Bulan`);

@@ -432,6 +432,8 @@ class MainActivity : AppCompatActivity() {
         name.endsWith(".jpg") || name.endsWith(".jpeg") -> "image/jpeg"
         name.endsWith(".json") -> "application/json"
         name.endsWith(".vcf") -> "text/x-vcard"
+        name.endsWith(".mp4") -> "video/mp4"
+        name.endsWith(".webm") -> "video/webm"
         else -> "image/png"
     }
 
