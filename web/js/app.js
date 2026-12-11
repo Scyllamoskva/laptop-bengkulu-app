@@ -244,7 +244,10 @@
     apply() {
       const h = this.on();
       document.body.classList.toggle('hide-modal', h);
-      document.querySelectorAll('.btn-eye').forEach((b) => { b.textContent = h ? '🙈 Modal Disembunyikan' : '👁 Modal Tampil'; b.classList.toggle('on', h); });
+      const ic = h
+        ? '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
+        : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+      document.querySelectorAll('.btn-eye').forEach((b) => { b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg> ${h ? 'Modal Disembunyikan' : 'Modal Tampil'}`; b.classList.toggle('on', h); });
     },
   };
   document.addEventListener('click', (e) => { if (e.target.closest('.btn-eye')) HideModal.set(!HideModal.on()); });

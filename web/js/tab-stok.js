@@ -15,7 +15,8 @@
   let katF = Store.LS.get(KAT_KEY, '') || '';
   let sortBy = Store.LS.get(SORT_KEY, 'baru'); if (!SORTS[sortBy]) sortBy = 'baru';
   let groupBrand = !!Store.LS.get(GROUP_KEY, false);
-  const IC = { laptop: '💻', printer: '🖨️', part: '🔩' };
+  // ikon kategori (SVG garis, ikut warna teks); dipanggil saat render, setelah svgI siap
+  const icK = (k) => svgI('k_' + k);
   const satuan = (it) => (App.kat(it) === 'printer' ? 'unit' : 'pcs');
 
   function syncControls() {
@@ -348,8 +349,13 @@
       if (Number(x.hargaModal)) potensi += qty * (Number(x.harga) - Number(x.hargaModal));
     });
     const nArsip = all.filter(isArsip).length;
-    $('#stokSummary').innerHTML = `💻 <b>${per.laptop}</b> laptop • 🖨️ <b>${per.printer}</b> printer • 🔩 <b>${per.part}</b> part tersedia • nilai jual <b>${rp(nilai)}</b>${nArsip ? ` • <span class="muted">${nArsip} di arsip terjual</span>` : ''}${advCount() ? ` • <b>${items.length}</b> cocok filter` : ''}
-      <div class="owner-only">Total modal ${rp(modal)} • potensi laba <b style="color:#137A3C">${rp(potensi)}</b></div>`;
+    const tile = (k, n, l) => `<div class="st-t"><span class="st-ic k-${k}">${icK(k)}</span><span class="st-v"><b>${n}</b><small>${l}</small></span></div>`;
+    const notes = [nArsip ? `${nArsip} di arsip terjual` : '', advCount() ? `${items.length} cocok filter` : ''].filter(Boolean).join(' • ');
+    $('#stokSummary').innerHTML = `<div class="sum-tiles">${tile('laptop', per.laptop, 'Laptop')}${tile('printer', per.printer, 'Printer')}${tile('part', per.part, 'Part')}</div>
+      <div class="sum-money">
+        <div class="sm-main"><small>Nilai jual stok tersedia</small><b>${rp(nilai)}</b></div>
+        <div class="sm-row owner-only"><div><small>Total modal</small><b>${rp(modal)}</b></div><div><small>Potensi laba</small><b class="up">${svgI('trend')}${rp(potensi)}</b></div></div>
+      </div>${notes ? `<div class="sum-note">${notes}</div>` : ''}`;
 
     if (!items.length) {
       list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' || advCount() ? ' yang cocok' : ''}.<br>${advCount() ? 'Coba <b>Reset Filter</b>.' : 'Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.'}</div>`;
@@ -371,7 +377,7 @@
     renderBulk();
     for (const el of list.querySelectorAll('[data-thumb]')) {
       const p = await App.Stok.photo(App.Stok.get(el.dataset.thumb));
-      if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
+      if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; el.classList.add('has-ph'); }
     }
   }
   // ---------- urut & grup brand ----------
@@ -398,15 +404,15 @@
   function rowHTML(it) {
     const sp = spekOf(it);
     return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}">
-          <span class="ic">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : IC[App.kat(it)]}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
+          <span class="ic k-${App.kat(it)}">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : icK(App.kat(it))}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
           <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}</span>
-          <span class="pr">${rp(it.harga)}</span>${stBadge(it)}<span class="go">›</span></button>`;
+          <span class="prw"><span class="pr">${rp(it.harga)}</span>${stBadge(it)}</span><span class="go">${svgI('chev')}</span></button>`;
   }
   function gridHTML(it) {
     const k = App.kat(it), sp = spekOf(it);
     return `<div class="gcard ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}" data-open="1">
         ${selMode ? `<span class="sel-mark">${selIds.has(it.id) ? '☑' : '☐'}</span>` : `<button type="button" class="fav-btn ${it.favorit ? 'on' : ''}" data-a="fav" aria-label="Favorit">${it.favorit ? '★' : '☆'}</button>`}
-        <div class="gph" data-thumb="${it.id}">${IC[k]}</div>
+        <div class="gph k-${k}" data-thumb="${it.id}">${icK(k)}</div>
         <div class="gbd">${stBadge(it)}</div>
         <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
         ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
@@ -422,7 +428,7 @@
       return `<div class="card ${sold ? 'sold' : ''} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}" ${selMode ? 'data-open="1"' : ''}>
         ${selMode ? `<span class="sel-mark">${selIds.has(it.id) ? '☑' : '☐'}</span>` : `<button type="button" class="fav-btn ${it.favorit ? 'on' : ''}" data-a="fav" aria-label="Favorit">${it.favorit ? '★' : '☆'}</button>`}
         <div class="stok-item">
-          <div class="sthumb" data-thumb="${it.id}">${IC[k]}</div>
+          <div class="sthumb k-${k}" data-thumb="${it.id}">${icK(k)}</div>
           <div class="info">
             <div class="nm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)} ${esc(it.kondisi || '')}</div>
             <div class="sp">${esc(specSummary(it) || it.deskripsi || '')}</div>
@@ -450,6 +456,11 @@
     bukti: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"/><path d="M8 8h8M8 12h8"/>',
     del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    k_laptop: '<rect x="4" y="4.5" width="16" height="11" rx="1.6"/><path d="M2 19h20"/>',
+    k_printer: '<path d="M6 9V3.5h12V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',
+    k_part: '<rect x="6" y="6" width="12" height="12" rx="1.6"/><rect x="9.5" y="9.5" width="5" height="5" rx=".6"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
   };
   const svgI = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${AI[k]}</svg>`;
   App.stokIcon = svgI;
@@ -484,7 +495,7 @@
     const k = App.kat(it);
     App.sheet(it.nama, `
       <div class="stok-item">
-        <div class="sthumb" id="isThumb">${IC[k]}</div>
+        <div class="sthumb k-${k}" id="isThumb">${icK(k)}</div>
         <div class="info">
           <div class="sp">${esc(specSummary(it) || it.deskripsi || '')}</div>
           <div class="pr">${rp(it.harga)} ${stBadge(it)}</div>
@@ -495,7 +506,7 @@
       <div class="stok-actions" data-id="${it.id}">${actionsHTML(it)}</div>`, async (root) => {
       root.querySelector('.stok-actions').addEventListener('click', (e) => { const b = e.target.closest('button[data-a]'); if (b) { App.closeSheet(); act(b.dataset.a, it.id); } });
       const p = await App.Stok.photo(it);
-      if (p) { const t = root.querySelector('#isThumb'); t.style.backgroundImage = `url('${p}')`; t.textContent = ''; }
+      if (p) { const t = root.querySelector('#isThumb'); t.style.backgroundImage = `url('${p}')`; t.textContent = ''; t.classList.add('has-ph'); }
     });
   }
 
@@ -510,7 +521,7 @@
     const f = (n) => (Number(n) ? Number(n).toLocaleString('id-ID').replace(/,/g, '.') : '');
     App.sheet(isNew ? 'Tambah Barang' : 'Edit Barang', `
       <label>Kategori</label>
-      <div class="seg" id="eKat">${Object.entries(App.KATEGORI).map(([k, l]) => `<button type="button" data-k="${k}">${IC[k]} ${l}</button>`).join('')}</div>
+      <div class="seg" id="eKat">${Object.entries(App.KATEGORI).map(([k, l]) => `<button type="button" data-k="${k}">${icK(k)} ${l}</button>`).join('')}</div>
       <label>Nama / Tipe Barang</label><input id="eNama" type="text" value="${esc(it.nama)}">
       <label>Brand <small class="muted" id="eBrandAuto"></small></label><input id="eBrand" type="text" value="${esc(it.brand || '')}" placeholder="kosongkan = otomatis dari nama">
       <div class="grid2">

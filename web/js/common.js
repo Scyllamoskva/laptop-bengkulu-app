@@ -512,7 +512,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     const id = 'imp_' + kind;
     return {
       html: `<details class="card import-box" id="${id}">
-        <summary>📥 Impor Cepat (JSON / Tabel Excel / CSV / Foto)</summary>
+        <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="sum-t">Impor Cepat <small>JSON, Excel, CSV, Foto</small></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
         <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Bisa juga <b>blok tabel di Excel / Google Sheets → Salin → Tempel</b> di sini (baris pertama = judul kolom), atau pilih file <b>.csv</b>. Hasil muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">
