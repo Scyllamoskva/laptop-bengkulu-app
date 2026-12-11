@@ -530,8 +530,13 @@
     const u = el.querySelector('.ts2-unit');
     if (u) {
       const tt = u.querySelector('.ts2-un'), ttx = tt.querySelector('.tx');
-      let f = 40; ttx.style.fontSize = f + 'px';
-      while (f > 18 && (ttx.offsetHeight > tt.clientHeight || ttx.scrollWidth > tt.clientWidth)) { f--; ttx.style.fontSize = f + 'px'; }
+      // judul satu baris sebesar mungkin; nama yang sangat panjang boleh dua baris
+      let f = 54; ttx.style.fontSize = f + 'px';
+      while (f > 34 && ttx.scrollWidth > tt.clientWidth) { f--; ttx.style.fontSize = f + 'px'; }
+      if (ttx.scrollWidth > tt.clientWidth) {
+        ttx.style.whiteSpace = 'normal';
+        while (f > 22 && ttx.offsetHeight > f * 1.04 * 2 + 2) { f--; ttx.style.fontSize = f + 'px'; }
+      }
       const spEl = u.querySelector('.gc-sp');
       const rowsEl = [...spEl.querySelectorAll('.g-sp')];
       let ss = 22;

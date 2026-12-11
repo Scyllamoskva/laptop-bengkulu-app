@@ -583,6 +583,14 @@
     try { loading(true, 'Memproses foto...'); testiPhoto = await Store.compressImage(f); await Store.LaptopPhotos.put('testi', testiPhoto); fillTesti(); refresh(true); }
     catch (e) { toast('Gagal membaca foto: ' + e.message); } finally { loading(false); }
   });
+  // mulai testimoni pelanggan berikutnya: form & foto dikosongkan
+  $('#tBaru').addEventListener('click', async () => {
+    const isi = testiPhoto || ['nama', 'kota', 'unit', 'teks'].some((k) => String(testi[k] || '').trim());
+    if (isi && !confirm('Kosongkan form & foto untuk testimoni baru?')) return;
+    testi = { nama: '', kota: '', unit: '', unitId: '', teks: '', bintang: 5 };
+    testiPhoto = null; saveTesti(); await Store.LaptopPhotos.put('testi', null);
+    $('#tNota').value = ''; fillTesti(); refresh(true); toast('Form testimoni sudah kosong');
+  });
   $('#tHapusFoto').addEventListener('click', async () => { testiPhoto = null; await Store.LaptopPhotos.put('testi', null); fillTesti(); refresh(true); });
 
   /** Dipanggil dari tab Stok: muat unit ke form poster */
