@@ -311,3 +311,83 @@
 .poster .ts-tx { font-family: 'Barlow', Arial, sans-serif; font-weight: 600; font-style: italic; line-height: 1.22; }
 .poster .ts-nm { margin-top: 12px; font-family: 'Barlow', Arial, sans-serif; font-weight: 800; font-size: 28px; color: #FFD23F; }
 .poster .ts-nm span { display: block; font-weight: 600; font-size: 22px; color: #DCE4FF; }
+
+/* ================= 1.12.2: kepala ringkas (banding & katalog grid) — konten mulai y=236 ================= */
+.poster.cmp .p-dots, .poster.cmp .p-plane, .poster.cmp .p-head .script { display: none; }
+.poster.cmp .p-logo { top: 20px; transform: scale(0.7); }
+.poster.cmp .p-head { top: 16px; left: 262px; width: 556px; height: 206px; }
+.poster.cmp .p-head .h1 { font-size: 58px; }
+.poster.cmp .p-head .h2 { font-size: 80px; }
+.poster.cmp .p-head .ribbon { margin-top: 6px; padding: 5px 20px 7px; font-size: 25px; }
+.poster.cmp .p-badge { top: 44px; }
+.poster.cmp .deco-tl { height: 330px; }
+.poster.cmp .deco-tr { height: 290px; }
+
+/* ================= 1.12.2: POSTER BANDING (lebih lega & jelas pemenangnya) ================= */
+.poster.bd .p-feat { display: none; }
+.poster.bd .bd-wrap { top: 236px; height: 1072px; }
+.poster.bd .bd-cols { gap: 24px; }
+.poster.bd .bd-col { border-width: 3px; }
+.poster.bd .bd-ph { height: 300px; background: #fff; }
+.poster.bd .bd-ph .img { left: 2%; top: 2%; width: 96%; height: 96%; }
+.poster.bd .bd-pr { height: 70px; font-size: 48px; }
+.poster.bd .bd-pr.promo { font-size: 40px; }
+.poster.bd .bd-vs { top: 186px; width: 104px; height: 104px; margin-left: -52px; font-size: 42px; border-width: 6px; }
+.poster.bd .bd-tbl { margin-top: 14px; background: #fff; border-width: 3px; }
+.poster.bd .bd-row { flex: 1 1 auto; min-height: auto; grid-template-columns: 1fr 146px 1fr; }
+.poster.bd .bd-row:nth-child(even) { background: #F5F8FE; }
+.poster.bd .bd-k { height: auto; align-self: center; justify-self: center; width: 134px; padding: 9px 4px 10px; border-radius: 16px; font-size: 21px; gap: 4px; }
+.poster.bd .bd-k .gi { width: 38px; height: 38px; padding: 2px; margin: 0; }
+.poster.bd .bd-v { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin: 7px 8px; padding: 6px 12px; border: 2.5px solid transparent; border-radius: 14px; text-align: center; font-weight: 800; color: #0A2472; line-height: 1.08; }
+.poster.bd .bd-v.l, .poster.bd .bd-v.r { text-align: center; }
+.poster.bd .bd-v .vt { display: block; }
+.poster.bd .bd-v.win { background: #E3F7EA; color: #0E7A3A; border-color: #22A559; }
+.poster.bd .bd-v .ck { position: absolute; top: -6px; width: 34px; height: 34px; padding: 3px; border-radius: 50%; background: #16A34A; border: 3px solid #fff; display: block; }
+.poster.bd .bd-v.l .ck { left: -4px; }
+.poster.bd .bd-v.r .ck { right: -4px; }
+.poster.bd .bd-row.sk .bd-v { font-family: 'Oswald', Impact, sans-serif; line-height: 1; }
+.poster.bd .bd-row.sk .bd-v small { display: block; margin-top: 4px; font-family: 'Barlow', Arial, sans-serif; font-weight: 700; font-size: 0.48em; color: inherit; }
+.poster.bd .p-foot { top: 1322px; }
+
+/* ===== 1.12.2: katalog grid mengikuti ukuran gambar (tidak ceper lagi) ===== */
+.poster.pg.cmp .g-wrap { top: 236px; }
+.poster .gc-ph { background: #fff; border: 2px solid #E3E9F7; }
+.poster .gc.tall .gc-mid { flex-direction: column; }
+.poster .gc.tall .gc-ph { flex: 1 1 58%; }
+.poster .gc.tall .gc-sp { flex: 0 1 auto; justify-content: flex-start; gap: 6px; }
+
+/* ===== 1.12.2: poster testimoni gaya baru (foto besar, catatan tangan, unit + spek) ===== */
+.poster.ts2 .ts2-wrap { position: absolute; left: 36px; right: 36px; top: 238px; height: 948px; display: flex; flex-direction: column; }
+.poster.ts2 .ts2-top { flex: 1 1 auto; min-height: 0; display: flex; gap: 18px; }
+.poster.ts2 .ts2-ph { position: relative; flex: 0 0 57%; border: 4px solid #0A2472; border-radius: 28px; overflow: hidden; background: #F4F6FB; }
+.poster.ts2 .ts2-ph .img { position: absolute; inset: 0; background-repeat: no-repeat; background-position: center; background-size: cover; }
+.poster.ts2 .ts2-ph .ph { position: absolute; left: 24px; right: 24px; top: 20px; bottom: 20px; border: 4px dashed #B8C4E6; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #8A9AC8; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 700; font-size: 40px; }
+.poster.ts2 .ts2-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.poster.ts2 .ts2-note { flex: 0 0 auto; margin: 4px 0 0 6px; font-family: 'Kaushan Script', cursive; font-size: 38px; line-height: 1.18; color: #D90429; transform: rotate(-4deg); transform-origin: left top; }
+.poster.ts2 .ts2-arw { flex: 0 0 auto; width: 96px; height: 70px; margin: 2px 0 4px 10px; }
+.poster.ts2 .ts2-card { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 26px; background: #0A2472; color: #fff; padding: 62px 26px 22px; overflow: hidden; display: flex; flex-direction: column; }
+.poster.ts2 .ts-q { position: absolute; left: 18px; top: -22px; font-size: 150px; }
+.poster.ts2 .ts-stars { margin-left: 72px; margin-top: -40px; margin-bottom: 14px; }
+.poster.ts2 .ts-stars svg { width: 38px; height: 38px; }
+.poster.ts2 .ts-tx { flex: 0 1 auto; }
+.poster.ts2 .ts-nm { margin-top: auto; padding-top: 12px; font-size: 30px; }
+.poster.ts2 .ts-nm::before { content: '— '; }
+.poster.ts2 .ts2-unit { flex: 0 0 300px; margin-top: 16px; display: flex; gap: 16px; }
+.poster.ts2 .ts2-ul { flex: 1 1 auto; min-width: 0; border: 3px solid #0A2472; border-radius: 26px; background: #fff; padding: 14px 22px 16px; display: flex; flex-direction: column; }
+.poster.ts2 .ts2-lbl { flex: 0 0 auto; align-self: flex-start; background: #D90429; color: #fff; border-radius: 30px; padding: 4px 18px 6px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 21px; letter-spacing: 0.5px; }
+.poster.ts2 .ts2-nm { flex: 0 0 auto; height: 72px; margin-top: 6px; display: flex; align-items: center; overflow: hidden; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 800; text-transform: uppercase; line-height: 1.02; }
+.poster.ts2 .ts2-nm .tx { display: block; width: 100%; white-space: nowrap; }
+.poster.ts2 .ts2-nm .a { color: #0A2472; }
+.poster.ts2 .ts2-nm .b { color: #D90429; }
+.poster.ts2 .ts2-sp { flex: 1 1 auto; min-height: 0; margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 8px 16px; overflow: hidden; }
+.poster.ts2 .ts2-sp .gv { white-space: normal; overflow: hidden; line-height: 1.1; }
+.poster.ts2 .ts2-note2 { flex: 1 1 auto; display: flex; align-items: center; font-family: 'Kaushan Script', cursive; font-size: 40px; color: #0A2472; }
+.poster.ts2 .ts2-ur { flex: 0 0 300px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-radius: 26px; background: linear-gradient(180deg, #123A9C 0%, #0A2472 100%); padding: 14px 16px 16px; text-align: center; }
+.poster.ts2 .ts2-kepo { font-family: 'Kaushan Script', cursive; font-size: 46px; line-height: 1.1; color: #FFC300; transform: rotate(-4deg); }
+.poster.ts2 .ts2-gar { width: 100%; border-radius: 18px; background: #D90429; color: #fff; padding: 8px 10px 10px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 24px; line-height: 1.1; }
+.poster.ts2 .ts2-gar b { display: block; font-weight: 700; font-size: 44px; color: #FFD23F; }
+.poster.ts2 .ts2-gar.non { background: #FF6A00; }
+.poster.ts2 .ts2-gar.non b { font-size: 34px; color: #fff; }
+.poster.ts2 .ts2-wa { font-family: 'Barlow', Arial, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.15; color: #DCE4FF; }
+.poster.ts2 .ts2-wa b { font-weight: 800; font-size: 30px; color: #fff; }
