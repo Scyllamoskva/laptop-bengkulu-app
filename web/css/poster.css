@@ -361,7 +361,21 @@
 .poster.ts2 .ts-stars svg { width: 36px; height: 36px; }
 .poster.ts2 .ts-nm { margin-top: 14px; font-size: 28px; }
 .poster.ts2 .ts-nm::before { content: '— '; }
-.poster.ts2 .ts2-unit { position: relative; flex: 0 0 372px; margin-top: 14px; display: flex; flex-direction: column; overflow: hidden; border: 2.5px solid #0A2472; border-radius: 20px; background: #fff; }
-.poster.ts2 .ts2-lbl { flex: 0 0 auto; background: #D90429; color: #fff; border: 2px solid #fff; border-radius: 26px; padding: 3px 12px 5px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 17px; line-height: 1.1; text-align: center; width: 150px; }
-.poster.ts2 .ts2-unit .gc-ph { flex-basis: 40%; }
 .poster.ts2 .ts2-laku { position: absolute; right: 6px; bottom: 6px; z-index: 3; background: #16A34A; color: #fff; border-radius: 8px; padding: 3px 10px 4px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 18px; line-height: 1.1; }
+/* dengan unit: foto pelanggan & kartu unit tegak berdampingan, kutipan melebar di bawah */
+.poster.ts2 .has-unit .ts2-ph { flex: 0 0 50%; }
+.poster.ts2 .ts2-unit { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 3px solid #0A2472; border-radius: 24px; background: #fff; }
+.poster.ts2 .ts2-uh { flex: 0 0 auto; background: #0A2472; padding: 10px 14px 8px; display: flex; flex-direction: column; align-items: center; }
+.poster.ts2 .ts2-lbl { background: #D90429; color: #fff; border-radius: 26px; padding: 3px 16px 5px; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 18px; line-height: 1.1; letter-spacing: 0.5px; }
+.poster.ts2 .ts2-un { width: 100%; height: 88px; margin-top: 4px; display: flex; align-items: center; overflow: hidden; text-align: center; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 800; text-transform: uppercase; color: #fff; line-height: 1.02; }
+.poster.ts2 .ts2-un .tx { display: block; width: 100%; }
+.poster.ts2 .ts2-un .kond { color: #FFC300; }
+.poster.ts2 .ts2-unit .gc-ph { flex: 1 1 auto; min-height: 0; margin: 10px 10px 0; }
+.poster.ts2 .ts2-unit .gc-sp { flex: 0 0 116px; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 6px 10px; padding: 6px 12px; }
+.poster.ts2 .ts2-unit .gc-pr { font-size: 42px; }
+.poster.ts2 .has-unit .ts2-card { flex: 0 0 214px; margin-top: 14px; padding: 18px 28px 16px 128px; justify-content: center; }
+.poster.ts2 .has-unit .ts-q { left: 22px; top: -8px; font-size: 160px; }
+.poster.ts2 .has-unit .ts-stars { position: static; margin: 0 0 6px; }
+.poster.ts2 .has-unit .ts-stars svg { width: 32px; height: 32px; }
+.poster.ts2 .has-unit .ts2-note { position: absolute; right: 24px; top: 14px; margin: 0; font-size: 28px; color: #FFC300; transform: rotate(-3deg); transform-origin: right top; }
+.poster.ts2 .has-unit .ts-nm { margin-top: 8px; font-size: 26px; }

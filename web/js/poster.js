@@ -490,48 +490,54 @@
     setCls(el, false, 'ts2'); el.style.height = '';
     const n = Math.max(1, Math.min(5, Number(t.bintang) || 5));
     const unitNm = String((unitIt && unitIt.nama) || t.unit || '').trim();
-    const sp = unitIt ? gridSpecs(unitIt).slice(0, 5) : [];
+    const sp = unitIt ? gridSpecs(unitIt).slice(0, 4) : [];
+    const fotoHTML = `<div class="ts2-ph">${photoUrl ? `<div class="img" style="background-image:url('${photoUrl}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO PELANGGAN</div><div style="font-size:26px;font-weight:600">dengan unit yang dibeli</div></div>'}</div>`;
+    const cardHTML = `<div class="ts2-card">
+              <div class="ts-q">“</div>
+              <div class="ts-stars">${Array(n).fill(STAR).join('')}</div>
+              ${unitIt ? '<div class="ts2-note">Pelanggan Puas, Kualitas Tetap Terjaga!</div>' : ''}
+              <div class="ts-tx">${esc(t.teks || 'Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!')}</div>
+              <div class="ts-nm">${esc(t.nama || 'Nama Pelanggan')}${t.kota ? ', ' + esc(t.kota) : ''}${unitNm && !unitIt ? `<span>membeli ${esc(unitNm)}</span>` : ''}</div>
+            </div>`;
+    const body = unitIt ? `<div class="ts2-wrap has-unit">
+        <div class="ts2-top">
+          ${fotoHTML}
+          <div class="ts2-unit">
+            <div class="ts2-uh"><div class="ts2-lbl">UNIT YANG DIBAWA PULANG</div><div class="ts2-un"><span class="tx">${esc(unitIt.nama)}${unitIt.kondisi ? ` <span class="kond">${esc(unitIt.kondisi)}</span>` : ''}</span></div></div>
+            <div class="gc-ph">${unitIt.photo ? `<div class="img" style="background-image:url('${unitIt.photo}')"></div>${wmHTML()}` : '<div class="g-ph">💻</div>'}${gTag(unitIt.garansi)}<div class="ts2-laku">SUDAH LAKU</div></div>
+            <div class="gc-sp">${sp.map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
+            <div class="gc-pr${coretOf(unitIt) ? ' promo' : ''}">${priceHTML(unitIt)}</div>
+          </div>
+        </div>
+        ${cardHTML}
+      </div>` : `<div class="ts2-wrap">
+        <div class="ts2-top">
+          ${fotoHTML}
+          <div class="ts2-side">
+            <div class="ts2-note">Pelanggan Puas, Kualitas Tetap Terjaga!</div>
+            ${cardHTML}
+          </div>
+        </div>
+      </div>`;
     el.innerHTML = `${headerHTML({ h1: 'TESTIMONI', h2: 'PELANGGAN', ribbon: 'TERIMA KASIH SUDAH PERCAYA KAMI!' })}
       <div class="p-badge"><div class="in"><div class="t1">TERIMA</div><div class="t2">KASIH</div></div></div>
       <div class="p-plane">${planeHTML()}</div>
-      <div class="ts2-wrap${unitIt ? ' has-unit' : ''}">
-        <div class="ts2-top">
-          <div class="ts2-ph">${photoUrl ? `<div class="img" style="background-image:url('${photoUrl}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO PELANGGAN</div><div style="font-size:26px;font-weight:600">dengan unit yang dibeli</div></div>'}</div>
-          <div class="ts2-side">
-            <div class="ts2-note">Pelanggan Puas, Kualitas Tetap Terjaga!</div>
-            <div class="ts2-card">
-              <div class="ts-q">“</div>
-              <div class="ts-stars">${Array(n).fill(STAR).join('')}</div>
-              <div class="ts-tx">${esc(t.teks || 'Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!')}</div>
-              <div class="ts-nm">${esc(t.nama || 'Nama Pelanggan')}${t.kota ? ', ' + esc(t.kota) : ''}${unitNm && !unitIt ? `<span>membeli ${esc(unitNm)}</span>` : ''}</div>
-            </div>
-          </div>
-        </div>
-        ${unitIt ? `<div class="ts2-unit">
-          <div class="gc-top"><div class="ts2-lbl">UNIT YANG DIBAWA PULANG</div><div class="gc-tt"><span class="tx">${esc(unitIt.nama)}${unitIt.kondisi ? ` <span class="kond">${esc(unitIt.kondisi)}</span>` : ''}</span></div></div>
-          <div class="gc-mid">
-            <div class="gc-ph">${unitIt.photo ? `<div class="img" style="background-image:url('${unitIt.photo}')"></div>${wmHTML()}` : '<div class="g-ph">💻</div>'}${gTag(unitIt.garansi)}<div class="ts2-laku">SUDAH LAKU</div></div>
-            <div class="gc-sp">${sp.map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
-          </div>
-          <div class="gc-pr${coretOf(unitIt) ? ' promo' : ''}">${priceHTML(unitIt)}</div>
-        </div>` : ''}
-      </div>
+      ${body}
       ${footerHTML()}`;
     const tx = el.querySelector('.ts-tx'), card = el.querySelector('.ts2-card');
-    let fs = unitIt ? 34 : 44; tx.style.fontSize = fs + 'px';
+    let fs = unitIt ? 32 : 44; tx.style.fontSize = fs + 'px';
     while (fs > 18 && card.scrollHeight > card.clientHeight + 1) { fs--; tx.style.fontSize = fs + 'px'; }
     const u = el.querySelector('.ts2-unit');
     if (u) {
-      const tt = u.querySelector('.gc-tt'), ttx = tt.querySelector('.tx');
-      let f = 34; ttx.style.fontSize = f + 'px';
-      while (f > 16 && (ttx.offsetHeight > tt.clientHeight || ttx.scrollWidth > tt.clientWidth)) { f--; ttx.style.fontSize = f + 'px'; }
+      const tt = u.querySelector('.ts2-un'), ttx = tt.querySelector('.tx');
+      let f = 40; ttx.style.fontSize = f + 'px';
+      while (f > 18 && (ttx.offsetHeight > tt.clientHeight || ttx.scrollWidth > tt.clientWidth)) { f--; ttx.style.fontSize = f + 'px'; }
       const spEl = u.querySelector('.gc-sp');
       const rowsEl = [...spEl.querySelectorAll('.g-sp')];
-      let ss = 24;
+      let ss = 22;
       const apply = () => rowsEl.forEach((r) => { r.style.fontSize = ss + 'px'; const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.45) + 'px'; i.style.padding = Math.round(ss * 0.24) + 'px'; });
       apply();
       while (ss > 14 && spEl.scrollHeight > spEl.clientHeight + 1) { ss--; apply(); }
-      while (rowsEl.length > 3 && spEl.scrollHeight > spEl.clientHeight + 1) { rowsEl.pop().remove(); }
     }
   }
 
