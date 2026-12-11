@@ -23,7 +23,7 @@
   const F = {
     nama: $('#fNama'), kondisi: $('#fKondisi'), warna: $('#fWarna'), deskripsi: $('#fDeskripsi'),
     harga: $('#fHarga'), garansi: $('#fGaransi'), part: $('#fPart'), nonText: $('#fNonText'),
-    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'), status: $('#fStatus'),
+    zoom: $('#fZoom'), geser: $('#fGeser'), foto: $('#fFoto'), scale: $('#fScale'), modal: $('#fModal'), status: $('#fStatus'), skor: $('#fSkor'),
   };
 
   // ---------- pratinjau ----------
@@ -66,6 +66,7 @@
     F.modal.value = state.hargaModal ? Number(state.hargaModal).toLocaleString('id-ID').replace(/,/g, '.') : '';
     F.part.value = state.part || 'SSD, LCD, RAM, Baterai';
     F.status.value = state.status === 'terjual' ? 'terjual' : 'ready';
+    F.skor.checked = !!state.tampilSkor; skorPrev();
     F.nonText.value = state.nonText || 'UNIT SIAP PAKAI';
     F.zoom.value = Math.round((state.zoom || 1) * 100);
     F.geser.value = state.geserY || 0;
@@ -92,6 +93,8 @@
   bind(F.part, 'part');
   F.warna.addEventListener('change', () => { state.warnaJudul = F.warna.value; refresh(); });
   F.status.addEventListener('change', () => { state.status = F.status.value; refresh(); });
+  function skorPrev() { const s = App.StokPlus && App.StokPlus.skorPerforma(Object.assign({ kategori: 'laptop' }, state)); $('#fSkorPrev').textContent = s ? `(${s.skor}/10 • ${s.cocok})` : '(prosesor belum dikenali)'; }
+  F.skor.addEventListener('change', () => { state.tampilSkor = F.skor.checked; refresh(); });
   F.nonText.addEventListener('change', () => { state.nonText = F.nonText.value; refresh(); });
   F.garansi.addEventListener('change', () => { state.garansi = F.garansi.value; toggleGaransiFields(); refresh(); });
   App.bindRupiahInput(F.harga, () => { state.harga = num(F.harga.value); refresh(); });
@@ -123,6 +126,7 @@
     const row = e.target.closest('.spec-row'); if (!row) return;
     const i = +row.dataset.i; const k = e.target.dataset.k; if (!k) return;
     state.specs[i][k] = e.target.value;
+    if (k === 'value') skorPrev();
     if (k === 'icon') row.querySelector('.ic-prev').innerHTML = ICONS.SPEC[e.target.value];
     refresh();
   });
@@ -219,7 +223,7 @@
       created: old ? old.created : undefined,
       nama: state.nama, kondisi: state.kondisi, warnaJudul: state.warnaJudul, deskripsi: state.deskripsi,
       harga: state.harga, hargaModal: state.hargaModal || (old ? old.hargaModal : 0) || 0, garansi: state.garansi, part: state.part, nonText: state.nonText,
-      zoom: state.zoom, geserY: state.geserY,
+      zoom: state.zoom, geserY: state.geserY, tampilSkor: state.tampilSkor ? true : undefined,
       specs: state.specs.filter((s) => (s.value || '').trim() || (s.label || '').trim()),
     });
     await App.Stok.setPhoto(item, photo);

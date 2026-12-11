@@ -126,8 +126,8 @@
 
   // ---------- catatan perubahan (untuk paket update WhatsApp) ----------
   // Setiap tambah/ubah/hapus dicatat di "dev_changes" (khusus perangkat ini, tidak ikut backup).
-  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user'];
-  const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId'];
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin'];
+  const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId', 'photoIds']; // photoIds = foto tambahan, hanya di perangkat ini
   const same = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
   const Changes = {
     KEY: 'dev_changes',
@@ -244,7 +244,10 @@
     apply() {
       const h = this.on();
       document.body.classList.toggle('hide-modal', h);
-      document.querySelectorAll('.btn-eye').forEach((b) => { b.textContent = h ? '🙈 Modal Disembunyikan' : '👁 Modal Tampil'; b.classList.toggle('on', h); });
+      const ic = h
+        ? '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
+        : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+      document.querySelectorAll('.btn-eye').forEach((b) => { b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg> ${h ? 'Modal Disembunyikan' : 'Modal Tampil'}`; b.classList.toggle('on', h); });
     },
   };
   document.addEventListener('click', (e) => { if (e.target.closest('.btn-eye')) HideModal.set(!HideModal.on()); });
@@ -291,7 +294,11 @@
     if (tab === current) return;
     current = tab;
     $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + tab));
-    $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    $$('.nav-btn').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     $('#tbTitle').textContent = TITLES[tab];
     window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent('tabshow', { detail: tab }));
@@ -352,10 +359,11 @@
     ram: (s) => s.icon === 'ram' || /^\s*ram\b|memori/i.test(s.label || ''),
     penyimpanan: (s) => s.icon === 'ssd' || s.icon === 'hdd' || /penyimpanan|storage|ssd|hdd|nvme/i.test(s.label || ''),
     layar: (s) => s.icon === 'layar' || /layar|display|screen/i.test(s.label || ''),
+    grafis: (s) => s.icon === 'gpu' || /grafis|gpu|vga|graphic/i.test(s.label || ''),
   };
   function specVal(it, k) {
     const sp = ((it && it.specs) || []).filter((s) => String(s.value || '').trim());
-    const hit = sp.find(SPEC_MATCH[k]);
+    const hit = SPEC_MATCH[k] ? sp.find(SPEC_MATCH[k]) : null;
     if (hit) return String(hit.value).trim();
     const direct = it && it[k]; // data impor lama berbentuk kolom
     return direct ? String(direct).trim() : '';

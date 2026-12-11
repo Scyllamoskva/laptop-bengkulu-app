@@ -127,8 +127,9 @@
       // foto unit aktif + unit di Tempat Sampah (belum lewat 30 hari & belum dihapus permanen) tetap disimpan
       const TRASH_MS = 30 * 864e5, now = Date.now();
       laptops.forEach((v) => {
-        if (!v.photoId) return;
-        if (!v.deletedAt || (!v.purgedAt && now - Date.parse(v.deletedAt) < TRASH_MS)) keep.add(v.photoId);
+        const ids = [v.photoId].concat(Array.isArray(v.photoIds) ? v.photoIds : []).filter(Boolean);
+        if (!ids.length) return;
+        if (!v.deletedAt || (!v.purgedAt && now - Date.parse(v.deletedAt) < TRASH_MS)) ids.forEach((k) => keep.add(k));
       });
       (LS.get('dev_pending_photos', []) || []).forEach((k) => keep.add(k));
       const del = (await this.keys()).filter((k) => !keep.has(k));

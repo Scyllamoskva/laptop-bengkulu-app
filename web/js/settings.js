@@ -38,7 +38,7 @@
     }
     App.Auth.setBio(on); toast(on ? 'Login biometrik aktif' : 'Login biometrik dimatikan'); renderAkun();
   });
-  $('#setAutoLock').addEventListener('change', (e) => { Store.LS.set('lb_autolock', e.target.checked); toast(e.target.checked ? 'Kunci otomatis aktif' : 'Kunci otomatis dimatikan'); });
+  $('#setAutoLock').addEventListener('change', (e) => { Store.LS.set('lb_autolock', e.target.checked); toast(e.target.checked ? 'Kunci saat keluar aplikasi aktif' : 'Kunci saat keluar aplikasi dimatikan'); });
   $('#btnKunci').addEventListener('click', () => App.Auth.lock(true));
   $('#btnUbahSandi').addEventListener('click', () => {
     App.sheet('Ubah Kata Sandi / PIN', `

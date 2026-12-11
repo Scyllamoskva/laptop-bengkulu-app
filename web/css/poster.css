@@ -215,3 +215,12 @@
 .poster .gc-pr { flex: 0 0 auto; height: 62px; background: linear-gradient(180deg, #F0142F 0%, #D90429 55%, #B0021F 100%); color: #fff;
   display: flex; align-items: center; justify-content: center; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-size: 40px; letter-spacing: 0.5px; white-space: nowrap; }
 .poster .gc.full .gc-pr { font-size: 44px; }
+
+/* skor performa (opsional) di pojok kiri bawah foto — tanpa shadow agar html2canvas rapi */
+.poster .p-skor { position: absolute; left: 10px; bottom: 10px; z-index: 5; background: #0A2472; color: #fff; border: 3px solid #fff; border-radius: 16px; padding: 8px 14px 9px; font-family: 'Barlow', Arial, sans-serif; }
+.poster .p-skor .sk-t { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+.poster .p-skor .sk-t b { font-size: 26px; color: #FFD23F; }
+.poster .p-skor .sk-bar { display: flex; gap: 4px; margin: 5px 0 4px; }
+.poster .p-skor .sk-bar i { width: 18px; height: 9px; border-radius: 3px; background: #3A5199; }
+.poster .p-skor .sk-bar i.on { background: #FFD23F; }
+.poster .p-skor .sk-c { font-size: 18px; font-weight: 600; }

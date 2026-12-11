@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A2472">
   <title>Laptop Bengkulu</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -160,6 +160,7 @@
           <option value="ready">READY (tersedia)</option>
           <option value="terjual">TERJUAL (SOLD OUT) – tampilkan stempel di poster</option>
         </select>
+        <label class="check"><input type="checkbox" id="fSkor"> ⚡ Tampilkan skor performa di foto <small class="muted" id="fSkorPrev"></small></label>
         <div id="garansiPartBox">
           <label>Part yang digaransi</label>
           <input id="fPart" type="text" value="SSD, LCD, RAM, Baterai">
@@ -189,12 +190,12 @@
 
     <!-- ======================= TAB STOK ======================= -->
     <section class="tab" id="tab-stok">
-      <div class="card">
+      <div class="card stok-head">
         <div class="stok-tools">
           <div class="cari-wrap">
-            <input id="stokCari" type="search" placeholder="Cari barang / SN...">
-            <button type="button" class="cari-btn" id="stokMic" title="Cari dengan suara" aria-label="Cari dengan suara" hidden>🎤</button>
-            <label class="cari-btn" title="Scan SN / barcode dari foto" aria-label="Scan SN">📷<input id="stokScan" type="file" accept="image/*" hidden></label>
+            <div class="cari-in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="stokCari" type="search" placeholder="Cari barang / SN..." aria-label="Cari barang atau SN"></div>
+            <button type="button" class="cari-btn" id="stokMic" title="Cari dengan suara" aria-label="Cari dengan suara" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <label class="cari-btn" title="Scan SN / barcode dari foto" aria-label="Scan SN"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><input id="stokScan" type="file" accept="image/*" hidden></label>
           </div>
           <select id="stokFilter">
             <option value="ready">Ready / Ada</option>
@@ -204,7 +205,7 @@
           </select>
         </div>
         <details class="stok-adv" id="stokAdv">
-          <summary>Filter harga, spek &amp; favorit <span class="chip sf-n" id="sfCount" hidden></span></summary>
+          <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="sum-t">Filter harga, spek &amp; favorit</span><span class="chip sf-n" id="sfCount" hidden></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
           <div class="sf-price">
             <div class="sf-lbl">Harga: <b id="sfPriceLbl">semua</b></div>
             <label class="sf-r">Min <input type="range" id="sfMin"></label>
@@ -235,12 +236,15 @@
         <div class="sort-row">
           <label class="sort-l">Urutkan <select id="stokSort"></select></label>
           <label class="check"><input type="checkbox" id="stokGroup"> Grup per brand</label>
-          <button type="button" class="btn ghost small" id="stokPilih">☑ Pilih</button>
+          <button type="button" class="btn ghost small" id="stokPilih"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg> Pilih</button>
         </div>
         <div class="stok-summary" id="stokSummary"></div>
-        <div class="action-row">
-          <button class="btn navy" id="btnTambahStok">+ Tambah Barang</button>
-          <button class="btn ghost btn-eye" type="button">👁 Modal Tampil</button>
+        <div class="stok-cta">
+          <button class="btn navy cta-main" id="btnTambahStok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Tambah Barang</button>
+          <div class="cta-sub">
+            <button class="btn ghost btn-eye" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Modal Tampil</button>
+            <button class="btn ghost owner-only" type="button" id="btnPemasok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg> Pemasok &amp; Harga</button>
+          </div>
         </div>
       </div>
       <div id="stokImport"></div>
@@ -253,7 +257,7 @@
         <button type="button" class="active" data-mode="rab">Kalkulator RAB</button>
         <button type="button" data-mode="db">Database Produk</button>
       </div>
-      <div class="eye-row"><button class="btn ghost small btn-eye" type="button">👁 Modal Tampil</button></div>
+      <div class="eye-row"><button class="btn ghost small btn-eye" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Modal Tampil</button></div>
 
       <!-- ---------- KALKULATOR RAB ---------- -->
       <div id="cctvRab" class="dk-split">
@@ -429,13 +433,13 @@
       <div class="dk-right dk-sticky">
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
       <div class="action-row">
+        <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
-        <button class="btn red" id="nSimpanGambar">⬇ Gambar Nota</button>
-        <button class="btn red" id="nSimpanPdf">📄 Simpan PDF Nota</button>
       </div>
       <div class="action-row">
-        <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
-        <button class="btn green" id="nKirimPdf">Kirim PDF ke WA</button>
+        <button class="btn ghost" id="nSimpanGambar">⬇ Gambar Nota</button>
+        <button class="btn ghost" id="nSimpanPdf">📄 Simpan PDF</button>
+        <button class="btn ghost" id="nKirimPdf">PDF ke WA</button>
         <button class="btn ghost" id="nBaru2" type="button">＋ Nota Baru</button>
       </div>
 
@@ -474,9 +478,9 @@
         <div class="acc-row" id="accInfo"></div>
         <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
           <input type="checkbox" id="setBio" class="tgl"></label>
-        <label class="switch-row"><span><b>Kunci otomatis</b><small>Kunci aplikasi setelah 5 menit di latar belakang</small></span>
+        <label class="switch-row"><span><b>Kunci saat keluar aplikasi</b><small>Terkunci bila aplikasi ditinggal di latar belakang lebih dari 5 menit</small></span>
           <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
-        <label class="switch-row"><span><b>Kunci saat dibiarkan diam</b><small>Aplikasi terbuka tapi tidak disentuh (perangkat ini saja)</small></span>
+        <label class="switch-row"><span><b>Kunci saat layar didiamkan</b><small>Aplikasi masih terbuka tapi tidak disentuh selama waktu yang dipilih (perangkat ini saja)</small></span>
           <select id="setIdleLock" class="idle-sel">
             <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
             <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
@@ -609,16 +613,16 @@
     </section>
   </main>
 
-  <nav class="bottomnav">
-    <button class="nav-btn active" data-tab="poster"><span class="ni" data-ic="poster"></span>Poster</button>
+  <nav class="bottomnav" aria-label="Menu utama">
+    <button class="nav-btn active" data-tab="poster" aria-current="page"><span class="ni" data-ic="poster"></span>Poster</button>
     <button class="nav-btn" data-tab="stok"><span class="ni" data-ic="stok"></span>Stok</button>
     <button class="nav-btn" data-tab="cctv"><span class="ni" data-ic="cctv"></span>CCTV</button>
     <button class="nav-btn" data-tab="nota"><span class="ni" data-ic="nota"></span>Nota</button>
     <button class="nav-btn" data-tab="setelan"><span class="ni" data-ic="setelan"></span>Opsi</button>
   </nav>
 
-  <div id="toast" class="toast"></div>
-  <div id="loading" class="loading" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loading" class="loading" role="status" aria-live="polite" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
   <div class="bulk-bar" id="bulkBar" hidden>
     <b id="bulkN">0 dipilih</b>
     <button type="button" class="btn ghost small" id="bulkAll">Semua</button>
