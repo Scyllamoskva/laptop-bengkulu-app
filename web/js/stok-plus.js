@@ -72,8 +72,8 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
 
   // =====================================================================
   // RAPIKAN FOTO: kecerahan/kontras otomatis (auto-levels) + bingkai 4:3 yang mengikuti letak barang
-  // (barang dicari dari beda warna dengan latar di pojok foto; bila barang lebih lebar dari bingkai,
-  //  bingkai diperbesar dan sisanya diisi warna latar, jadi barang tidak pernah terpotong)
+  // (barang dicari dari beda warna dengan latar di pojok foto; bingkai diperbesar dan sisanya diisi warna latar,
+  //  jadi barang tidak pernah terpotong; foto tanpa latar polos dimasukkan utuh)
   // =====================================================================
   function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('foto tidak terbaca')); i.src = src; }); }
   function cariBarang(img) {
@@ -112,8 +112,8 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
     if (latarPolos) {
       sw = Math.max(box.w * 1.12, box.h * 1.12 * 4 / 3); sh = sw * 3 / 4;
       cx = box.x + box.w / 2; cy = box.y + box.h / 2;
-    } else { // foto penuh (bukan latar polos): ambil 4:3 terbesar di tengah seperti biasa
-      sw = W; sh = W * 3 / 4; if (sh > H) { sh = H; sw = H * 4 / 3; }
+    } else { // foto penuh / screenshot: jangan dipotong, seluruh foto dimasukkan ke bingkai 4:3 (sisanya diisi warna latar)
+      sw = Math.max(W, H * 4 / 3); sh = sw * 3 / 4;
       cx = W / 2; cy = H / 2;
     }
     let sx = cx - sw / 2, sy = cy - sh / 2;

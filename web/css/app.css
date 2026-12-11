@@ -1034,3 +1034,5 @@ summary > svg.i { width: 18px; height: 18px; vertical-align: -3px; margin-right:
 /* kartu seragam */
 .card { padding: 16px; }
 html[data-theme=dark] .card { border: 1px solid #2B3A52; box-shadow: none; }
+/* jarak tombol paket dari kolom kabel per titik */
+.preset-row { margin: 16px 0 12px; }
