@@ -298,7 +298,7 @@
   // ======================= MODE B: KATALOG GRID (2–9 unit, 2 kolom) =======================
   // Tiap kartu: bar atas (nomor bulat merah + judul di pita biru tua), tengah foto kiri + spek kanan, bawah pita harga merah.
   // Tinggi kanvas mengikuti jumlah baris (tidak dipaksa 9 kotak). Jumlah ganjil → kartu terakhir melebar penuh.
-  const G = { top: 236, title: 70, card: 372, gap: 16, foot: 286 };
+  const G = { top: 352, title: 70, card: 372, gap: 16, foot: 286 };
   function gridSpecs(it) {
     const sp = (it.specs || []).filter((x) => (x.value || '').trim());
     const pick = [];
@@ -320,14 +320,14 @@
   }
   /** tinggi kanvas sasaran per ukuran gambar; 'asli' = 3:4 */
   const G_TARGET = { asli: 1440, '4:5': 1350, '1:1': 1080, '9:16': 1920 };
-  /** tata letak katalog: 2 unit ditumpuk (kecuali 1:1), lainnya 2 kolom; kartu dibesarkan sampai kanvas terisi */
+  /** tata letak katalog: selalu 2 kolom (2 unit = kiri-kanan); kartu dibesarkan sampai kanvas terisi */
   function gridLayout(n, rasio) {
     const target = G_TARGET[rasio] || G_TARGET.asli;
-    const cols = n === 2 && rasio !== '1:1' ? 1 : 2;
+    const cols = 2;
     const rows = cols === 1 ? n : Math.max(1, Math.ceil(n / 2));
     const fixed = G.top + G.title + G.foot + (rows - 1) * G.gap;
-    const min = G_TARGET[rasio] && rasio !== 'asli' ? 300 : G.card;
-    const max = cols === 1 ? 700 : 720;
+    const min = G_TARGET[rasio] && rasio !== 'asli' ? 300 : 340;
+    const max = 900;
     let card = Math.floor((target - fixed) / rows);
     card = Math.max(min, Math.min(max, card));
     const H = Math.max(target, fixed + rows * card);
@@ -343,11 +343,12 @@
     const { cols, rows, H } = Ly;
     const judul = (opts && opts.judul) || 'KATALOG LAPTOP READY STOK';
     const ug = uniformGaransi(items);
-    setCls(el, true, 'cmp');
+    setCls(el, true);
     el.style.height = H + 'px';
     const full = (i) => cols === 1 || (n % 2 === 1 && i === n - 1);
     el.innerHTML = `${headerHTML()}
       ${ug ? badgeHTML(ug) : '<div class="p-badge"><div class="in"><div class="t1">READY</div><div class="t2">STOK</div></div></div>'}
+      <div class="p-plane">${planeHTML()}</div>
       <div class="g-wrap" style="top:${G.top}px;height:${H - G.top - G.foot + 6}px">
         <div class="g-title">${esc(judul)}</div>
         <div class="g-grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},${Ly.card}px);gap:${G.gap}px;">
@@ -438,7 +439,7 @@
     return null;
   }
   function renderBanding(el, items) {
-    setCls(el, false, 'cmp bd'); el.style.height = '';
+    setCls(el, false, 'bd'); el.style.height = '';
     const sv = (it, k) => (window.App && App.specVal ? App.specVal(it, k) : '') || '–';
     const sk = items.map((it) => (window.App && App.StokPlus ? App.StokPlus.skorPerforma(Object.assign({ kategori: 'laptop' }, it)) : null));
     const col = (it, i) => `<div class="bd-col">
@@ -460,6 +461,7 @@
     }
     el.innerHTML = `${headerHTML({ h1: 'BANDINGKAN', h2: 'SPESIFIKASI', ribbon: 'PILIH LAPTOP YANG PALING PAS' })}
       <div class="p-badge"><div class="in"><div class="t1">PILIH</div><div class="t2">YANG PAS</div></div></div>
+      <div class="p-plane">${planeHTML()}</div>
       <div class="bd-wrap">
         <div class="bd-cols">${items.map(col).join('')}<div class="bd-vs">VS</div></div>
         <div class="bd-tbl">${rows.join('')}</div>
@@ -484,63 +486,52 @@
 
   // ======================= PR 12: POSTER TESTIMONI =======================
   const STAR = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="#FFC300"/></svg>';
-  // panah coretan tangan (catatan samping testimoni)
-  const ARW = '<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><path d="M108 8 C 80 20, 40 30, 22 70" fill="none" stroke="#D90429" stroke-width="6" stroke-linecap="round"/><path d="M8 54 L22 74 L38 58" fill="none" stroke="#D90429" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function renderTesti(el, t, photoUrl, unitIt) {
-    setCls(el, false, 'cmp ts2'); el.style.height = '';
+    setCls(el, false, 'ts2'); el.style.height = '';
     const n = Math.max(1, Math.min(5, Number(t.bintang) || 5));
-    const unitNm = String(t.unit || (unitIt && unitIt.nama) || '').trim();
-    const w = unitNm.split(/\s+/);
-    const nmHTML = `<span class="a">${esc(w[0] || '')}</span> <span class="b">${esc(w.slice(1).join(' '))}</span>`;
-    const sp = unitIt ? gridSpecs(unitIt).slice(0, 4) : [];
-    const g = unitIt ? unitIt.garansi : '1';
-    const gar = g === 'non' ? '<div class="ts2-gar non">UNIT LULUS QC<b>CEK SEPUASNYA</b></div>' : `<div class="ts2-gar">GARANSI TOKO<b>${g === '3' ? '3' : '1'} BULAN</b></div>`;
+    const unitNm = String((unitIt && unitIt.nama) || t.unit || '').trim();
+    const sp = unitIt ? gridSpecs(unitIt).slice(0, 5) : [];
     el.innerHTML = `${headerHTML({ h1: 'TESTIMONI', h2: 'PELANGGAN', ribbon: 'TERIMA KASIH SUDAH PERCAYA KAMI!' })}
       <div class="p-badge"><div class="in"><div class="t1">TERIMA</div><div class="t2">KASIH</div></div></div>
-      <div class="ts2-wrap">
+      <div class="p-plane">${planeHTML()}</div>
+      <div class="ts2-wrap${unitIt ? ' has-unit' : ''}">
         <div class="ts2-top">
           <div class="ts2-ph">${photoUrl ? `<div class="img" style="background-image:url('${photoUrl}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO PELANGGAN</div><div style="font-size:26px;font-weight:600">dengan unit yang dibeli</div></div>'}</div>
           <div class="ts2-side">
-            <div class="ts2-note">Pelanggan Puas,<br>Kualitas Tetap Terjaga!</div>
-            <div class="ts2-arw">${ARW}</div>
+            <div class="ts2-note">Pelanggan Puas, Kualitas Tetap Terjaga!</div>
             <div class="ts2-card">
               <div class="ts-q">“</div>
               <div class="ts-stars">${Array(n).fill(STAR).join('')}</div>
               <div class="ts-tx">${esc(t.teks || 'Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!')}</div>
-              <div class="ts-nm">${esc(t.nama || 'Nama Pelanggan')}${t.kota ? ', ' + esc(t.kota) : ''}</div>
+              <div class="ts-nm">${esc(t.nama || 'Nama Pelanggan')}${t.kota ? ', ' + esc(t.kota) : ''}${unitNm && !unitIt ? `<span>membeli ${esc(unitNm)}</span>` : ''}</div>
             </div>
           </div>
         </div>
-        ${unitNm ? `<div class="ts2-unit">
-          <div class="ts2-ul">
-            <div class="ts2-lbl">UNIT YANG DIBAWA PULANG</div>
-            <div class="ts2-nm"><span class="tx">${nmHTML}</span></div>
-            ${sp.length ? `<div class="ts2-sp">${sp.map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>` : '<div class="ts2-note2">Siap untuk kerja, belajar &amp; hiburan</div>'}
+        ${unitIt ? `<div class="ts2-unit">
+          <div class="gc-top"><div class="ts2-lbl">UNIT YANG DIBAWA PULANG</div><div class="gc-tt"><span class="tx">${esc(unitIt.nama)}${unitIt.kondisi ? ` <span class="kond">${esc(unitIt.kondisi)}</span>` : ''}</span></div></div>
+          <div class="gc-mid">
+            <div class="gc-ph">${unitIt.photo ? `<div class="img" style="background-image:url('${unitIt.photo}')"></div>${wmHTML()}` : '<div class="g-ph">💻</div>'}${gTag(unitIt.garansi)}<div class="ts2-laku">SUDAH LAKU</div></div>
+            <div class="gc-sp">${sp.map((x) => `<div class="g-sp"><span class="gi">${I.SPEC[x.icon] || I.SPEC.fitur}</span><span class="gv">${esc(x.value)}</span></div>`).join('')}</div>
           </div>
-          <div class="ts2-ur">
-            <div class="ts2-kepo">Kepoin yuk!</div>
-            ${gar}
-            <div class="ts2-wa">Chat WA<br><b>0853-6862-5619</b></div>
-          </div>
+          <div class="gc-pr${coretOf(unitIt) ? ' promo' : ''}">${priceHTML(unitIt)}</div>
         </div>` : ''}
       </div>
       ${footerHTML()}`;
     const tx = el.querySelector('.ts-tx'), card = el.querySelector('.ts2-card');
-    let fs = 36; tx.style.fontSize = fs + 'px';
+    let fs = unitIt ? 34 : 44; tx.style.fontSize = fs + 'px';
     while (fs > 18 && card.scrollHeight > card.clientHeight + 1) { fs--; tx.style.fontSize = fs + 'px'; }
-    const nm = el.querySelector('.ts2-nm');
-    if (nm) {
-      const ntx = nm.querySelector('.tx');
-      let f = 60; ntx.style.fontSize = f + 'px';
-      while (f > 28 && (ntx.offsetHeight > nm.clientHeight || ntx.scrollWidth > nm.clientWidth)) { f--; ntx.style.fontSize = f + 'px'; }
-    }
-    const spEl = el.querySelector('.ts2-sp');
-    if (spEl) {
-      let ss = 24;
+    const u = el.querySelector('.ts2-unit');
+    if (u) {
+      const tt = u.querySelector('.gc-tt'), ttx = tt.querySelector('.tx');
+      let f = 34; ttx.style.fontSize = f + 'px';
+      while (f > 16 && (ttx.offsetHeight > tt.clientHeight || ttx.scrollWidth > tt.clientWidth)) { f--; ttx.style.fontSize = f + 'px'; }
+      const spEl = u.querySelector('.gc-sp');
       const rowsEl = [...spEl.querySelectorAll('.g-sp')];
-      const apply = () => rowsEl.forEach((r) => { r.style.fontSize = ss + 'px'; const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.5) + 'px'; i.style.padding = Math.round(ss * 0.25) + 'px'; });
+      let ss = 24;
+      const apply = () => rowsEl.forEach((r) => { r.style.fontSize = ss + 'px'; const i = r.querySelector('.gi'); i.style.width = i.style.height = Math.round(ss * 1.45) + 'px'; i.style.padding = Math.round(ss * 0.24) + 'px'; });
       apply();
-      while (ss > 15 && spEl.scrollHeight > spEl.clientHeight + 1) { ss--; apply(); }
+      while (ss > 14 && spEl.scrollHeight > spEl.clientHeight + 1) { ss--; apply(); }
+      while (rowsEl.length > 3 && spEl.scrollHeight > spEl.clientHeight + 1) { rowsEl.pop().remove(); }
     }
   }
 
@@ -559,7 +550,7 @@
     return canvas.toDataURL('image/png');
   }
   const exportBandingPNG = (items, scale) => exportWith((el) => renderBanding(el, items), items.map((x) => x.photo), scale);
-  const exportTestiPNG = (t, photo, scale, unitIt) => exportWith((el) => renderTesti(el, t, photo, unitIt), [photo], scale);
+  const exportTestiPNG = (t, photo, scale, unitIt) => exportWith((el) => renderTesti(el, t, photo, unitIt), [photo, unitIt && unitIt.photo], scale);
 
   // ======================= PR 12: UKURAN GAMBAR (4:5 feed, 1:1, 9:16 status/story) =======================
   const RASIO = { asli: null, '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };

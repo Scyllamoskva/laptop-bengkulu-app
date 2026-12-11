@@ -62,7 +62,7 @@
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
       if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
-      if (mode === 'testi') { $('.preview-card').classList.remove('sample'); Poster.renderTesti(preview, testi, testiPhoto, testiUnit()); scalePreview(); return; }
+      if (mode === 'testi') { $('.preview-card').classList.remove('sample'); testiUnit().then((u) => { if (mode !== 'testi') return; Poster.renderTesti(preview, testi, testiPhoto, u); scalePreview(); }); return; }
       // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
       const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
       $('.preview-card').classList.toggle('sample', !!sample);
@@ -222,7 +222,7 @@
       else if (mode === 'banding') url = await Poster.exportBandingPNG(await bandingItems(), sc);
       else if (mode === 'testi') {
         if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) throw new Error('Isi nama & kata-kata pelanggan dulu');
-        url = await Poster.exportTestiPNG(testi, testiPhoto, sc, testiUnit());
+        url = await Poster.exportTestiPNG(testi, testiPhoto, sc, await testiUnit());
       } else {
         if (!String(state.nama || '').trim()) throw new Error('Isi nama laptop dulu (pratinjau saat ini hanya contoh)');
         url = await Poster.exportPNG(state, photo, sc);
@@ -542,23 +542,39 @@
   const TESTI_KEY = 'lb_testi_draft';
   let testi = Object.assign({ nama: '', kota: '', unit: '', teks: '', bintang: 5 }, Store.LS.get(TESTI_KEY, {}));
   let testiPhoto = null;
-  /** unit stok yang namanya sama dengan isian "Unit" (untuk spek & garansi di poster) */
-  const testiUnit = () => { const u = String(testi.unit || '').trim().toLowerCase(); return u ? laptops().find((x) => String(x.nama || '').trim().toLowerCase() === u) || null : null; };
+  /** unit yang dibeli (dipilih dari stok, atau namanya sama dengan isian "Unit") + fotonya, untuk poster mini di testimoni */
+  async function testiUnit() {
+    let it = testi.unitId ? App.Stok.get(testi.unitId) : null;
+    if (!it) { const u = String(testi.unit || '').trim().toLowerCase(); it = u ? laptops().find((x) => String(x.nama || '').trim().toLowerCase() === u) || null : null; }
+    return it ? Object.assign({}, it, { photo: await App.Stok.photo(it) }) : null;
+  }
+  // unit terjual paling atas, lalu sisanya
+  const testiPilihan = () => { const all = laptops(); return all.filter((x) => x.status === 'terjual').concat(all.filter((x) => x.status !== 'terjual')); };
   Store.LaptopPhotos.get('testi').then((d) => { testiPhoto = d || null; });
   const notaJual = () => (Store.LS.get('lb_nota_riwayat', []) || []).filter((n) => !n.voidedAt && n.jenis !== 'servis' && n.nama).slice(-40).reverse();
   function fillTesti() {
     $('#tNama').value = testi.nama || ''; $('#tKota').value = testi.kota || ''; $('#tUnit').value = testi.unit || '';
     $('#tTeks').value = testi.teks || ''; $('#tBintang').value = String(testi.bintang || 5);
+    $('#tUnitPick').innerHTML = '<option value="">— tanpa poster unit —</option>' + testiPilihan().map((x) => `<option value="${esc(x.id)}">${x.status === 'terjual' ? '✅ ' : ''}${esc(x.nama || '-')}${x.harga ? ' • Rp ' + Number(x.harga).toLocaleString('id-ID') : ''}</option>`).join('');
+    $('#tUnitPick').value = testi.unitId && App.Stok.get(testi.unitId) ? testi.unitId : '';
     $('#tNota').innerHTML = '<option value="">— pilih pembeli dari riwayat nota —</option>' + notaJual().map((n, i) => `<option value="${i}">${esc(n.nama)} • ${esc(((n.items || [])[0] || {}).nama || '-')} • ${esc(n.tanggal || '')}</option>`).join('');
     const t = $('#tThumb');
     if (testiPhoto) { t.style.backgroundImage = `url('${testiPhoto}')`; t.innerHTML = ''; } else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada foto</span>'; }
   }
   const saveTesti = () => Store.LS.set(TESTI_KEY, testi);
   [['#tNama', 'nama'], ['#tKota', 'kota'], ['#tUnit', 'unit'], ['#tTeks', 'teks']].forEach(([sel, k]) => $(sel).addEventListener('input', () => { testi[k] = $(sel).value; saveTesti(); refresh(); }));
+  $('#tUnitPick').addEventListener('change', () => {
+    testi.unitId = $('#tUnitPick').value;
+    const it = testi.unitId && App.Stok.get(testi.unitId);
+    if (it) { testi.unit = it.nama || ''; $('#tUnit').value = testi.unit; }
+    saveTesti(); refresh(true);
+  });
+  $('#tUnit').addEventListener('input', () => { if (testi.unitId) { testi.unitId = ''; $('#tUnitPick').value = ''; saveTesti(); } });
   $('#tBintang').addEventListener('change', () => { testi.bintang = Number($('#tBintang').value) || 5; saveTesti(); refresh(); });
   $('#tNota').addEventListener('change', () => {
     const n = notaJual()[Number($('#tNota').value)]; if (!n) return;
-    testi.nama = n.nama; testi.unit = ((n.items || [])[0] || {}).nama || '';
+    const i0 = (n.items || [])[0] || {};
+    testi.nama = n.nama; testi.unit = i0.nama || ''; testi.unitId = i0.stokId && App.Stok.get(i0.stokId) ? i0.stokId : '';
     saveTesti(); fillTesti(); refresh();
   });
   $('#tFoto').addEventListener('change', async () => {
