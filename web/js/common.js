@@ -145,8 +145,8 @@
     if (!window.CCTV_TIPE.includes(tipe)) {
       tipe = /dvr|xvr/.test(t) ? 'DVR' : /nvr/.test(t) ? 'NVR' : /hdd|hardisk|harddisk|purple|skyhawk/.test(t) ? 'HDD'
         : /kabel|cable|utp|rg59|coax/.test(t) ? 'Kabel' : /bnc|konektor|connector|rj45|dc jack/.test(t) ? 'Konektor'
-        : /power supply|psu|adaptor|adapter/.test(t) ? 'Power Supply' : /monitor|tv/.test(t) ? 'Monitor'
-        : /jasa|instal|setting/.test(t) ? 'Jasa' : /kamera|camera|cam|bullet|dome|ipc|mp\b/.test(t) ? 'Kamera' : 'Lainnya';
+        : /power supply|psu|adaptor|adapter/.test(t) ? 'Power Supply' : /\bjasa\b|instal|setting/.test(t) ? 'Jasa'
+        : /monitor|\btv\b|televisi/.test(t) ? 'Monitor' : /kamera|camera|cam|bullet|dome|ipc|mp\b/.test(t) ? 'Kamera' : 'Lainnya';
     }
     return {
       id: Store.uid(), merek: String(o.merek || o.brand || '').trim(), kode, tipe, nama: String(nama).trim(),

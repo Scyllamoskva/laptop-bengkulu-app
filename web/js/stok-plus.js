@@ -71,19 +71,63 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
   }
 
   // =====================================================================
-  // RAPIKAN FOTO: kecerahan/kontras otomatis (auto-levels) + potong 4:3 di tengah
+  // RAPIKAN FOTO: kecerahan/kontras otomatis (auto-levels) + bingkai 4:3 yang mengikuti letak barang
+  // (barang dicari dari beda warna dengan latar di pojok foto; bila barang lebih lebar dari bingkai,
+  //  bingkai diperbesar dan sisanya diisi warna latar, jadi barang tidak pernah terpotong)
   // =====================================================================
   function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('foto tidak terbaca')); i.src = src; }); }
+  function cariBarang(img) {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const k = Math.min(1, 320 / Math.max(W, H));
+    const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    // warna latar = rata-rata 4 pojok (5x5 piksel)
+    let r = 0, gg = 0, b = 0, a = 0, n = 0;
+    [[0, 0], [w - 5, 0], [0, h - 5], [w - 5, h - 5]].forEach(([x0, y0]) => {
+      for (let y = Math.max(0, y0); y < Math.min(h, y0 + 5); y++) for (let x = Math.max(0, x0); x < Math.min(w, x0 + 5); x++) {
+        const i = (y * w + x) * 4; r += px[i]; gg += px[i + 1]; b += px[i + 2]; a += px[i + 3]; n++;
+      }
+    });
+    r /= n; gg /= n; b /= n; a /= n;
+    const transparan = a < 128;
+    const bg = transparan ? '#ffffff' : `rgb(${Math.round(r)},${Math.round(gg)},${Math.round(b)})`;
+    let x1 = w, y1 = h, x2 = -1, y2 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const beda = transparan ? px[i + 3] > 24 : (px[i + 3] > 24 && Math.abs(px[i] - r) + Math.abs(px[i + 1] - gg) + Math.abs(px[i + 2] - b) > 60);
+      if (beda) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+    }
+    if (x2 < 0) return { box: null, bg, transparan };
+    return { box: { x: x1 / k, y: y1 / k, w: (x2 - x1 + 1) / k, h: (y2 - y1 + 1) / k }, bg, transparan };
+  }
   async function rapikanFoto(dataUrl) {
     const img = await loadImg(dataUrl);
     const W = img.naturalWidth, H = img.naturalHeight;
-    let sw = W, sh = Math.round(W * 3 / 4);
-    if (sh > H) { sh = H; sw = Math.round(H * 4 / 3); }
-    const sx = Math.round((W - sw) / 2), sy = Math.round((H - sh) / 2);
-    const out = Math.min(1600, sw);
+    const { box, bg, transparan } = cariBarang(img);
+    // jendela 4:3 di koordinat foto asli
+    let sw, sh, cx, cy;
+    const latarPolos = box && box.w * box.h < W * H * 0.92;
+    if (latarPolos) {
+      sw = Math.max(box.w * 1.12, box.h * 1.12 * 4 / 3); sh = sw * 3 / 4;
+      cx = box.x + box.w / 2; cy = box.y + box.h / 2;
+    } else { // foto penuh (bukan latar polos): ambil 4:3 terbesar di tengah seperti biasa
+      sw = W; sh = W * 3 / 4; if (sh > H) { sh = H; sw = H * 4 / 3; }
+      cx = W / 2; cy = H / 2;
+    }
+    let sx = cx - sw / 2, sy = cy - sh / 2;
+    // geser ke dalam foto bila masih muat, supaya latar tambahan sesedikit mungkin
+    if (sw <= W) sx = Math.min(Math.max(0, sx), W - sw);
+    if (sh <= H) sy = Math.min(Math.max(0, sy), H - sh);
+    const out = Math.round(Math.min(1600, Math.max(480, sw)));
     const c = document.createElement('canvas'); c.width = out; c.height = Math.round(out * 3 / 4);
     const g = c.getContext('2d');
-    g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const k = c.width / sw;
+    g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, -sx * k, -sy * k, W * k, H * k);
+    if (transparan) return c.toDataURL('image/webp', 0.86);
     const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
     // histogram luminans → batas 1% gelap & 1% terang
     const hist = new Uint32Array(256);
@@ -92,10 +136,10 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
     let lo = 0, hi = 255, acc = 0;
     while (lo < 254 && (acc += hist[lo]) < total * 0.01) lo++;
     acc = 0; while (hi > lo + 1 && (acc += hist[hi]) < total * 0.01) hi--;
-    if (hi - lo < 40) return c.toDataURL('image/webp', 0.86); // foto sudah datar (mis. latar polos): cukup dipotong
-    const k = 255 / (hi - lo);
+    if (hi - lo < 40) return c.toDataURL('image/webp', 0.86); // foto sudah datar (mis. latar polos): cukup dibingkai
+    const kk = 255 / (hi - lo);
     const lut = new Uint8ClampedArray(256);
-    for (let v = 0; v < 256; v++) lut[v] = (v - lo) * k;
+    for (let v = 0; v < 256; v++) lut[v] = (v - lo) * kk;
     for (let i = 0; i < px.length; i += 4) { px[i] = lut[px[i]]; px[i + 1] = lut[px[i + 1]]; px[i + 2] = lut[px[i + 2]]; }
     g.putImageData(d, 0, 0);
     return c.toDataURL('image/webp', 0.86);
