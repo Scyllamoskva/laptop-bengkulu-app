@@ -346,7 +346,7 @@
         render(); toast('Barang diduplikat'); break;
       }
       case 'del':
-        if (confirmDel(it)) { App.Stok.remove(id); render(); toast('Barang dihapus'); document.dispatchEvent(new CustomEvent('stokchange')); }
+        if (confirmDel(it)) { App.Stok.remove(id); render(); toast('Dipindah ke Tempat Sampah • bisa dipulihkan 30 hari (tab Opsi)'); document.dispatchEvent(new CustomEvent('stokchange')); }
         break;
     }
   }

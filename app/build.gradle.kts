@@ -9,6 +9,12 @@ val webVersion = groovy.json.JsonSlurper().parse(rootProject.file("web/version.j
 val appVersionName = webVersion["version"].toString()
 val appVersionCode = (webVersion["build"] as Number).toInt()
 
+// Kunci tanda tangan TETAP (GitHub Secrets → file sementara di runner CI). Tanpa kunci ini Gradle memakai
+// kunci debug acak per mesin build, sehingga APK baru tidak bisa dipasang menimpa APK lama.
+// Env: LB_KEYSTORE_FILE (path .jks), LB_KEYSTORE_PASSWORD, LB_KEY_ALIAS (opsional, default "laptopbengkulu").
+val lbKeystore = System.getenv("LB_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.let { file(it) }?.takeIf { it.exists() }
+val lbKeystorePass = System.getenv("LB_KEYSTORE_PASSWORD").orEmpty()
+
 android {
     namespace = "id.laptopbengkulu.app"
     compileSdk = 35
@@ -21,8 +27,23 @@ android {
         versionName = appVersionName
     }
 
+    signingConfigs {
+        if (lbKeystore != null && lbKeystorePass.isNotEmpty()) {
+            create("tetap") {
+                storeFile = lbKeystore
+                storePassword = lbKeystorePass
+                keyAlias = System.getenv("LB_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "laptopbengkulu"
+                keyPassword = lbKeystorePass
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("tetap")?.let { signingConfig = it }
+        }
         release {
+            signingConfigs.findByName("tetap")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

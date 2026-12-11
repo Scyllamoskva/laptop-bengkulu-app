@@ -104,7 +104,7 @@
     if (b.dataset.a === 'edit') dbSheet(DB.get(id));
     else {
       if (delPending !== id) { delPending = id; toast('Tekan ✕ sekali lagi untuk menghapus'); setTimeout(() => (delPending = null), 3000); return; }
-      DB.remove(id); renderDb(); fillPickers(); toast('Produk dihapus');
+      DB.remove(id); renderDb(); fillPickers(); toast('Dipindah ke Tempat Sampah • bisa dipulihkan 30 hari (tab Opsi)');
     }
   });
   $('#dbTambah').addEventListener('click', () => dbSheet(null));
@@ -447,6 +447,7 @@
     renderRows(); render();
   }
   document.addEventListener('syncapplied', () => { renderDb(); fillPickers(); });
+  document.addEventListener('cctvchange', () => { renderDb(); fillPickers(); });
   document.addEventListener('datarestored', () => { R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {})); fillPickers(); fillForm(); renderDb(); });
   fillPickers(); fillForm();
 })();

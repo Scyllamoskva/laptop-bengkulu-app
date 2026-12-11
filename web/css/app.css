@@ -708,3 +708,29 @@ html[data-theme=dark] .brand-head small { background: #334155; }
 @media (min-width: 1280px) {
   .pick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ---------- PR 9: backup, tempat sampah, cek pembaruan ---------- */
+.bk-info { font-size: 14px; padding: 8px 10px; border-radius: 10px; margin: 6px 0 8px; background: #EEF2FA; color: var(--text); }
+.bk-info.ok { background: #E7F6EC; }
+.bk-info.warn { background: #FFF4E5; }
+.bk-remind { text-align: center; }
+.bk-remind .bk-ic { font-size: 44px; line-height: 1; margin: 4px 0 6px; }
+.bk-remind p { margin: 4px 0; }
+.idle-sel { width: auto !important; min-width: 108px; margin: 0 !important; }
+.tr-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--sep, #EDF0F7); flex-wrap: wrap; }
+.tr-th { width: 48px; height: 48px; flex: none; border-radius: 10px; background: #EEF2FA center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.tr-i { flex: 1; min-width: 150px; font-size: 14px; }
+.tr-i b { color: var(--ink); display: block; }
+.tr-i small { display: block; color: var(--muted); font-size: 12.5px; }
+.tr-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.upd-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.upd-row #updInfo { font-size: 12.5px; }
+.upd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); z-index: 45; width: min(560px, calc(100% - 20px));
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #fff; color: var(--text); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(10,36,114,.18); font-size: 14px; }
+.upd-bar span { flex: 1; }
+@media (min-width: 900px) { .upd-bar { bottom: 16px; } }
+html[data-theme=dark] .bk-info { background: #273449; }
+html[data-theme=dark] .bk-info.ok { background: #16352A; }
+html[data-theme=dark] .bk-info.warn { background: #3A2E16; }
+html[data-theme=dark] .tr-th { background-color: #273449; }
+html[data-theme=dark] .upd-bar { background: var(--card); }
