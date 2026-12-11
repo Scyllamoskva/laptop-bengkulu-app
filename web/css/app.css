@@ -734,3 +734,52 @@ html[data-theme=dark] .bk-info.ok { background: #16352A; }
 html[data-theme=dark] .bk-info.warn { background: #3A2E16; }
 html[data-theme=dark] .tr-th { background-color: #273449; }
 html[data-theme=dark] .upd-bar { background: var(--card); }
+
+/* ---------- PR 10: cari suara/scan, filter lanjutan, favorit, pilih massal, urutan katalog ---------- */
+.cari-wrap { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.cari-wrap input { flex: 1; min-width: 0; }
+.cari-btn { flex: none; width: 42px; height: 42px; display: inline-flex !important; align-items: center; justify-content: center; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card, #fff); font-size: 18px; cursor: pointer; margin: 0 !important; padding: 0; }
+.sn-row { display: flex; gap: 6px; align-items: center; }
+.sn-row input { flex: 1; min-width: 0; }
+.stok-adv { margin: 2px 0 8px; font-size: 14px; }
+.stok-adv summary { cursor: pointer; font-weight: 700; color: var(--ink); padding: 4px 0; }
+.stok-adv .sf-n { font-size: 11.5px; padding: 2px 8px; margin-left: 6px; }
+.sf-price { padding: 6px 0 4px; }
+.sf-lbl { font-size: 13.5px; margin-bottom: 2px; }
+.sf-r { display: flex !important; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 0 !important; }
+.sf-r input { flex: 1; accent-color: var(--navy); }
+.sf-group { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--sep, #EDF0F7); }
+.sf-group > span { flex: 0 0 86px; font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 6px; }
+.sf-group .chip-btn { padding: 4px 10px; font-size: 12.5px; }
+.sf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--sep, #EDF0F7); }
+#stokList .card[data-id] { position: relative; }
+.fav-btn { position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: #B0B8D0; font-size: 18px; line-height: 1; cursor: pointer; }
+.fav-btn.on { color: #F4A100; }
+.fav-mini { font-size: 12px; margin-right: 2px; }
+.sel-mark { position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 22px; color: var(--navy); }
+.sel-mode .card[data-id], .sel-mode .gcard, .sel-mode .srow { cursor: pointer; }
+.picked { outline: 2.5px solid var(--navy2); outline-offset: -2px; }
+.srow.picked { background: #E8EEFC; outline: 0; }
+.bulk-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); z-index: 44; width: min(600px, calc(100% - 16px));
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(10,36,114,.2); }
+.bulk-bar b { flex: 1; font-size: 14px; color: var(--ink); }
+.bulk-bar .btn:disabled { opacity: .45; }
+body.bulk-on #tab-stok { padding-bottom: 70px; }
+@media (min-width: 900px) { .bulk-bar { bottom: 16px; } }
+.grid-order { margin: 6px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.go-h { font-size: 13px; font-weight: 700; color: var(--muted); }
+.go-item { display: flex; align-items: center; gap: 6px; font-size: 13.5px; background: #F2F5FC; border-radius: 10px; padding: 3px; }
+.go-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-item button { width: 34px; height: 30px; border: 0; border-radius: 8px; background: var(--navy); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+.go-item button:disabled { background: #C9D2E8; cursor: default; }
+html[data-theme=dark] .bulk-bar { background: var(--card); }
+html[data-theme=dark] .go-item { background: #273449; }
+html[data-theme=dark] .srow.picked { background: #273449; }
+html[data-theme=dark] .fav-btn { background: rgba(30,41,59,.85); }
+html[data-theme=dark] .cari-btn { background: var(--input, #334155); }
+.stok-item .msk { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 560px) {
+  .stok-tools { flex-wrap: wrap; }
+  .stok-tools .cari-wrap { flex: 1 1 100%; }
+  .stok-tools > select { width: 100%; flex: 1 1 100%; }
+}

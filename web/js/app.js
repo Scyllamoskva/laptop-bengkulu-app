@@ -148,7 +148,7 @@
       else if (after && after.deletedAt && !before.deletedAt) groups.push(['HAPUS', diff.filter((d) => d.field === 'deletedAt')]);
       else {
         const harga = diff.filter((d) => PRICE_FIELDS.includes(d.field));
-        const STATUS_FIELDS = ['status', 'qty'];
+        const STATUS_FIELDS = ['status', 'qty', 'terjualAt'];
         const status = diff.filter((d) => STATUS_FIELDS.includes(d.field));
         const spek = diff.filter((d) => !PRICE_FIELDS.includes(d.field) && !STATUS_FIELDS.includes(d.field));
         if (harga.length) groups.push(['UBAH_HARGA', harga]);
@@ -202,6 +202,9 @@
       const before = Store.Laptops.get(item.id) || null;
       item.updated = Date.now();
       if (!before || item.created == null) item.created = (before && before.created) || Date.now();
+      // waktu terjual (dipakai Arsip Terjual): dicatat saat status berubah ke terjual, dihapus saat kembali READY
+      if (item.status === 'terjual') { if (!item.terjualAt) item.terjualAt = before && before.status === 'terjual' && before.terjualAt ? before.terjualAt : Date.now(); }
+      else delete item.terjualAt;
       Store.Laptops.put(item);
       if (!(opt && opt.silent)) Changes.log('laptop', item.id, titleOf(item), before && !before.deletedAt ? before : null, item);
       return item;

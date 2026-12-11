@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.speech.RecognizerIntent
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
@@ -79,6 +80,21 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.TakePicture()) { ok: Boolean ->
             deliverFile(if (ok) cameraUri else null)
         }
+
+    /** Cari dengan suara: layar pengenal suara bawaan Android (Google), hasil dikirim ke window.__lbVoice */
+    private var voiceReqId: String? = null
+    private val voiceLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val id = voiceReqId ?: return@registerForActivityResult
+            voiceReqId = null
+            val text = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            sendVoice(id, text, if (res.resultCode == android.app.Activity.RESULT_OK && text.isNotBlank()) "" else "batal")
+        }
+
+    private fun sendVoice(id: String, text: String, err: String) {
+        val js = "window.__lbVoice && window.__lbVoice(${JSONObject.quote(id)}, ${JSONObject.quote(text)}, ${JSONObject.quote(err)})"
+        runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
 
     /** Izin penyimpanan khusus Android 8/9 */
     private val requestStoragePermission =
@@ -620,6 +636,25 @@ class MainActivity : AppCompatActivity() {
             val msg = shareBase64File(base64, fileName, text)
             if (msg != "OK") toast(msg)
             return msg
+        }
+
+        /** Cari dengan suara (bahasa Indonesia). Hasil: window.__lbVoice(id, teks, error). */
+        @JavascriptInterface
+        fun startVoice(id: String) {
+            runOnUiThread {
+                try {
+                    voiceReqId = id
+                    voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Sebutkan nama / tipe / SN barang")
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    })
+                } catch (_: ActivityNotFoundException) {
+                    voiceReqId = null
+                    sendVoice(id, "", "Pengenal suara Google tidak ada di HP ini")
+                }
+            }
         }
 
         /** Backup ke Google Drive dll.: menu Bagikan Android dengan pilihan aplikasi. */
