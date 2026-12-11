@@ -71,11 +71,12 @@
         <div class="form-head"><h3>Pilih Unit (2–9)</h3><span class="chip" id="gridCount">0 dipilih</span></div>
         <label>Judul Katalog</label>
         <input id="gJudul" type="text" value="KATALOG LAPTOP READY STOK">
-        <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu.</p>
+        <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu; geser urutannya dengan tombol ‹ › di bawah.</p>
         <div class="action-row">
           <button type="button" class="btn ghost small" id="gAuto">Pilih 6 Terbaru</button>
           <button type="button" class="btn ghost small" id="gClear">Kosongkan</button>
         </div>
+        <div class="grid-order" id="gridOrder" hidden></div>
         <div id="gridList" class="pick-grid"></div>
       </div>
 
@@ -190,13 +191,34 @@
     <section class="tab" id="tab-stok">
       <div class="card">
         <div class="stok-tools">
-          <input id="stokCari" type="search" placeholder="Cari barang / SN...">
+          <div class="cari-wrap">
+            <input id="stokCari" type="search" placeholder="Cari barang / SN...">
+            <button type="button" class="cari-btn" id="stokMic" title="Cari dengan suara" aria-label="Cari dengan suara" hidden>🎤</button>
+            <label class="cari-btn" title="Scan SN / barcode dari foto" aria-label="Scan SN">📷<input id="stokScan" type="file" accept="image/*" hidden></label>
+          </div>
           <select id="stokFilter">
             <option value="ready">Ready / Ada</option>
             <option value="terjual">Terjual / Habis</option>
+            <option value="arsip">Arsip Terjual (&gt;14 hari)</option>
             <option value="semua">Semua</option>
           </select>
         </div>
+        <details class="stok-adv" id="stokAdv">
+          <summary>Filter harga, spek &amp; favorit <span class="chip sf-n" id="sfCount" hidden></span></summary>
+          <div class="sf-price">
+            <div class="sf-lbl">Harga: <b id="sfPriceLbl">semua</b></div>
+            <label class="sf-r">Min <input type="range" id="sfMin"></label>
+            <label class="sf-r">Maks <input type="range" id="sfMax"></label>
+          </div>
+          <div class="sf-group"><span>RAM</span><div class="chips" data-f="ram"></div></div>
+          <div class="sf-group"><span>Prosesor</span><div class="chips" data-f="cpu"></div></div>
+          <div class="sf-group"><span>Penyimpanan</span><div class="chips" data-f="disk"></div></div>
+          <div class="sf-group"><span>Layar</span><div class="chips" data-f="layar"></div></div>
+          <div class="sf-foot">
+            <label class="check"><input type="checkbox" id="sfFav"> ⭐ Hanya favorit</label>
+            <button type="button" class="btn ghost small" id="sfReset">Reset Filter</button>
+          </div>
+        </details>
         <div class="kat-row">
           <div class="chips" id="stokKat">
             <button type="button" class="chip-btn active" data-k="">Semua</button>
@@ -213,6 +235,7 @@
         <div class="sort-row">
           <label class="sort-l">Urutkan <select id="stokSort"></select></label>
           <label class="check"><input type="checkbox" id="stokGroup"> Grup per brand</label>
+          <button type="button" class="btn ghost small" id="stokPilih">☑ Pilih</button>
         </div>
         <div class="stok-summary" id="stokSummary"></div>
         <div class="action-row">
@@ -596,6 +619,13 @@
 
   <div id="toast" class="toast"></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div><div id="loadingText">Membuat gambar...</div></div>
+  <div class="bulk-bar" id="bulkBar" hidden>
+    <b id="bulkN">0 dipilih</b>
+    <button type="button" class="btn ghost small" id="bulkAll">Semua</button>
+    <button type="button" class="btn green small" id="bulkWA">Kirim WA</button>
+    <button type="button" class="btn navy small" id="bulkEdit">Ubah…</button>
+    <button type="button" class="btn ghost small" id="bulkX" aria-label="Selesai memilih">✕</button>
+  </div>
   <div id="batchProg" class="loading batch-prog" hidden><div class="spinner"></div><div id="batchText">Membuat poster...</div><button type="button" class="btn ghost small" id="batchCancel">Batal</button></div>
   <div id="exportStage" aria-hidden="true"></div>
 

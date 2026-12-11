@@ -306,7 +306,25 @@
       if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
     }
   }
-  function renderGridList() { saveSel(); return renderPicker($('#gridList'), gridStok(), gridSel); }
+  function renderGridList() { saveSel(); renderOrder(); return renderPicker($('#gridList'), gridStok(), gridSel); }
+  /** urutan unit di poster: geser kiri/kanan tanpa memilih ulang */
+  function renderOrder() {
+    const box = $('#gridOrder');
+    box.hidden = gridSel.length < 2;
+    box.innerHTML = gridSel.length < 2 ? '' : '<div class="go-h">Urutan di poster</div>' + gridSel.map((id, i) => {
+      const it = App.Stok.get(id); if (!it) return '';
+      return `<div class="go-item" data-i="${i}"><button type="button" data-m="-1" ${i ? '' : 'disabled'} aria-label="Geser ke depan">‹</button>
+        <span><b>${i + 1}.</b> ${esc(it.nama)}</span>
+        <button type="button" data-m="1" ${i < gridSel.length - 1 ? '' : 'disabled'} aria-label="Geser ke belakang">›</button></div>`;
+    }).join('');
+  }
+  $('#gridOrder').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-m]'); if (!b || b.disabled) return;
+    const i = +b.closest('.go-item').dataset.i, j = i + Number(b.dataset.m);
+    if (j < 0 || j >= gridSel.length) return;
+    [gridSel[i], gridSel[j]] = [gridSel[j], gridSel[i]];
+    renderGridList(); refresh();
+  });
   $('#gridList').addEventListener('click', (e) => {
     const b = e.target.closest('.pk'); if (!b) return;
     const id = b.dataset.id;

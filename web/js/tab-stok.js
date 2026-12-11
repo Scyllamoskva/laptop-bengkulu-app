@@ -7,7 +7,10 @@
   // pilihan tampilan & kategori: lokal per perangkat (dev_), tidak ikut backup / paket update
   const VIEW_KEY = 'dev_stok_view', KAT_KEY = 'dev_stok_kat', SORT_KEY = 'dev_stok_sort', GROUP_KEY = 'dev_stok_group';
   const VIEWS = ['detail', 'grid', 'list'];
-  const SORTS = { baru: 'Baru ditambahkan', brand: 'Brand (A–Z)', murah: 'Harga termurah', mahal: 'Harga termahal' };
+  const SORTS = { baru: 'Baru ditambahkan', masuk: 'Tanggal masuk (terbaru)', lama: 'Paling lama di stok', brand: 'Brand (A–Z)', murah: 'Harga termurah', mahal: 'Harga termahal' };
+  const DAY = 864e5;
+  const ARSIP_HARI = 14; // unit laptop terjual lebih dari 14 hari pindah ke "Arsip Terjual"
+  const SF_KEY = 'dev_stok_f';
   let view = Store.LS.get(VIEW_KEY, 'detail'); if (!VIEWS.includes(view)) view = 'detail';
   let katF = Store.LS.get(KAT_KEY, '') || '';
   let sortBy = Store.LS.get(SORT_KEY, 'baru'); if (!SORTS[sortBy]) sortBy = 'baru';
@@ -38,6 +41,272 @@
   function specSummary(it) {
     return (it.specs || []).filter((s) => (s.value || '').trim()).slice(0, 4).map((s) => s.value).join(' • ');
   }
+
+  // ---------- tanggal masuk, arsip terjual ----------
+  const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  /** tanggal masuk stok (boleh diisi mundur); data lama memakai tanggal dibuat */
+  const tglMasukOf = (it) => it.tglMasuk || ymd(it.created || Date.now());
+  const tglPendek = (v) => { const d = typeof v === 'number' ? new Date(v) : new Date(String(v) + (String(v).length === 10 ? 'T00:00:00' : '')); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const isArsip = (it) => App.kat(it) === 'laptop' && it.status === 'terjual' && Date.now() - (it.terjualAt || it.updated || it.created || 0) > ARSIP_HARI * DAY;
+  let lastItems = [];
+
+  // ---------- filter lanjutan: rentang harga, spek, favorit (per perangkat) ----------
+  const SF_OPT = {
+    ram: [['4', '≤4 GB'], ['8', '8 GB'], ['16', '16 GB'], ['32', '32 GB+']],
+    cpu: [['i3', 'i3'], ['i5', 'i5'], ['i7', 'i7'], ['i9', 'i9'], ['r3', 'Ryzen 3'], ['r5', 'Ryzen 5'], ['r7', 'Ryzen 7+'], ['low', 'Celeron/Pentium/Athlon']],
+    disk: [['ssd', 'SSD'], ['hdd', 'HDD'], ['512', '≥512 GB']],
+    layar: [['s', '≤13"'], ['m', '14"'], ['l', '15"+']],
+  };
+  const sfBlank = () => ({ min: null, max: null, ram: [], cpu: [], disk: [], layar: [], fav: false });
+  let sf = Object.assign(sfBlank(), Store.LS.get(SF_KEY, {}) || {});
+  const saveSf = () => Store.LS.set(SF_KEY, sf);
+  const ramGB = (it) => { const m = /(\d+)\s*GB/i.exec(App.specVal(it, 'ram')); return m ? +m[1] : 0; };
+  function cpuTags(it) {
+    const s = (App.specVal(it, 'prosesor') + ' ' + it.nama).toLowerCase(); const out = [];
+    [['i3', /\bi3\b|core\s*3\b/], ['i5', /\bi5\b|core\s*(ultra\s*)?5\b/], ['i7', /\bi7\b|core\s*(ultra\s*)?7\b/], ['i9', /\bi9\b|core\s*(ultra\s*)?9\b/],
+      ['r3', /ryzen\s*3\b/], ['r5', /ryzen\s*5\b/], ['r7', /ryzen\s*(7|9)\b/], ['low', /celeron|pentium|athlon|atom|\bn\d{3,4}\b/]].forEach(([k, re]) => { if (re.test(s)) out.push(k); });
+    return out;
+  }
+  function diskTags(it) {
+    const s = App.specVal(it, 'penyimpanan').toLowerCase(); const out = [];
+    if (/ssd|nvme|m\.2|emmc/.test(s)) out.push('ssd');
+    if (/hdd|hard\s*dis|harddisk/.test(s)) out.push('hdd');
+    let mx = 0; s.replace(/(\d+)\s*(gb|tb)/g, (_, n, u) => { mx = Math.max(mx, +n * (u === 'tb' ? 1024 : 1)); return _; });
+    if (mx >= 512) out.push('512');
+    return out;
+  }
+  function layarTag(it) {
+    const m = /(\d{2}(?:[.,]\d)?)\s*(?:inch|inci|in\b|"|”|'')/i.exec(App.specVal(it, 'layar') + ' ' + it.nama);
+    if (!m) return '';
+    const v = parseFloat(m[1].replace(',', '.'));
+    return v < 14 ? 's' : v < 15 ? 'm' : 'l';
+  }
+  const advCount = () => (sf.min != null || sf.max != null ? 1 : 0) + ['ram', 'cpu', 'disk', 'layar'].reduce((n, k) => n + (sf[k].length ? 1 : 0), 0) + (sf.fav ? 1 : 0);
+  function passAdv(it) {
+    const h = Number(it.harga) || 0;
+    if (sf.min != null && h < sf.min) return false;
+    if (sf.max != null && h > sf.max) return false;
+    if (sf.fav && !it.favorit) return false;
+    const specOn = sf.ram.length || sf.cpu.length || sf.disk.length || sf.layar.length;
+    if (!specOn) return true;
+    if (App.kat(it) !== 'laptop') return false;
+    if (sf.ram.length) { const g = ramGB(it); const k = g >= 32 ? '32' : g >= 16 ? '16' : g >= 8 ? '8' : g ? '4' : ''; if (!sf.ram.includes(k)) return false; }
+    if (sf.cpu.length && !cpuTags(it).some((k) => sf.cpu.includes(k))) return false;
+    if (sf.disk.length) { const d = diskTags(it); if (!sf.disk.every((k) => d.includes(k))) return false; }
+    if (sf.layar.length && !sf.layar.includes(layarTag(it))) return false;
+    return true;
+  }
+  const STEP = 100000;
+  function priceBounds() {
+    const hs = App.Stok.all().map((x) => Number(x.harga) || 0).filter((x) => x > 0);
+    if (!hs.length) return [0, 10000000];
+    return [Math.floor(Math.min(...hs) / STEP) * STEP, Math.ceil(Math.max(...hs) / STEP) * STEP];
+  }
+  function renderAdv() {
+    const [lo, hi] = priceBounds();
+    const mn = $('#sfMin'), mx = $('#sfMax');
+    [mn, mx].forEach((el) => { el.min = lo; el.max = hi; el.step = STEP; });
+    mn.value = sf.min != null ? Math.max(lo, sf.min) : lo;
+    mx.value = sf.max != null ? Math.min(hi, sf.max) : hi;
+    $('#sfPriceLbl').textContent = sf.min == null && sf.max == null ? 'semua' : `${rp(sf.min != null ? sf.min : lo)} – ${rp(sf.max != null ? sf.max : hi)}`;
+    document.querySelectorAll('#stokAdv .chips[data-f]').forEach((box) => {
+      const f = box.dataset.f;
+      box.innerHTML = SF_OPT[f].map(([k, l]) => `<button type="button" class="chip-btn ${sf[f].includes(k) ? 'active' : ''}" data-k="${k}">${l}</button>`).join('');
+    });
+    $('#sfFav').checked = !!sf.fav;
+    const n = advCount();
+    $('#sfCount').hidden = !n; $('#sfCount').textContent = n + ' aktif';
+  }
+  function onRange() {
+    const [lo, hi] = priceBounds();
+    let a = Number($('#sfMin').value), b = Number($('#sfMax').value);
+    if (a > b) [a, b] = [b, a];
+    sf.min = a > lo ? a : null; sf.max = b < hi ? b : null;
+    saveSf(); renderAdv(); render();
+  }
+  $('#sfMin').addEventListener('input', onRange);
+  $('#sfMax').addEventListener('input', onRange);
+  $('#stokAdv').addEventListener('click', (e) => {
+    const b = e.target.closest('.chips[data-f] .chip-btn'); if (!b) return;
+    const f = b.closest('[data-f]').dataset.f, k = b.dataset.k;
+    sf[f] = sf[f].includes(k) ? sf[f].filter((x) => x !== k) : sf[f].concat(k);
+    saveSf(); renderAdv(); render();
+  });
+  $('#sfFav').addEventListener('change', (e) => { sf.fav = e.target.checked; saveSf(); renderAdv(); render(); });
+  $('#sfReset').addEventListener('click', () => { sf = sfBlank(); saveSf(); renderAdv(); render(); });
+
+  // ---------- mode pilih: edit massal & kirim beberapa unit dalam 1 pesan WA ----------
+  let selMode = false;
+  const selIds = new Set();
+  function setSelMode(on) {
+    selMode = on; if (!on) selIds.clear();
+    $('#stokPilih').classList.toggle('active', on);
+    $('#stokPilih').textContent = on ? '✓ Selesai' : '☑ Pilih';
+    render();
+  }
+  function renderBulk() {
+    [...selIds].forEach((id) => { if (!App.Stok.get(id)) selIds.delete(id); });
+    $('#bulkBar').hidden = !selMode;
+    document.body.classList.toggle('bulk-on', selMode);
+    $('#bulkN').textContent = `${selIds.size} dipilih`;
+    $('#bulkWA').disabled = $('#bulkEdit').disabled = !selIds.size;
+  }
+  function toggleSel(id) { if (selIds.has(id)) selIds.delete(id); else selIds.add(id); render(); }
+  $('#stokPilih').addEventListener('click', () => setSelMode(!selMode));
+  $('#bulkX').addEventListener('click', () => setSelMode(false));
+  $('#bulkAll').addEventListener('click', () => {
+    const all = lastItems.every((x) => selIds.has(x.id));
+    lastItems.forEach((x) => (all ? selIds.delete(x.id) : selIds.add(x.id)));
+    render();
+  });
+  App.onBack(() => { if (!selMode || App.currentTab !== 'stok' || document.querySelector('.sheet-wrap')) return false; setSelMode(false); return true; });
+  const selItems = () => [...selIds].map((id) => App.Stok.get(id)).filter(Boolean);
+
+  /** satu pesan WA berisi beberapa unit (tanpa harga modal) */
+  function multiWAText(items) {
+    const L = ['*LAPTOP BENGKULU* ✅', `_${items.length} unit pilihan untuk Anda:_`, ''];
+    items.forEach((it, i) => {
+      const k = App.kat(it), sp = k === 'part' ? '' : App.spekPendek(it);
+      L.push(`*${i + 1}. ${(it.nama || '').toUpperCase()}${it.kondisi ? ' ' + it.kondisi.toUpperCase() : ''}*`);
+      if (sp) L.push(`   ${sp}`);
+      const g = k === 'laptop' ? (it.garansi === 'non' ? 'Non Garansi (lulus QC)' : App.garansiLabel(it.garansi)) : (it.garansi && it.garansi !== 'non' ? App.garansiLabel(it.garansi) : '');
+      L.push(`   💰 *${rp(it.harga)}*${g ? ' • ' + g : ''}${k !== 'laptop' ? ` • stok ${Number(it.qty) || 0}` : ''}${App.tersedia(it) ? '' : ' • _SOLD_'}`);
+      L.push('');
+    });
+    L.push(`📞 Hubungi/WA: ${App.TOKO.wa} (Fast Respon)`, `📱 TikTok & IG: @${App.TOKO.tiktok} | FB: ${App.TOKO.fb}`);
+    return L.join('\n');
+  }
+  $('#bulkWA').addEventListener('click', () => {
+    const items = selItems(); if (!items.length) return;
+    sortItems(items);
+    App.openWA(multiWAText(items));
+  });
+
+  $('#bulkEdit').addEventListener('click', () => {
+    const items = selItems(); if (!items.length) return;
+    const nLaptop = items.filter((x) => App.kat(x) === 'laptop').length;
+    App.sheet(`Ubah ${items.length} Barang Sekaligus`, `
+      <p class="hint">Kolom yang dibiarkan "Tidak diubah" tetap seperti semula. Harga modal tidak disentuh.</p>
+      <label>Harga Jual</label>
+      <div class="grid2">
+        <select id="bmMode"><option value="">Tidak diubah</option><option value="plus">Naikkan Rp</option><option value="minus">Turunkan Rp</option><option value="pplus">Naikkan %</option><option value="pminus">Turunkan %</option><option value="set">Jadikan Rp</option></select>
+        <input id="bmVal" type="text" inputmode="numeric" placeholder="nilai">
+      </div>
+      <p class="hint" id="bmPrev"></p>
+      <div class="grid2">
+        <div><label>Garansi</label><select id="bmGar"><option value="">Tidak diubah</option><option value="1">Garansi 1 Bulan</option><option value="3">Garansi 3 Bulan</option><option value="non">Non Garansi</option></select></div>
+        <div><label>Status${nLaptop < items.length ? ' (laptop saja)' : ''}</label><select id="bmSt" ${nLaptop ? '' : 'disabled'}><option value="">Tidak diubah</option><option value="ready">READY</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label>Brand</label><input id="bmBrand" type="text" placeholder="kosong = tidak diubah"></div>
+        <div><label>Favorit</label><select id="bmFav"><option value="">Tidak diubah</option><option value="1">⭐ Tandai favorit</option><option value="0">Hapus favorit</option></select></div>
+      </div>
+      <div class="action-row mt">
+        <button type="button" class="btn navy" id="bmGo">💾 Terapkan ke ${items.length} barang</button>
+        <button type="button" class="btn danger" id="bmDel">Hapus ${items.length} barang</button>
+      </div>`, (root, close) => {
+      const q = (s) => root.querySelector(s);
+      App.bindRupiahInput(q('#bmVal'), () => prev());
+      const newPrice = (h) => {
+        const m = q('#bmMode').value, v = num(q('#bmVal').value);
+        if (!m || (!v && m !== 'set')) return h;
+        let r = h;
+        if (m === 'plus') r = h + v; else if (m === 'minus') r = h - v; else if (m === 'set') r = v;
+        else if (m === 'pplus') r = Math.round((h * (1 + v / 100)) / 1000) * 1000;
+        else if (m === 'pminus') r = Math.round((h * (1 - v / 100)) / 1000) * 1000;
+        return Math.max(0, r);
+      };
+      const prev = () => {
+        const it = items[0];
+        q('#bmPrev').textContent = q('#bmMode').value ? `Contoh: ${it.nama} ${rp(it.harga)} → ${rp(newPrice(Number(it.harga) || 0))}${/^p/.test(q('#bmMode').value) ? ' (dibulatkan ke ribuan)' : ''}` : '';
+      };
+      q('#bmMode').addEventListener('change', prev);
+      q('#bmGo').addEventListener('click', () => {
+        const gar = q('#bmGar').value, st = q('#bmSt').value, brand = q('#bmBrand').value.trim(), fav = q('#bmFav').value;
+        let n = 0;
+        items.forEach((it0) => {
+          const it = App.Stok.get(it0.id); if (!it) return;
+          const before = JSON.stringify(it);
+          it.harga = newPrice(Number(it.harga) || 0);
+          if (gar) it.garansi = gar;
+          if (st && App.kat(it) === 'laptop') it.status = st;
+          if (brand) it.brand = brand;
+          if (fav === '1') it.favorit = true; else if (fav === '0') delete it.favorit;
+          if (JSON.stringify(it) !== before) { App.Stok.upsert(it); n++; }
+        });
+        close(); setSelMode(false);
+        document.dispatchEvent(new CustomEvent('stokchange'));
+        toast(n ? `${n} barang diperbarui` : 'Tidak ada yang berubah');
+      });
+      let delOk = false;
+      q('#bmDel').addEventListener('click', () => {
+        if (!delOk) { delOk = true; toast(`Tekan sekali lagi untuk memindah ${items.length} barang ke Tempat Sampah`); setTimeout(() => (delOk = false), 3000); return; }
+        items.forEach((it) => App.Stok.remove(it.id));
+        close(); setSelMode(false);
+        document.dispatchEvent(new CustomEvent('stokchange'));
+        toast(`${items.length} barang dipindah ke Tempat Sampah (bisa dipulihkan 30 hari)`);
+      });
+    });
+  });
+
+  // ---------- scan SN dari foto (barcode → AI Gemini/Groq) ----------
+  function pickSN(codes) {
+    const c = codes.map((x) => String(x).trim()).filter((x) => x && !/^https?:/i.test(x));
+    const sn = c.filter((x) => /^[A-Z0-9-]{5,30}$/i.test(x)).sort((a, b) => b.length - a.length);
+    return sn[0] || c[0] || '';
+  }
+  async function scanSN(file) {
+    App.loading(true, 'Membaca SN / barcode...');
+    try {
+      if ('BarcodeDetector' in window) {
+        try {
+          const bmp = await createImageBitmap(file);
+          const codes = await new window.BarcodeDetector().detect(bmp);
+          const sn = pickSN(codes.map((x) => x.rawValue));
+          if (sn) return sn;
+        } catch (e) { /* lanjut ke AI */ }
+      }
+      if (!App.AIKeys.any()) { toast('Barcode tidak terbaca. Isi API Key Gemini/Groq di tab Opsi agar SN bisa dibaca dari foto stiker'); return ''; }
+      const r = await App.readPhotoAI('sn', file);
+      const first = (r.list || []).find((x) => x && x.sn);
+      return first ? String(first.sn).trim() : '';
+    } catch (e) { toast('SN tidak terbaca: ' + e.message); return ''; }
+    finally { App.loading(false); }
+  }
+  $('#stokScan').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    const sn = await scanSN(f); if (!sn) { toast('SN tidak ditemukan di foto'); return; }
+    cari.value = sn; if (filter.value === 'ready') filter.value = 'semua';
+    render();
+    toast(lastItems.length ? `SN ${sn}: ${lastItems.length} barang cocok` : `SN ${sn} belum ada di stok`);
+  });
+
+  // ---------- cari dengan suara ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const voiceOK = !!((App.isApp && window.AndroidBridge.startVoice) || SR);
+  $('#stokMic').hidden = !voiceOK;
+  const voiceWait = new Map();
+  window.__lbVoice = (id, text, err) => { const cb = voiceWait.get(id); voiceWait.delete(id); if (cb) cb({ text, err }); };
+  function listen() {
+    if (App.isApp && window.AndroidBridge.startVoice) {
+      return new Promise((res) => { const id = Store.uid(); voiceWait.set(id, res); window.AndroidBridge.startVoice(id); });
+    }
+    return new Promise((res) => {
+      const r = new SR(); r.lang = 'id-ID'; r.interimResults = false; r.maxAlternatives = 1;
+      let done = false;
+      r.onresult = (e) => { done = true; res({ text: e.results[0][0].transcript, err: '' }); };
+      r.onerror = (e) => { if (!done) { done = true; res({ text: '', err: e.error || 'gagal' }); } };
+      r.onend = () => { if (!done) res({ text: '', err: 'batal' }); };
+      r.start();
+      toast('🎤 Silakan bicara...');
+    });
+  }
+  $('#stokMic').addEventListener('click', async () => {
+    const { text, err } = await listen();
+    if (!text) { if (err && err !== 'batal') toast('Suara tidak terbaca: ' + err); return; }
+    cari.value = text.replace(/[.?!]$/, ''); render();
+  });
+
   function marginHTML(it) {
     const modal = Number(it.hargaModal) || 0, jual = Number(it.harga) || 0;
     if (!modal) return '<div class="mg unk">Modal belum diisi • tekan Edit</div>';
@@ -59,11 +328,16 @@
     const f = filter.value;
     const items = all.filter((it) => {
       if (katF && App.kat(it) !== katF) return false;
+      const arsip = isArsip(it);
       if (f === 'ready' && !App.tersedia(it)) return false;
-      if (f === 'terjual' && App.tersedia(it)) return false;
+      if (f === 'terjual' && (App.tersedia(it) || arsip)) return false;
+      if (f === 'arsip' && !arsip) return false;
+      if (f === 'semua' && arsip && !q) return false; // arsip tetap ikut bila sedang mencari (mis. SN lama)
+      if (!passAdv(it)) return false;
       if (!q) return true;
       return (it.nama + ' ' + (it.kondisi || '') + ' ' + (it.sn || '') + ' ' + App.brandOf(it) + ' ' + specSummary(it)).toLowerCase().includes(q);
     });
+    lastItems = items;
     // ringkasan per kategori
     const per = { laptop: 0, printer: 0, part: 0 };
     let nilai = 0, modal = 0, potensi = 0;
@@ -73,11 +347,13 @@
       modal += qty * (Number(x.hargaModal) || 0);
       if (Number(x.hargaModal)) potensi += qty * (Number(x.harga) - Number(x.hargaModal));
     });
-    $('#stokSummary').innerHTML = `💻 <b>${per.laptop}</b> laptop • 🖨️ <b>${per.printer}</b> printer • 🔩 <b>${per.part}</b> part tersedia • nilai jual <b>${rp(nilai)}</b>
+    const nArsip = all.filter(isArsip).length;
+    $('#stokSummary').innerHTML = `💻 <b>${per.laptop}</b> laptop • 🖨️ <b>${per.printer}</b> printer • 🔩 <b>${per.part}</b> part tersedia • nilai jual <b>${rp(nilai)}</b>${nArsip ? ` • <span class="muted">${nArsip} di arsip terjual</span>` : ''}${advCount() ? ` • <b>${items.length}</b> cocok filter` : ''}
       <div class="owner-only">Total modal ${rp(modal)} • potensi laba <b style="color:#137A3C">${rp(potensi)}</b></div>`;
 
     if (!items.length) {
-      list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' ? ' yang cocok' : ''}.<br>Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.</div>`;
+      list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' || advCount() ? ' yang cocok' : ''}.<br>${advCount() ? 'Coba <b>Reset Filter</b>.' : 'Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.'}</div>`;
+      renderBulk();
       return;
     }
     sortItems(items);
@@ -91,6 +367,8 @@
     } else {
       list.innerHTML = groups.map(([b, g]) => head(b, g.length) + g.map(detailHTML).join('')).join('');
     }
+    list.classList.toggle('sel-mode', selMode);
+    renderBulk();
     for (const el of list.querySelectorAll('[data-thumb]')) {
       const p = await App.Stok.photo(App.Stok.get(el.dataset.thumb));
       if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
@@ -99,8 +377,11 @@
   // ---------- urut & grup brand ----------
   function sortItems(items) {
     const cmpBaru = (a, b) => (b.created || 0) - (a.created || 0);
+    const masuk = (x) => tglMasukOf(x);
     const by = {
       baru: cmpBaru,
+      masuk: (a, b) => masuk(b).localeCompare(masuk(a)) || cmpBaru(a, b),
+      lama: (a, b) => masuk(a).localeCompare(masuk(b)) || cmpBaru(b, a),
       brand: (a, b) => App.brandOf(a).localeCompare(App.brandOf(b), 'id') || String(a.nama).localeCompare(String(b.nama), 'id') || cmpBaru(a, b),
       murah: (a, b) => (Number(a.harga) || 0) - (Number(b.harga) || 0) || cmpBaru(a, b),
       mahal: (a, b) => (Number(b.harga) || 0) - (Number(a.harga) || 0) || cmpBaru(a, b),
@@ -116,14 +397,15 @@
   const spekOf = (it) => (App.kat(it) === 'part' ? '' : App.spekPendek(it));
   function rowHTML(it) {
     const sp = spekOf(it);
-    return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'}" data-id="${it.id}">
-          <span class="ic">${IC[App.kat(it)]}</span>
+    return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}">
+          <span class="ic">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : IC[App.kat(it)]}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
           <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}</span>
           <span class="pr">${rp(it.harga)}</span>${stBadge(it)}<span class="go">›</span></button>`;
   }
   function gridHTML(it) {
     const k = App.kat(it), sp = spekOf(it);
-    return `<div class="gcard ${App.tersedia(it) ? '' : 'sold'}" data-id="${it.id}" data-open="1">
+    return `<div class="gcard ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}" data-open="1">
+        ${selMode ? `<span class="sel-mark">${selIds.has(it.id) ? '☑' : '☐'}</span>` : `<button type="button" class="fav-btn ${it.favorit ? 'on' : ''}" data-a="fav" aria-label="Favorit">${it.favorit ? '★' : '☆'}</button>`}
         <div class="gph" data-thumb="${it.id}">${IC[k]}</div>
         <div class="gbd">${stBadge(it)}</div>
         <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
@@ -137,7 +419,8 @@
       const k = App.kat(it);
       const sold = !App.tersedia(it);
       const g = it.garansi === 'non' ? '<span class="badge n">Non Garansi</span>' : `<span class="badge g">Garansi ${it.garansi === '3' ? 3 : 1} Bln</span>`;
-      return `<div class="card ${sold ? 'sold' : ''}" data-id="${it.id}">
+      return `<div class="card ${sold ? 'sold' : ''} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}" ${selMode ? 'data-open="1"' : ''}>
+        ${selMode ? `<span class="sel-mark">${selIds.has(it.id) ? '☑' : '☐'}</span>` : `<button type="button" class="fav-btn ${it.favorit ? 'on' : ''}" data-a="fav" aria-label="Favorit">${it.favorit ? '★' : '☆'}</button>`}
         <div class="stok-item">
           <div class="sthumb" data-thumb="${it.id}">${IC[k]}</div>
           <div class="info">
@@ -145,10 +428,11 @@
             <div class="sp">${esc(specSummary(it) || it.deskripsi || '')}</div>
             <div class="pr">${rp(it.harga)} ${g} ${stBadge(it)}</div>
             ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
+            <div class="msk">Masuk ${tglPendek(tglMasukOf(it))}${it.status === 'terjual' && it.terjualAt ? ` • Terjual ${tglPendek(it.terjualAt)}` : ''}</div>
             ${marginHTML(it)}
           </div>
         </div>
-        <div class="stok-actions">${actionsHTML(it)}</div>
+        ${selMode ? '' : `<div class="stok-actions">${actionsHTML(it)}</div>`}
       </div>`;
   }
   function actionsHTML(it) {
@@ -160,6 +444,7 @@
         ${k === 'laptop' ? '<button class="btn ghost small" data-a="nota">Nota</button>' : ''}
         ${k === 'laptop' ? `<button class="btn ${sold ? 'ghost' : 'danger'} small" data-a="status">${sold ? '↺ READY' : 'SOLD'}</button>` : ''}
         <button class="btn ghost small" data-a="dup">Duplikat</button>
+        <button class="btn ghost small" data-a="fav">${it.favorit ? '★ Hapus Favorit' : '☆ Favorit'}</button>
         <button class="btn danger small" data-a="del">Hapus</button>
       </div>`;
   }
@@ -203,7 +488,7 @@
         <div><label>Lama Garansi</label><select id="eGaransi"><option value="1">Garansi 1 Bulan</option><option value="3">Garansi 3 Bulan</option><option value="non">Non Garansi</option></select></div>
       </div>
       <div class="grid2">
-        <div><label>Serial Number (SN)</label><input id="eSn" type="text" value="${esc(it.sn || '')}" placeholder="opsional" autocapitalize="characters"></div>
+        <div><label>Serial Number (SN)</label><div class="sn-row"><input id="eSn" type="text" value="${esc(it.sn || '')}" placeholder="opsional" autocapitalize="characters"><label class="cari-btn" title="Scan SN dari foto">📷<input id="eSnScan" type="file" accept="image/*" hidden></label></div></div>
         <div class="k-laptop"><label>Status Unit</label><select id="eStatus"><option value="ready">READY</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
         <div class="k-qty"><label>Stok (Qty)</label><input id="eQty" type="number" min="0" value="${Number(it.qty) || 0}"></div>
       </div>
@@ -212,6 +497,10 @@
         <div><label>Harga Jual (Rp)</label><input id="eJual" type="text" inputmode="numeric" value="${f(it.harga)}"></div>
       </div>
       <div class="hint" id="eMargin"></div>
+      <div class="grid2">
+        <div><label>Tanggal Masuk</label><input id="eMasuk" type="date" value="${tglMasukOf(it)}" max="${ymd(Date.now())}"></div>
+        <div></div>
+      </div>
       <label>Deskripsi / Keterangan</label><textarea id="eDesk" rows="2">${esc(it.deskripsi || '')}</textarea>
       <div class="k-spec">
         <div class="form-head mt"><h3>Spesifikasi</h3><button type="button" class="btn small navy" id="eAddSp">+ Baris</button></div>
@@ -234,6 +523,11 @@
       <div class="action-row mt"><button type="button" class="btn navy" id="eSave">💾 Simpan</button></div>`,
     (root, close) => {
       root.querySelector('#eGaransi').value = it.garansi || '1';
+      root.querySelector('#eSnScan').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+        const sn = await scanSN(f);
+        if (sn) { root.querySelector('#eSn').value = sn; toast('SN terbaca: ' + sn + ' • periksa lagi sebelum simpan'); } else toast('SN tidak ditemukan di foto');
+      });
       // brand otomatis
       const brandAuto = () => { root.querySelector('#eBrandAuto').textContent = `(otomatis: ${App.detectBrand(root.querySelector('#eNama').value)})`; };
       root.querySelector('#eNama').addEventListener('input', brandAuto); brandAuto();
@@ -306,6 +600,7 @@
           sn,
           hargaModal: num(root.querySelector('#eModal').value), harga: num(root.querySelector('#eJual').value),
           deskripsi: root.querySelector('#eDesk').value.trim(),
+          tglMasuk: root.querySelector('#eMasuk').value || tglMasukOf(it),
           specs: k === 'part' ? [] : it.specs.filter((s) => (s.value || '').trim()).map((s) => ({ label: s.label, value: s.value, icon: s.icon && ICONS.SPEC[s.icon] ? s.icon : App.iconFor(s.label, s.value) })),
         });
         if (k === 'laptop') { it.status = root.querySelector('#eStatus').value; delete it.qty; }
@@ -338,9 +633,13 @@
         it.status = it.status === 'terjual' ? 'ready' : 'terjual';
         App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY');
         document.dispatchEvent(new CustomEvent('stokchange')); break;
+      case 'fav':
+        if (it.favorit) delete it.favorit; else it.favorit = true;
+        App.Stok.upsert(it); render(); toast(it.favorit ? '⭐ Ditandai favorit' : 'Favorit dihapus');
+        break;
       case 'dup': {
         // foto memakai key yang sama (hash isi foto), jadi tidak disalin ulang
-        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created;
+        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit;
         if (App.kat(copy) === 'laptop') copy.status = 'ready';
         App.Stok.upsert(copy);
         render(); toast('Barang diduplikat'); break;
@@ -351,6 +650,7 @@
     }
   }
   list.addEventListener('click', (e) => {
+    if (selMode) { const el = e.target.closest('[data-id]'); if (el) toggleSel(el.dataset.id); return; }
     const row = e.target.closest('.srow');
     if (row) { const it = App.Stok.get(row.dataset.id); if (it) itemSheet(it); return; }
     const b = e.target.closest('button[data-a]');
@@ -395,6 +695,8 @@
   document.addEventListener('stokchange', render);
   document.addEventListener('datarestored', render);
   document.addEventListener('syncapplied', render);
+  document.addEventListener('stokchange', renderAdv);
   syncControls();
+  renderAdv();
   render();
 })();

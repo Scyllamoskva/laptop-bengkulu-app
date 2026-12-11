@@ -65,7 +65,7 @@
     ['prosesor', 'Prosesor'], ['processor', 'Prosesor'], ['cpu', 'Prosesor'], ['grafis', 'Grafis'], ['vga', 'Grafis'], ['gpu', 'Grafis'],
     ['ram', 'RAM'], ['penyimpanan', 'Penyimpanan'], ['storage', 'Penyimpanan'], ['ssd', 'Penyimpanan'], ['hdd', 'Penyimpanan'],
     ['layar', 'Layar'], ['display', 'Layar'], ['keyboard', 'Keyboard'], ['os', 'Sistem Operasi'], ['sistem_operasi', 'Sistem Operasi'],
-    ['fitur', 'Fitur & Port'], ['port', 'Fitur & Port'], ['fitur_port', 'Fitur & Port'],
+    ['fitur', 'Fitur & Port'], ['port', 'Fitur & Port'], ['fitur_port', 'Fitur & Port'], ['keyboard_os', 'Keyboard/OS'],
   ];
   function normSpecs(o) {
     let specs = [];
@@ -88,6 +88,17 @@
     return specs.filter((s) => String(s.value || '').trim())
       .map((s) => ({ icon: ICONS.SPEC[s.icon] ? s.icon : iconFor(s.label, s.value), label: String(s.label || ''), value: String(s.value) }))
       .slice(0, 9);
+  }
+  /** tanggal bebas (2026-11-02, 02/11/2026, 2-11-26) → YYYY-MM-DD, atau '' */
+  function parseTanggal(v) {
+    const s = String(v == null ? '' : v).trim(); if (!s) return '';
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    let y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(s))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+    else return '';
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
   /** kategori stok dari teks bebas; kosong → laptop */
   function parseKategori(v) {
@@ -114,6 +125,8 @@
       specs: kategori === 'part' ? [] : normSpecs(o),
     };
     if (!base.brand) delete base.brand;
+    const tm = parseTanggal(firstDef(o.tglMasuk, o.tgl_masuk, o.tanggal_masuk, o.masuk, ''));
+    if (tm) base.tglMasuk = tm;
     if (kategori !== 'laptop') { base.qty = Math.max(0, parseInt(firstDef(o.qty, o.stok, o.stock, o.jumlah, 1), 10) || 0); delete base.status; }
     return base;
   }
@@ -140,9 +153,39 @@
       satuan: o.satuan || (tipe === 'Kabel' ? 'meter' : 'unit'),
     };
   }
-  /** Ambil array dari teks JSON (toleran: ada teks lain di sekitarnya, atau objek {items:[...]}) */
+  /** Tabel teks → array objek. Mendukung: salin-tempel dari Excel / Google Sheets (dipisah TAB), atau file CSV (koma / titik koma).
+   *  Baris pertama = judul kolom (mis. Nama, Kategori, SN, Harga Modal, Harga Jual, Prosesor, RAM, ...). */
+  function parseTable(text) {
+    const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) throw new Error('Tabel butuh baris judul + minimal 1 baris data');
+    const head = lines[0];
+    const delim = head.includes('\t') ? '\t' : (head.split(';').length > head.split(',').length ? ';' : ',');
+    const splitRow = (line) => {
+      if (delim === '\t') return line.split('\t').map((c) => c.trim().replace(/^"(.*)"$/s, '$1').replace(/""/g, '"'));
+      const out = []; let cur = '', q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === delim) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+    const keys = splitRow(head).map((h) => h.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+    if (keys.filter(Boolean).length < 2) throw new Error('Judul kolom tidak terbaca');
+    return lines.slice(1).map((l) => {
+      const cells = splitRow(l); const o = {};
+      keys.forEach((k, i) => { if (k && cells[i] != null && cells[i] !== '') o[k] = cells[i]; });
+      return o;
+    }).filter((o) => Object.keys(o).length);
+  }
+  const looksTable = (t) => !/^[\[{]/.test(t) && /[\t;,]/.test(t.split(/\r?\n/)[0] || '') && t.split(/\r?\n/).filter((l) => l.trim()).length >= 2;
+  /** Ambil array dari teks JSON (toleran: ada teks lain di sekitarnya, atau objek {items:[...]}) atau tabel Excel/CSV */
   function parseJSONList(text) {
     let t = String(text || '').trim();
+    if (looksTable(t) && !/```/.test(t)) return parseTable(t);
     // pagar markdown ``` (json) yang ikut tersalin dari chat AI, termasuk teks pembuka/penutup di luarnya
     const fence = /```[a-zA-Z]*\s*([\s\S]*?)```/.exec(t);
     if (fence) t = fence[1].trim();
@@ -170,7 +213,7 @@
   const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
   const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // tabel harga CCTV yang padat butuh waktu baca lebih lama sebelum pindah ke Groq
-  const TIMEOUT_MS = { stok: 45000, cctv: 60000 };
+  const TIMEOUT_MS = { stok: 45000, cctv: 60000, sn: 30000 };
   let curTimeout = TIMEOUT_MS.stok;
   // pindahkan kunci lama (satu kolom) ke kolom Gemini
   (function migrateOldKey() {
@@ -188,6 +231,7 @@
   };
 
   const PROMPTS = {
+    sn: `Foto ini berisi stiker/label/layar perangkat (laptop, printer, kamera, dll.). Cari NOMOR SERI (Serial Number / S/N / SN / Service Tag / Serial No.). Kembalikan HANYA JSON array tanpa penjelasan: [{"sn":"NOMOR SERI PERSIS SEPERTI TERTULIS","model":"merek & tipe bila terlihat, boleh kosong"}]. Jika ada beberapa nomor, taruh yang paling mungkin nomor seri di urutan pertama. Jika tidak ada nomor seri, kembalikan [].`,
     stok: `Foto ini berisi spesifikasi atau label laptop (bisa beberapa unit). Baca semua teks yang terlihat lalu kembalikan HANYA JSON array tanpa penjelasan, dengan format:
 [{"nama":"Merek Seri Model","kondisi":"(2ND) atau kosong","deskripsi":"1 kalimat keunggulan singkat dalam bahasa Indonesia","garansi":"1 Bulan | 3 Bulan | Non Garansi (kosongkan jika tidak tertulis)","harga_modal":0,"harga_jual":0,"specs":[{"label":"Prosesor","value":"..."},{"label":"Grafis","value":"..."},{"label":"RAM","value":"..."},{"label":"Penyimpanan","value":"..."},{"label":"Layar","value":"..."},{"label":"Keyboard/OS","value":"..."},{"label":"Fitur & Port","value":"..."}]}]
 Harga ditulis sebagai angka rupiah tanpa titik. Harga yang tertulis di foto adalah harga beli/MODAL: isi ke harga_modal, dan biarkan harga_jual 0 (harga jual diisi sendiri oleh toko). Hilangkan baris spesifikasi yang tidak diketahui.`,
@@ -323,7 +367,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   function previewSheet(kind, res, onImport, replace) {
     const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '');
     const cctv = kind === 'cctv';
-    const fromPhoto = res.provider !== 'JSON';
+    const fromPhoto = !['JSON', 'CSV'].includes(res.provider);
     const rows = res.list.map((o) => {
       if (cctv) { const n = normCctv(o); return n && { o, merek: n.merek, kode: n.kode, tipe: n.tipe, nama: n.nama, modal: n.modal, jual: n.jual }; }
       // foto stok: harga yang terbaca = harga MODAL, harga jual dikosongkan. Tempel JSON: harga sesuai kolomnya
@@ -334,7 +378,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     if (!rows.length) { toast(fromPhoto ? 'Tidak ada data yang dikenali dari foto' : 'Tidak ada baris yang dikenali (butuh kolom nama)'); return; }
     // Stok: SN yang sudah dipakai unit aktif → DUPLIKAT (tidak dicentang otomatis)
     if (!cctv) rows.forEach((r) => { r.dbDup = r.kategori === 'laptop' && !!stokDupSN(r.sn); });
-    const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">${fromPhoto ? 'Dibaca oleh ' + res.provider : 'Dari tempel JSON'}</span><span id="pvCount">${rows.length} baris</span></div>
+    const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">${fromPhoto ? 'Dibaca oleh ' + res.provider : res.provider === 'CSV' ? 'Dari file CSV' : 'Dari data tempel'}</span><span id="pvCount">${rows.length} baris</span></div>
       ${res.note ? `<p class="hint">⚠️ ${esc(res.note)}</p>` : ''}
       <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : fromPhoto ? '. Harga dari foto masuk ke <b>Modal</b>; isi Harga Jual sendiri (boleh nanti)' : ''}. Hapus centang untuk melewati baris.</p>
       ${rows.length > 30 && fromPhoto ? '<p class="hint">💡 Tabel panjang lebih akurat bila difoto per 25–30 baris.</p>' : ''}
@@ -453,8 +497,8 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     const id = 'imp_' + kind;
     return {
       html: `<details class="card import-box" id="${id}">
-        <summary>📥 Impor Cepat (Tempel JSON / Foto)</summary>
-        <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Hasil foto muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
+        <summary>📥 Impor Cepat (JSON / Tabel Excel / CSV / Foto)</summary>
+        <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Bisa juga <b>blok tabel di Excel / Google Sheets → Salin → Tempel</b> di sini (baris pertama = judul kolom), atau pilih file <b>.csv</b>. Hasil muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">
           <button type="button" class="btn navy small imp-go">Impor Data</button>
@@ -462,6 +506,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         </div>
         <div class="action-row">
           <label class="btn ghost small file-btn">📷 Baca dari Foto<input type="file" accept="image/*" class="imp-foto" hidden></label>
+          <label class="btn ghost small file-btn">📄 File CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" class="imp-csv" hidden></label>
           <label class="check"><input type="checkbox" class="imp-replace"> Ganti semua data lama</label>
         </div>
       </details>`,
@@ -472,8 +517,16 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         // tempel JSON (dari AI mana pun) → pratinjau yang sama dengan hasil foto, tidak langsung ditulis
         box.querySelector('.imp-go').addEventListener('click', () => {
           let list;
-          try { list = parseJSONList(ta.value); } catch (e) { toast('Gagal membaca JSON: ' + e.message); return; }
+          try { list = parseJSONList(ta.value); } catch (e) { toast('Gagal membaca data: ' + e.message); return; }
           previewSheet(kind, { provider: 'JSON', list, note: '' }, (arr, rep) => { const r = onImport(arr, rep); ta.value = ''; return r; }, box.querySelector('.imp-replace').checked);
+        });
+        box.querySelector('.imp-csv').addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0]; e.target.value = '';
+          if (!f) return;
+          if (/\.xlsx?$/i.test(f.name)) { toast('File Excel: simpan dulu sebagai CSV, atau salin-tempel tabelnya ke kotak ini'); return; }
+          let list;
+          try { const txt = await f.text(); ta.value = txt; list = parseTable(txt); } catch (err) { toast('Gagal membaca CSV: ' + err.message); return; }
+          previewSheet(kind, { provider: 'CSV', list, note: '' }, (arr, rep) => { const r = onImport(arr, rep); ta.value = ''; return r; }, box.querySelector('.imp-replace').checked);
         });
         box.querySelector('.imp-foto').addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -490,5 +543,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
 
   const normKey = (v) => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  Object.assign(App, { miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  Object.assign(App, { readPhotoAI: readPhoto, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();
