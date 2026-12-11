@@ -412,7 +412,7 @@
         ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
         <div class="gpr">${rp(it.harga)}</div>
         ${Number(it.hargaModal) ? `<div class="gmd owner-only">Modal ${rp(it.hargaModal)}</div>` : ''}
-        <div class="gact">${k === 'laptop' ? '<button type="button" class="btn red small" data-a="poster">Poster</button>' : ''}<button type="button" class="btn green small" data-a="wa">WA</button></div>
+        <div class="gact">${k === 'laptop' ? `<button type="button" class="btn red small" data-a="poster" aria-label="Jadikan Poster">${svgI('poster')}</button>` : ''}<button type="button" class="btn green small" data-a="wa" aria-label="Kirim WA">${svgI('wa')}</button><button type="button" class="btn ghost small" data-a="more" aria-label="Lainnya">${svgI('more')}</button></div>
       </div>`;
   }
   function detailHTML(it) {
@@ -435,21 +435,48 @@
         ${selMode ? '' : `<div class="stok-actions">${actionsHTML(it)}</div>`}
       </div>`;
   }
+  // ikon garis (stroke) untuk tombol aksi kartu stok
+  const AI = {
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    poster: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    wa: '<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2Z"/>',
+    nota: '<path d="M6 2h9l4 4v16H6Z"/><path d="M14 2v5h5"/><path d="M9 12h6M9 16h6"/>',
+    status: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    ready: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    dup: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+    fav: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>',
+    riwayat: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+    foto: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+    bukti: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"/><path d="M8 8h8M8 12h8"/>',
+    del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
+    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  };
+  const svgI = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${AI[k]}</svg>`;
+  App.stokIcon = svgI;
+  // satu baris 5 tombol: aksi yang sering dipakai; sisanya di menu "Lainnya"
   function actionsHTML(it) {
     const k = App.kat(it), sold = it.status === 'terjual';
-    return `<button class="btn ghost small" data-a="edit">✏ Edit</button>
-      ${k === 'laptop' ? '<button class="btn red small" data-a="poster">🖼 Jadikan Poster</button>' : '<button class="btn ghost small" data-a="nota">🧾 Nota</button>'}
-      <button class="btn green small" data-a="wa" style="grid-column:1/-1">Kirim Info ke WA</button>
-      <div class="more">
-        ${k === 'laptop' ? '<button class="btn ghost small" data-a="nota">Nota</button>' : ''}
-        ${k === 'laptop' ? `<button class="btn ${sold ? 'ghost' : 'danger'} small" data-a="status">${sold ? '↺ READY' : 'SOLD'}</button>` : ''}
-        <button class="btn ghost small" data-a="dup">Duplikat</button>
-        <button class="btn ghost small" data-a="fav">${it.favorit ? '★ Hapus Favorit' : '☆ Favorit'}</button>
-        <button class="btn ghost small" data-a="riwayat">📜 Riwayat</button>
-        ${it.photoId || (it.photoIds || []).length ? '<button class="btn ghost small" data-a="foto">🖼 Kirim Foto</button>' : ''}
-        ${it.sumber && it.sumber.jenis === 'konsumen' ? '<button class="btn ghost small owner-only" data-a="bukti">🧾 Bukti Beli</button>' : ''}
-        <button class="btn danger small" data-a="del">Hapus</button>
-      </div>`;
+    const b = (a, ic, t, c) => `<button type="button" class="ab ${c || ''}" data-a="${a}">${svgI(ic)}<span>${t}</span></button>`;
+    return b('edit', 'edit', 'Edit')
+      + (k === 'laptop' ? b('poster', 'poster', 'Poster', 'red') : b('nota', 'nota', 'Nota'))
+      + b('wa', 'wa', 'WA', 'green')
+      + (k === 'laptop' ? (sold ? b('status', 'ready', 'READY') : b('status', 'status', 'SOLD', 'sold')) : b('dup', 'dup', 'Duplikat'))
+      + b('more', 'more', 'Lainnya');
+  }
+  function moreSheet(it) {
+    const k = App.kat(it);
+    const row = (a, ic, t, c) => `<button type="button" class="mn-it ${c || ''}" data-a="${a}">${svgI(ic)}<span>${t}</span></button>`;
+    App.sheet(it.nama, `<div class="mn-list">
+      ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota') : ''}
+      ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
+      ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
+      ${row('riwayat', 'riwayat', 'Riwayat unit')}
+      ${it.photoId || (it.photoIds || []).length ? row('foto', 'foto', 'Kirim Foto') : ''}
+      ${it.sumber && it.sumber.jenis === 'konsumen' ? row('bukti', 'bukti', 'Bukti Beli', 'owner-only') : ''}
+      ${row('del', 'del', 'Hapus', 'danger')}
+    </div>`, (root, close) => {
+      root.querySelector('.mn-list').addEventListener('click', (e) => { const x = e.target.closest('button[data-a]'); if (x) { close(); act(x.dataset.a, it.id); } });
+    });
   }
 
   // ---------- detail & aksi dari mode List ----------
@@ -755,6 +782,7 @@
     const it = App.Stok.get(id); if (!it) return;
     switch (a) {
       case 'edit': editSheet(it); break;
+      case 'more': moreSheet(it); break;
       case 'poster': if (App.kat(it) === 'laptop') App.PosterTab.load(it); break;
       case 'wa': App.openWA(App.stokWAText(it)); break;
       case 'nota': App.NotaTab.addFromStok(it); App.show('nota'); break;

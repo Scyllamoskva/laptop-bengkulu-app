@@ -108,9 +108,25 @@ main { max-width: 720px; margin: 0 auto; padding: 10px 10px 16px; }
 .badge.g { background: #E3E9FB; color: var(--ink); }
 .badge.n { background: #FFE6D6; color: #C4420A; }
 .badge.sold { background: #DDF5E5; color: #137A3C; }
-.stok-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-.stok-actions .more { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
-.stok-actions .more .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.stok-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.stok-actions .ab { height: 50px; min-width: 0; border: 0; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11.5px; font-weight: 700; background: #EEF2FA; color: var(--ink); cursor: pointer; padding: 0 2px; }
+.stok-actions .ab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.stok-actions .ab svg, .gact .btn svg, .mn-it svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.stok-actions .ab.red { background: var(--red, #D90429); color: #fff; }
+.stok-actions .ab.green { background: #16A34A; color: #fff; }
+.stok-actions .ab.sold { background: transparent; color: #B42318; box-shadow: inset 0 0 0 1.5px #F1B5B5; }
+.stok-actions .ab:active { transform: scale(.97); }
+.gcard .gact .btn svg { width: 18px; height: 18px; }
+.mn-list { display: flex; flex-direction: column; margin: 0 -16px; }
+.mn-it { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border: 0; background: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.mn-it:active { background: rgba(10,36,114,.06); }
+.mn-it.danger { color: #DC2626; border-top: 1px solid var(--line); margin-top: 6px; }
+html[data-theme=dark] .stok-actions .ab { background: #334155; color: #E2E8F0; }
+html[data-theme=dark] .stok-actions .ab.red { background: #DC0A2D; color: #fff; }
+html[data-theme=dark] .stok-actions .ab.green { background: #21A453; color: #fff; }
+html[data-theme=dark] .stok-actions .ab.sold { background: transparent; color: #FCA5A5; box-shadow: inset 0 0 0 1.5px #7F2A35; }
+html[data-theme=dark] .mn-it.danger { color: #F87171; }
 .card.sold { opacity: .72; }
 .empty { text-align: center; color: var(--muted); padding: 24px 10px; }
 
