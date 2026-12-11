@@ -959,9 +959,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .sum-note { margin-top: 8px; font-size: 13px; color: var(--muted); }
 
 /* warna kategori */
-.k-laptop { background: #E3ECFF; color: #1D4ED8; }
-.k-printer { background: #DDF4F7; color: #0E7490; }
-.k-part { background: #FEF1DC; color: #B45309; }
+.k-laptop { background-color: #E3ECFF; color: #1D4ED8; }
+.k-printer { background-color: #DDF4F7; color: #0E7490; }
+.k-part { background-color: #FEF1DC; color: #B45309; }
 
 /* tombol utama: Tambah lebar penuh, dua tombol pendamping di bawahnya */
 .stok-cta { display: flex; flex-direction: column; gap: 8px; }
@@ -995,9 +995,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 /* mode gelap */
 html[data-theme=dark] .stok-adv > summary, html[data-theme=dark] .import-box > summary, html[data-theme=dark] .st-t { background: #162033; border-color: #2B3A52; }
 html[data-theme=dark] .cari-btn { color: #A5C4FF; }
-html[data-theme=dark] .k-laptop { background: rgba(59,130,246,.18); color: #93C5FD; }
-html[data-theme=dark] .k-printer { background: rgba(34,211,238,.15); color: #67E8F9; }
-html[data-theme=dark] .k-part { background: rgba(251,191,36,.15); color: #FCD34D; }
+html[data-theme=dark] .k-laptop { background-color: rgba(59,130,246,.18); color: #93C5FD; }
+html[data-theme=dark] .k-printer { background-color: rgba(34,211,238,.15); color: #67E8F9; }
+html[data-theme=dark] .k-part { background-color: rgba(251,191,36,.15); color: #FCD34D; }
 html[data-theme=dark] .st-v b { color: #F1F5F9; }
 html[data-theme=dark] .sum-money { background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%); }
 html[data-theme=dark] .stok-cta .cta-main { background: #2563EB; box-shadow: 0 4px 14px rgba(37,99,235,.35); }
@@ -1057,3 +1057,5 @@ html[data-theme=dark] .card { border: 1px solid #2B3A52; box-shadow: none; }
 .vd-prog .bar i { display: block; height: 100%; width: 0; background: #137A3C; transition: width .2s; }
 .hint.warn { color: #B45309; }
 html[data-theme=dark] .vd-prog .bar { background: #1E293B; }
+/* foto produk selalu utuh: ukuran & posisi gambar dikunci (aturan warna kategori tidak boleh menimpanya) */
+.stok-item .sthumb[data-thumb], .gcard .gph[data-thumb], #isThumb { background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important; }
