@@ -184,52 +184,140 @@
     return lines;
   }
 
+  // ---------- gambar bantu kanvas (label & kartu nama) ----------
+  const IC = window.ICONS || {};
+  const svgCache = {};
+  /** ikon SVG aplikasi → Image (dipakai di kanvas) */
+  function svgImg(svg) {
+    if (!svg) return Promise.resolve(null);
+    if (!svgCache[svg]) svgCache[svg] = loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('width="100%" height="100%"', 'width="96" height="96"'))).catch(() => null);
+    return svgCache[svg];
+  }
+  function rrect(g, x, y, w, h, r) {
+    g.beginPath();
+    if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  /** foto utuh di dalam kotak (contain), tanpa terpotong */
+  function drawContain(g, img, x, y, w, h) {
+    const f = Math.min(w / img.width, h / img.height), dw = img.width * f, dh = img.height * f;
+    g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  /** kecilkan ukuran huruf sampai teks muat di lebar maxW */
+  function fitFont(g, text, maxW, size, min, tpl) {
+    let s = size; g.font = tpl.replace('{s}', s);
+    while (s > min && g.measureText(text).width > maxW) { s -= 1; g.font = tpl.replace('{s}', s); }
+    return s;
+  }
+  const PIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="24" r="23" fill="#D90429"/><path d="M24 10c-6 0-10.5 4.6-10.5 10.4 0 7.6 10.5 17.6 10.5 17.6s10.5-10 10.5-17.6C34.5 14.6 30 10 24 10z" fill="#fff"/><circle cx="24" cy="20.5" r="4.2" fill="#D90429"/></svg>';
+  const specIc = (s) => { const k = String(s.icon || ''); return IC.SPEC ? IC.SPEC[k] || IC.SPEC.fitur : null; };
+
   // ---------- LABEL HARGA QR (etalase) ----------
-  async function labelCanvas(it, logo) {
+  async function labelCanvas(it, logo, foto) {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const W = 950, H = 590;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#0A2472'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
-    g.fillStyle = '#0A2472'; g.fillRect(0, 0, W, 92);
-    if (logo) { const lh = 64, lw = logo.width * (lh / logo.height); g.fillStyle = '#fff'; g.fillRect(18, 14, lw + 16, lh); g.drawImage(logo, 26, 14, lw, lh); }
-    g.fillStyle = '#FFC300'; g.font = '700 34px Oswald, Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
-    g.fillText(App.kat(it) === 'laptop' ? (it.garansi === 'non' ? 'NON GARANSI' : `GARANSI ${it.garansi === '3' ? 3 : 1} BULAN`) : (App.KATEGORI[App.kat(it)] || '').toUpperCase(), W - 26, 47);
+    // kepala: logo di atas putih (tanpa kotak tempelan) + nama toko
+    let hx = 26;
+    if (logo) { const lh = 72, lw = logo.width * (lh / logo.height); g.drawImage(logo, 22, 14, lw, lh); hx = 22 + lw + 16; }
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    const qx = W - 270, qy = 118;
-    const q = qrCanvas(waLink(`Halo ${T.nama}, saya mau tanya unit *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}*${it.sn ? ' (SN ' + it.sn + ')' : ''} – ${rp(it.harga)}. Masih ada?`), 240);
-    g.drawImage(q, qx, qy, 240, 240);
-    g.fillStyle = '#0A2472'; g.font = '600 22px Barlow, Arial, sans-serif'; g.textAlign = 'center';
-    g.fillText('Scan untuk chat WA', qx + 120, qy + 268);
-    g.textAlign = 'left';
-    g.fillStyle = '#0A2472'; g.font = '800 46px "Barlow Condensed", Arial, sans-serif';
-    const nm = wrapText(g, `${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}`.toUpperCase(), qx - 50, 2);
-    nm.forEach((l, i) => g.fillText(l, 30, 150 + i * 48));
-    g.fillStyle = '#1C2A55'; g.font = '600 27px Barlow, Arial, sans-serif';
-    const sp = specsOf(it).slice(0, 4).map((s) => s.value);
-    let y = 150 + nm.length * 48 + 12;
-    sp.forEach((v) => { wrapText(g, '• ' + v, qx - 50, 1).forEach((l) => { g.fillText(l, 30, y); y += 34; }); });
-    const c0 = coretOf(it);
-    const py = H - 120;
-    g.fillStyle = '#D90429'; g.fillRect(0, py, W, 120);
-    g.fillStyle = '#fff'; g.font = '700 76px Oswald, Impact, sans-serif'; g.textBaseline = 'middle';
-    const pr = 'RP. ' + Poster.rupiah(it.harga);
+    g.fillStyle = '#0A2472'; g.font = '700 38px Oswald, Impact, sans-serif'; g.fillText('LAPTOP BENGKULU', hx, 52);
+    g.fillStyle = '#D90429'; g.font = '600 21px Barlow, Arial, sans-serif'; g.fillText('Laptop Berkualitas • Harga Bersahabat', hx, 80, W - hx - 300);
+    // lencana garansi kanan atas
+    const kat = App.kat(it);
+    const gtx = kat === 'laptop' ? (it.garansi === 'non' ? 'NON GARANSI' : `GARANSI ${it.garansi === '3' ? 3 : 1} BULAN`) : (it.garansi && it.garansi !== 'non' ? `GARANSI ${it.garansi === '3' ? 3 : 1} BULAN` : (App.KATEGORI[kat] || '').toUpperCase());
+    g.font = '600 30px Oswald, Impact, sans-serif';
+    const bw = g.measureText(gtx).width + 48, bx = W - 22 - bw;
+    rrect(g, bx, 20, bw, 58, 29);
+    if (it.garansi === 'non' && kat === 'laptop') { const gr = g.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#FF6A00'); gr.addColorStop(1, '#D90429'); g.fillStyle = gr; } else g.fillStyle = '#0A2472';
+    g.fill();
+    g.fillStyle = it.garansi === 'non' ? '#fff' : '#FFC300'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(gtx, bx + bw / 2, 50);
+    // garis pemisah biru + merah
+    g.fillStyle = '#0A2472'; g.fillRect(0, 100, W, 6);
+    g.fillStyle = '#D90429'; g.fillRect(0, 100, 250, 6);
+
+    // QR kanan
+    const tile = 222, tx = W - 24 - tile, ty = 124;
+    rrect(g, tx, ty, tile, tile, 18); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#0A2472'; g.stroke();
+    const q = qrCanvas(waLink(`Halo ${T.nama}, saya mau tanya unit *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}*${it.sn ? ' (SN ' + it.sn + ')' : ''} – ${rp(it.harga)}. Masih ada?`), 200);
+    g.drawImage(q, tx + 11, ty + 11, 200, 200);
+    const wa = await svgImg(IC.BRAND && IC.BRAND.wa);
+    g.font = '700 23px Barlow, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const st = 'Scan & chat WA', sw = g.measureText(st).width, sx0 = tx + tile / 2 - (sw + 38) / 2;
+    if (wa) g.drawImage(wa, sx0, ty + tile + 14, 30, 30);
+    g.fillStyle = '#0A2472'; g.fillText(st, sx0 + 38, ty + tile + 30);
+    g.fillStyle = '#D90429'; g.font = '800 25px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(T.wa, tx + tile / 2, ty + tile + 64);
+
+    // nama unit
+    const L = 24, R = tx - 22, bodyW = R - L;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0A2472';
+    const nmTx = `${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}`.toUpperCase();
+    g.font = '800 46px "Barlow Condensed", Arial, sans-serif';
+    const nm = wrapText(g, nmTx, bodyW, 2);
+    nm.forEach((l, i) => g.fillText(l, L, 160 + i * 46));
+    const top = 160 + (nm.length - 1) * 46 + 22, bottom = 454;
+    // foto unit (bila ada) di kiri, spek berikon di kanan
+    let sx = L;
+    if (foto) {
+      const fw = 236, fh = Math.min(196, bottom - top);
+      rrect(g, L, top, fw, fh, 16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#D5DDEF'; g.stroke();
+      g.save(); rrect(g, L, top, fw, fh, 16); g.clip(); drawContain(g, foto, L + 8, top + 8, fw - 16, fh - 16); g.restore();
+      sx = L + fw + 20;
+    }
+    const sp = specsOf(it).slice(0, 4);
+    if (sp.length) {
+      const rowH = Math.min(foto ? 50 : 56, (bottom - top) / sp.length), d = Math.round(rowH * 0.74);
+      const icons = await Promise.all(sp.map((s) => svgImg(specIc(s))));
+      const tw = R - sx - d - 12;
+      sp.forEach((s, i) => {
+        const cy = top + rowH * i + rowH / 2;
+        g.beginPath(); g.arc(sx + d / 2, cy, d / 2, 0, Math.PI * 2); g.fillStyle = '#0A2472'; g.fill();
+        if (icons[i]) g.drawImage(icons[i], sx + d * 0.18, cy - d * 0.32, d * 0.64, d * 0.64);
+        g.fillStyle = '#0B1A45'; g.textBaseline = 'middle';
+        fitFont(g, String(s.value), tw, foto ? 26 : 28, 18, '700 {s}px Barlow, Arial, sans-serif');
+        g.fillText(wrapText(g, String(s.value), tw, 1)[0], sx + d + 12, cy + 1);
+      });
+    }
+
+    // pita harga
+    const py = 470, ph = H - py;
+    const pg = g.createLinearGradient(0, py, 0, H); pg.addColorStop(0, '#F0142F'); pg.addColorStop(0.55, '#D90429'); pg.addColorStop(1, '#B0021F');
+    g.fillStyle = pg; g.fillRect(0, py, W, ph);
+    // blok biru miring di kanan: SN / READY
+    const nx = W - 290;
+    g.beginPath(); g.moveTo(nx + 34, py); g.lineTo(W, py); g.lineTo(W, H); g.lineTo(nx, H); g.closePath(); g.fillStyle = '#0A2472'; g.fill();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (it.sn) {
+      g.fillStyle = '#FFC300'; g.font = '600 22px Oswald, Impact, sans-serif'; g.fillText('NOMOR SERI', nx + 160, py + 38);
+      g.fillStyle = '#fff'; fitFont(g, it.sn, 230, 32, 18, '700 {s}px Barlow, Arial, sans-serif'); g.fillText(it.sn, nx + 160, py + 76);
+    } else { g.fillStyle = '#FFC300'; g.font = '700 38px Oswald, Impact, sans-serif'; g.fillText('READY STOK', nx + 160, py + ph / 2); }
+    // harga di tengah area merah (harga coret di atasnya bila promo)
+    const c0 = coretOf(it), cx = nx / 2 + 6, pw = nx - 50;
+    const pr = 'Rp ' + Poster.rupiah(it.harga);
+    g.fillStyle = '#fff';
     if (c0) {
-      g.font = '600 34px Oswald, Impact, sans-serif'; const ct = 'RP. ' + Poster.rupiah(c0); const cw = g.measureText(ct).width;
-      g.fillStyle = '#FFE1E1'; g.fillText(ct, 30, py + 62);
-      g.fillStyle = '#FFD23F'; g.fillRect(26, py + 58, cw + 8, 4);
-      g.fillStyle = '#fff'; g.font = '700 70px Oswald, Impact, sans-serif'; g.fillText(pr, 30 + cw + 28, py + 62);
-    } else g.fillText(pr, 30, py + 62);
-    g.textAlign = 'right'; g.font = '600 24px Barlow, Arial, sans-serif'; g.fillStyle = '#FFE1E1';
-    if (it.sn) g.fillText('SN ' + it.sn, W - 26, py + 62);
+      const ct = 'Rp ' + Poster.rupiah(c0);
+      g.font = '600 27px Oswald, Impact, sans-serif'; g.fillStyle = '#FFE1E1'; g.fillText(ct, cx, py + 25);
+      const cw = g.measureText(ct).width; g.fillStyle = '#FFD23F'; g.fillRect(cx - cw / 2 - 4, py + 24, cw + 8, 4);
+      g.fillStyle = '#fff'; fitFont(g, pr, pw, 62, 34, '700 {s}px Oswald, Impact, sans-serif'); g.fillText(pr, cx, py + 80);
+    } else { fitFont(g, pr, pw, 86, 40, '700 {s}px Oswald, Impact, sans-serif'); g.fillText(pr, cx, py + ph / 2 + 2); }
+    // bingkai potong
+    g.lineWidth = 6; g.strokeStyle = '#0A2472'; g.strokeRect(3, 3, W - 6, H - 6);
     return c;
+  }
+  /** foto unit (bila ada) sebagai Image untuk label */
+  async function fotoOf(it) {
+    const d = await Promise.resolve(App.Stok.photo ? App.Stok.photo(it) : null).catch(() => null);
+    return d ? loadImg(d).catch(() => null) : null;
   }
   function labelSheet(preIds) {
     const all = App.Stok.all().filter(App.tersedia);
     if (!all.length) { toast('Belum ada stok tersedia'); return; }
     const pre = new Set((preIds || []).filter((id) => all.some((x) => x.id === id)));
     if (!pre.size) all.filter((x) => App.kat(x) === 'laptop').slice(0, 8).forEach((x) => pre.add(x.id));
-    App.sheet('🏷️ Label Harga QR (Etalase)', `
+    App.sheet('Label Harga QR (Etalase)', `
       <p class="hint">Label 95 × 59 mm, 8 per lembar A4. QR membuka chat WhatsApp toko dengan nama unit &amp; harga (tanpa harga modal). Tempel di etalase / di unit.</p>
       <div class="action-row"><button type="button" class="btn ghost small" id="lqAll">Pilih semua</button><button type="button" class="btn ghost small" id="lqNone">Kosongkan</button><span class="chip" id="lqN"></span></div>
       <div class="lq-list">${all.map((it) => `<label class="check"><input type="checkbox" value="${it.id}" ${pre.has(it.id) ? 'checked' : ''}> ${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''} <small class="muted">${rp(it.harga)}</small></label>`).join('')}</div>
@@ -245,8 +333,8 @@
         const l = sel(); root.querySelector('#lqN').textContent = `${l.length} label • ${Math.ceil(l.length / 8) || 0} lembar`;
         const box = root.querySelector('#lqPrev'); box.innerHTML = '';
         if (!l.length) return;
-        if (!logo) logo = await loadImg('img/logo-full.png').catch(() => null);
-        const cv = await labelCanvas(l[0], logo); cv.className = 'lq-cv'; box.appendChild(cv);
+        if (!logo) logo = await loadImg('img/logo-lb.png').catch(() => null);
+        const cv = await labelCanvas(l[0], logo, await fotoOf(l[0])); cv.className = 'lq-cv'; box.appendChild(cv);
       };
       root.querySelector('.lq-list').addEventListener('change', prev);
       root.querySelector('#lqAll').addEventListener('click', () => { root.querySelectorAll('.lq-list input').forEach((x) => { x.checked = true; }); prev(); });
@@ -254,14 +342,14 @@
       async function pdf() {
         const l = sel(); if (!l.length) throw new Error('Pilih minimal 1 unit');
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        if (!logo) logo = await loadImg('img/logo-full.png').catch(() => null);
+        if (!logo) logo = await loadImg('img/logo-lb.png').catch(() => null);
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ unit: 'mm', format: 'a4' });
         const w = 95, h = 59, x0 = 8, y0 = 13, gx = 4, gy = 9;
         for (let i = 0; i < l.length; i++) {
           if (i && i % 8 === 0) doc.addPage();
           const k = i % 8, col = k % 2, row = Math.floor(k / 2);
-          const cv = await labelCanvas(l[i], logo);
+          const cv = await labelCanvas(l[i], logo, await fotoOf(l[i]));
           doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', x0 + col * (w + gx), y0 + row * (h + gy), w, h);
         }
         return doc.output('datauristring');
@@ -271,7 +359,7 @@
       root.querySelector('#lqShare').addEventListener('click', async () => { try { App.loading(true, 'Membuat PDF label...'); const d = await pdf(); App.loading(false); await App.shareFile(d, name(), 'Label harga Laptop Bengkulu'); } catch (e) { toast(e.message); } finally { App.loading(false); } });
       root.querySelector('#lqPng').addEventListener('click', async () => {
         const l = sel(); if (!l.length) { toast('Pilih minimal 1 unit'); return; }
-        const cv = await labelCanvas(l[0], logo || await loadImg('img/logo-full.png').catch(() => null));
+        const cv = await labelCanvas(l[0], logo || await loadImg('img/logo-lb.png').catch(() => null), await fotoOf(l[0]));
         await App.saveImage(cv.toDataURL('image/png'), `Label_${App.slug(l[0].nama)}.png`);
       });
       prev();
@@ -287,24 +375,55 @@
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#0A2FA8'); grd.addColorStop(1, '#0A2472');
-    g.fillStyle = grd; g.fillRect(0, 0, 330, H);
-    g.fillStyle = '#D90429'; g.fillRect(330, H - 20, W - 330, 20);
-    const logo = await loadImg('img/logo-full.png').catch(() => null);
-    if (logo) { const lw = 250, lh = logo.height * (lw / logo.width); g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(30, 26, 270, lh + 20, 18); else g.rect(30, 26, 270, lh + 20); g.fill(); g.drawImage(logo, 40, 36, lw, lh); }
-    const q = qrCanvas(waLink(`Halo ${T.nama}, saya mau tanya…`), 230);
-    g.fillStyle = '#fff'; g.fillRect(45, H - 300, 240, 240); g.drawImage(q, 50, H - 295, 230, 230);
-    g.fillStyle = '#fff'; g.font = '600 22px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Scan → chat WhatsApp', 165, H - 30);
-    g.textAlign = 'left'; g.fillStyle = '#0A2472';
-    g.font = '700 58px Oswald, Impact, sans-serif'; g.fillText(T.nama.toUpperCase(), 370, 100);
-    g.fillStyle = '#D90429'; g.font = '600 26px Barlow, Arial, sans-serif'; wrapText(g, k.layanan, W - 400, 2).forEach((l, i) => g.fillText(l, 372, 142 + i * 32));
-    let y = 230;
-    if (k.nama) { g.fillStyle = '#0A0A22'; g.font = '800 40px Barlow, Arial, sans-serif'; g.fillText(k.nama, 372, y); y += 34; g.fillStyle = '#3A4A7A'; g.font = '600 24px Barlow, Arial, sans-serif'; g.fillText(k.jabatan || '', 372, y); y += 56; }
-    const row = (label, val) => { g.fillStyle = '#0A2472'; g.font = '700 24px Barlow, Arial, sans-serif'; g.fillText(label, 372, y); g.fillStyle = '#0A0A22'; g.font = '600 28px Barlow, Arial, sans-serif'; wrapText(g, val, W - 540, 2).forEach((l, i) => g.fillText(l, 520, y + i * 32)); y += 50; };
-    row('WhatsApp', T.wa);
-    row('IG / TikTok', '@' + T.ig);
-    row('Facebook', T.fb);
-    if (k.alamat) row('Alamat', k.alamat);
+    // panel biru kanan bergelombang + garis merah (gaya poster)
+    const wave = (dx) => { g.beginPath(); g.moveTo(712 + dx, 0); g.bezierCurveTo(640 + dx, 150, 790 + dx, 330, 700 + dx, 470); g.bezierCurveTo(668 + dx, 520, 672 + dx, 570, 690 + dx, H); g.lineTo(W, H); g.lineTo(W, 0); g.closePath(); };
+    wave(-16); g.fillStyle = '#D90429'; g.fill();
+    wave(0); const bg = g.createLinearGradient(700, 0, W, H); bg.addColorStop(0, '#2E6BFF'); bg.addColorStop(0.45, '#0A2FA8'); bg.addColorStop(1, '#0A2472'); g.fillStyle = bg; g.fill();
+    // gelombang kecil kiri bawah & titik-titik kiri atas
+    g.beginPath(); g.moveTo(0, H - 58); g.bezierCurveTo(26, H - 58, 40, H - 38, 34, H - 18); g.bezierCurveTo(32, H - 8, 38, H - 3, 44, H); g.lineTo(0, H); g.closePath(); g.fillStyle = '#D90429'; g.fill();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 64); g.bezierCurveTo(16, 50, 14, 24, 30, 0); g.closePath(); g.fillStyle = '#0A2FA8'; g.fill();
+
+    // QR di panel biru
+    const qx = 772, qy = 118, qs = 236;
+    rrect(g, qx, qy, qs, qs, 22); g.fillStyle = '#fff'; g.fill();
+    const q = qrCanvas(waLink(`Halo ${T.nama}, saya mau tanya…`), 208);
+    g.drawImage(q, qx + 14, qy + 14, 208, 208);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#FFC300'; g.font = '700 30px Oswald, Impact, sans-serif'; g.fillText('SCAN UNTUK CHAT', qx + qs / 2, qy + qs + 40);
+    g.fillStyle = '#fff'; g.font = '600 22px Barlow, Arial, sans-serif'; g.fillText('langsung ke WhatsApp toko', qx + qs / 2, qy + qs + 74);
+
+    // kepala: logo + nama toko + layanan
+    const L = 52;
+    const logo = await loadImg('img/logo-lb.png').catch(() => null);
+    let hx = L;
+    if (logo) { const lh = 92, lw = logo.width * (lh / logo.height); g.drawImage(logo, L, 40, lw, lh); hx = L + lw + 20; }
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#0A2472'; fitFont(g, T.nama.toUpperCase(), 600 - hx, 58, 34, '700 {s}px Oswald, Impact, sans-serif'); g.fillText(T.nama.toUpperCase(), hx, 98);
+    g.fillStyle = '#D90429'; g.font = '600 23px Barlow, Arial, sans-serif';
+    const lay = wrapText(g, k.layanan || '', 640 - hx, 2); lay.forEach((l, i) => g.fillText(l, hx, 132 + i * 27));
+    const divY = Math.max(176, 132 + (lay.length - 1) * 27 + 26);
+    g.fillStyle = '#0A2472'; g.fillRect(L, divY, 590, 3); g.fillStyle = '#D90429'; g.fillRect(L, divY - 1, 130, 5);
+
+    // nama & jabatan (bila diisi)
+    let y = divY + 30;
+    if (k.nama) {
+      g.fillStyle = '#0A0A22'; fitFont(g, k.nama, 590, 46, 28, '800 {s}px Barlow, Arial, sans-serif'); g.fillText(k.nama, L, y + 38);
+      if (k.jabatan) { g.fillStyle = '#D90429'; g.font = '700 22px Barlow, Arial, sans-serif'; g.fillText(k.jabatan.toUpperCase().split('').join(String.fromCharCode(8202)), L, y + 70); }
+      y += k.jabatan ? 96 : 66;
+    }
+    // baris kontak berikon
+    const rows = [[[IC.BRAND && IC.BRAND.wa], T.wa], [[IC.BRAND && IC.BRAND.instagram, IC.BRAND && IC.BRAND.tiktok], '@' + T.ig], [[IC.BRAND && IC.BRAND.facebook], T.fb]];
+    if (k.alamat) rows.push([[PIN], k.alamat]);
+    const avail = H - 34 - y, rh = Math.min(k.nama ? 66 : 74, avail / rows.length), d = Math.min(44, rh - 12);
+    if (!k.nama) y += Math.max(0, (avail - rh * rows.length) / 2);
+    for (let i = 0; i < rows.length; i++) {
+      const [ics, val] = rows[i], cy = y + rh * i + rh / 2;
+      let x = L;
+      for (const s of ics) { const im = await svgImg(s); if (im) g.drawImage(im, x, cy - d / 2, d, d); x += d + 6; }
+      g.fillStyle = '#0A2472'; g.textBaseline = 'middle';
+      const tw = 640 - x - 10; fitFont(g, val, tw, 30, 18, '700 {s}px Barlow, Arial, sans-serif');
+      g.fillText(wrapText(g, val, tw, 1)[0], x + 8, cy + 1);
+    }
     return c;
   }
   function vcardToko(k) {
@@ -313,7 +432,7 @@
   }
   function kartuSheet() {
     const k = kartuDef();
-    App.sheet('🪪 Kartu Nama Digital', `
+    App.sheet('Kartu Nama Digital', `
       <div class="grid2"><div><label>Nama (opsional)</label><input id="knNama" type="text" value="${esc(k.nama)}" placeholder="nama pemilik / admin"></div>
       <div><label>Jabatan</label><input id="knJab" type="text" value="${esc(k.jabatan)}"></div></div>
       <label>Layanan</label><input id="knLay" type="text" value="${esc(k.layanan)}">
@@ -460,5 +579,5 @@
   $('#btnKartuNama').addEventListener('click', kartuSheet);
   $('#btnVideo').addEventListener('click', videoSheet);
 
-  App.Promo = { teksSheet, captionText, marketText, marketJudul, fillTpl, listText, qrCanvas, labelSheet, kartuSheet, videoSheet, makeVideo, pickMime };
+  App.Promo = { teksSheet, captionText, marketText, marketJudul, fillTpl, listText, qrCanvas, labelSheet, kartuSheet, labelCanvas, kartuCanvas, videoSheet, makeVideo, pickMime };
 })();
