@@ -10,7 +10,7 @@
     closeSheet();
     const wrap = document.createElement('div');
     wrap.className = 'sheet-wrap';
-    wrap.innerHTML = `<div class="sheet${opt && opt.cls ? ' ' + opt.cls : ''}"><div class="sheet-head"><b>${esc(title)}</b><button type="button" class="sheet-x">✕</button></div>`
+    wrap.innerHTML = `<div class="sheet${opt && opt.cls ? ' ' + opt.cls : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><b>${esc(title)}</b><button type="button" class="sheet-x" aria-label="Tutup">✕</button></div>`
       + (opt && opt.top ? `<div class="sheet-top form">${opt.top}</div>` : '')
       + `<div class="sheet-body form">${bodyHTML}</div>`
       + (opt && opt.foot ? `<div class="sheet-foot">${opt.foot}</div>` : '') + '</div>';
@@ -29,6 +29,8 @@
   }
   // tombol Kembali Android: tutup lembar dialog yang terbuka
   App.onBack(() => closeSheet());
+  // keyboard (versi web/PC): Esc menutup lembar dialog yang terbuka
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheet) closeSheet(); });
 
   // ---------------- Ikon otomatis dari judul spesifikasi ----------------
   function iconFor(label, value) {
@@ -143,8 +145,8 @@
     if (!window.CCTV_TIPE.includes(tipe)) {
       tipe = /dvr|xvr/.test(t) ? 'DVR' : /nvr/.test(t) ? 'NVR' : /hdd|hardisk|harddisk|purple|skyhawk/.test(t) ? 'HDD'
         : /kabel|cable|utp|rg59|coax/.test(t) ? 'Kabel' : /bnc|konektor|connector|rj45|dc jack/.test(t) ? 'Konektor'
-        : /power supply|psu|adaptor|adapter/.test(t) ? 'Power Supply' : /monitor|tv/.test(t) ? 'Monitor'
-        : /jasa|instal|setting/.test(t) ? 'Jasa' : /kamera|camera|cam|bullet|dome|ipc|mp\b/.test(t) ? 'Kamera' : 'Lainnya';
+        : /power supply|psu|adaptor|adapter/.test(t) ? 'Power Supply' : /\bjasa\b|instal|setting/.test(t) ? 'Jasa'
+        : /monitor|\btv\b|televisi/.test(t) ? 'Monitor' : /kamera|camera|cam|bullet|dome|ipc|mp\b/.test(t) ? 'Kamera' : 'Lainnya';
     }
     return {
       id: Store.uid(), merek: String(o.merek || o.brand || '').trim(), kode, tipe, nama: String(nama).trim(),
@@ -510,7 +512,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     const id = 'imp_' + kind;
     return {
       html: `<details class="card import-box" id="${id}">
-        <summary>📥 Impor Cepat (JSON / Tabel Excel / CSV / Foto)</summary>
+        <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="sum-t">Impor Cepat <small>JSON, Excel, CSV, Foto</small></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
         <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Bisa juga <b>blok tabel di Excel / Google Sheets → Salin → Tempel</b> di sini (baris pertama = judul kolom), atau pilih file <b>.csv</b>. Hasil muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">

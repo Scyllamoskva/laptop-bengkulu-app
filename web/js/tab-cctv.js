@@ -68,6 +68,13 @@
   };
   if (Store.LS.get(DB_KEY, null) == null) DB.save(window.SEED_CCTV_DB || []);
   App.CctvDB = DB;
+  // perbaikan sekali jalan: impor lama menandai jasa "...CCTV..." sebagai Monitor (kata "tv" di dalam "cctv")
+  if (!Store.LS.get('dev_fix_tipe_tv', false)) {
+    DB.all().filter((x) => x.tipe === 'Monitor' && !/monitor|\btv\b|televisi/i.test((x.nama || '') + ' ' + (x.kode || ''))
+      && /\bjasa\b|instal|setting/i.test((x.merek || '') + ' ' + (x.nama || '') + ' ' + (x.kode || '')))
+      .forEach((x) => DB.upsert(Object.assign({}, x, { tipe: 'Jasa' })));
+    Store.LS.set('dev_fix_tipe_tv', true);
+  }
 
   // ---------- sub menu ----------
   function setMode(m) {
