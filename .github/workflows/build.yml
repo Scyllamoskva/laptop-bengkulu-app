@@ -50,7 +50,7 @@ jobs:
 
       - name: Cek aset web ikut di APK
         run: |
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/(index.html|version.json|js/sync.js|js/store.js|js/imgsearch.js|js/pengaman.js)"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/(index.html|version.json|js/sync.js|js/store.js|js/imgsearch.js|js/pengaman.js|js/stok-plus.js)"
           if unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/sw.js"; then echo "sw.js tidak boleh ada di APK"; exit 1; fi
 
       - name: Cek sidik kunci APK

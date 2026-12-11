@@ -267,7 +267,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: media, data: b64 } }, { text: prompt }] }],
+          contents: [{ role: 'user', parts: b64 ? [{ inline_data: { mime_type: media, data: b64 } }, { text: prompt }] : [{ text: prompt }] }],
           generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 16384 },
         }),
       });
@@ -296,8 +296,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         model,
         messages: [{ role: 'user', content: [
           { type: 'text', text: prompt + '\nKembalikan sebagai JSON object dengan format {"items": [ ...daftar di atas... ]}.' },
-          { type: 'image_url', image_url: { url: dataUrl } },
-        ] }],
+        ].concat(dataUrl ? [{ type: 'image_url', image_url: { url: dataUrl } }] : []) }],
         temperature: 0.1,
         max_completion_tokens: 8192,
         response_format: { type: 'json_object' },
@@ -313,6 +312,20 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
       throw new Error(msg);
     }
     return toList(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+  }
+
+  /** Pertanyaan teks (tanpa foto) → { provider, list }. Urutan sama: Gemini dulu, cadangan Groq. */
+  async function askAI(prompt) {
+    const gk = AIKeys.gemini(), qk = AIKeys.groq();
+    curTimeout = TIMEOUT_MS.sn;
+    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
+    let note = '';
+    if (gk) {
+      try { App.loading(true, 'Bertanya ke Gemini...'); return { provider: 'Gemini', list: await readGemini(gk, '', '', prompt), note }; }
+      catch (e) { if (!qk) throw new Error('Gemini: ' + e.message); note = 'Gemini gagal (' + e.message + '), otomatis pakai Groq'; }
+    }
+    App.loading(true, 'Bertanya ke Groq...');
+    return { provider: 'Groq', list: await readGroq(qk, AIKeys.groqModel(), '', prompt), note };
   }
 
   /** Baca foto → { provider, list, note }. Urutan: Gemini dulu, lalu Groq bila Gemini kosong/gagal. */
@@ -543,5 +556,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
 
   const normKey = (v) => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  Object.assign(App, { readPhotoAI: readPhoto, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  Object.assign(App, { readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();

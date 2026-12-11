@@ -160,6 +160,7 @@
           <option value="ready">READY (tersedia)</option>
           <option value="terjual">TERJUAL (SOLD OUT) – tampilkan stempel di poster</option>
         </select>
+        <label class="check"><input type="checkbox" id="fSkor"> ⚡ Tampilkan skor performa di foto <small class="muted" id="fSkorPrev"></small></label>
         <div id="garansiPartBox">
           <label>Part yang digaransi</label>
           <input id="fPart" type="text" value="SSD, LCD, RAM, Baterai">
@@ -241,6 +242,7 @@
         <div class="action-row">
           <button class="btn navy" id="btnTambahStok">+ Tambah Barang</button>
           <button class="btn ghost btn-eye" type="button">👁 Modal Tampil</button>
+          <button class="btn ghost owner-only" type="button" id="btnPemasok">🏪 Pemasok &amp; Banding Harga</button>
         </div>
       </div>
       <div id="stokImport"></div>

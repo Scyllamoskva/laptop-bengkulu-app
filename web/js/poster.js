@@ -131,6 +131,14 @@
     return autoTagline(s);
   }
 
+  /** pita skor performa (opsional per unit): "PERFORMA 7/10 • Kerja & Multitasking" */
+  function skorHTML(s) {
+    const k = window.App && App.StokPlus ? App.StokPlus.skorPerforma(Object.assign({ kategori: 'laptop' }, s)) : null;
+    if (!k) return '';
+    const bars = Array.from({ length: 10 }, (_, i) => `<i class="${i < k.skor ? 'on' : ''}"></i>`).join('');
+    return `<div class="p-skor"><div class="sk-t">⚡ PERFORMA <b>${k.skor}/10</b></div><div class="sk-bar">${bars}</div><div class="sk-c">${esc(k.cocok)}</div></div>`;
+  }
+
   /** Membuat HTML poster ke dalam elemen el (ukuran 1080x1440). */
   function render(el, s, photoUrl) {
     el.classList.remove('pg'); el.style.height = '';
@@ -151,7 +159,7 @@
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
           ${hasCap ? `<div class="p-capsule">${esc(caption)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${s.status === 'terjual' ? SOLD : ''}</div>
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
         <div class="p-price">RP. ${rupiah(s.harga)}</div>

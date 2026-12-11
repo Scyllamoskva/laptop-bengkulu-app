@@ -126,8 +126,8 @@
 
   // ---------- catatan perubahan (untuk paket update WhatsApp) ----------
   // Setiap tambah/ubah/hapus dicatat di "dev_changes" (khusus perangkat ini, tidak ikut backup).
-  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user'];
-  const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId'];
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin'];
+  const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId', 'photoIds']; // photoIds = foto tambahan, hanya di perangkat ini
   const same = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
   const Changes = {
     KEY: 'dev_changes',
@@ -352,10 +352,11 @@
     ram: (s) => s.icon === 'ram' || /^\s*ram\b|memori/i.test(s.label || ''),
     penyimpanan: (s) => s.icon === 'ssd' || s.icon === 'hdd' || /penyimpanan|storage|ssd|hdd|nvme/i.test(s.label || ''),
     layar: (s) => s.icon === 'layar' || /layar|display|screen/i.test(s.label || ''),
+    grafis: (s) => s.icon === 'gpu' || /grafis|gpu|vga|graphic/i.test(s.label || ''),
   };
   function specVal(it, k) {
     const sp = ((it && it.specs) || []).filter((s) => String(s.value || '').trim());
-    const hit = sp.find(SPEC_MATCH[k]);
+    const hit = SPEC_MATCH[k] ? sp.find(SPEC_MATCH[k]) : null;
     if (hit) return String(hit.value).trim();
     const direct = it && it[k]; // data impor lama berbentuk kolom
     return direct ? String(direct).trim() : '';

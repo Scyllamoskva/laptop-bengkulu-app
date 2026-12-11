@@ -269,6 +269,15 @@
     else it[k] = e.target.value;
     render();
   });
+  // PR 11: peringatan bila harga di bawah batas nego terendah (hanya pemilik)
+  $('#nItems').addEventListener('change', (e) => {
+    if (e.target.dataset.k !== 'harga') return;
+    const row = e.target.closest('.item-row'); if (!row) return;
+    const it = n.items[+row.dataset.i]; if (!it || !it.stokId) return;
+    const s = App.Stok.get(it.stokId); const min = s && Number(s.hargaMin);
+    const owner = !document.body.classList.contains('hide-modal');
+    if (min && owner && Number(it.harga) < min) toast('⚠️ Harga di bawah batas nego terendah (' + rp(min) + ')');
+  });
   $('#nItems').addEventListener('click', (e) => {
     if (!e.target.closest('[data-del]')) return;
     const i = +e.target.closest('.item-row').dataset.i;
