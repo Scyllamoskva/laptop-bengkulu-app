@@ -34,7 +34,7 @@
     const o = { tema: $('#fTema').value, font: $('#fFont').value, teks: $('#fTeks').value, wm: $('#fWm').checked };
     Store.LS.set(OPT_KEY, o); Poster.setOpt(o); refresh(true);
   }));
-  $('#fRasio').addEventListener('change', () => Store.LS.set(RASIO_KEY, $('#fRasio').value));
+  $('#fRasio').addEventListener('change', () => { Store.LS.set(RASIO_KEY, $('#fRasio').value); if (mode === 'grid') refresh(true); });
   /** ubah poster ke ukuran pilihan (4:5 / 1:1 / 9:16); 3:4 asli dikembalikan apa adanya */
   const finalize = (url) => Poster.compose(url, $('#fRasio').value, Number(F.scale.value) || 2);
 
@@ -62,7 +62,7 @@
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
       if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
-      if (mode === 'testi') { $('.preview-card').classList.remove('sample'); Poster.renderTesti(preview, testi, testiPhoto); scalePreview(); return; }
+      if (mode === 'testi') { $('.preview-card').classList.remove('sample'); Poster.renderTesti(preview, testi, testiPhoto, testiUnit()); scalePreview(); return; }
       // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
       const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
       $('.preview-card').classList.toggle('sample', !!sample);
@@ -218,11 +218,11 @@
     try {
       const sc = Number(F.scale.value) || 2;
       let url;
-      if (mode === 'grid') url = await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value }, sc);
+      if (mode === 'grid') url = await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value, rasio: $('#fRasio').value }, sc);
       else if (mode === 'banding') url = await Poster.exportBandingPNG(await bandingItems(), sc);
       else if (mode === 'testi') {
         if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) throw new Error('Isi nama & kata-kata pelanggan dulu');
-        url = await Poster.exportTestiPNG(testi, testiPhoto, sc);
+        url = await Poster.exportTestiPNG(testi, testiPhoto, sc, testiUnit());
       } else {
         if (!String(state.nama || '').trim()) throw new Error('Isi nama laptop dulu (pratinjau saat ini hanya contoh)');
         url = await Poster.exportPNG(state, photo, sc);
@@ -332,7 +332,7 @@
     const items = await gridItems();
     $('.preview-card').classList.toggle('sample', !items.length && !gridStok().length);
     if (!items.length && !gridStok().length && (window.POSTER_SAMPLE || []).length) {
-      Poster.renderGrid(preview, window.POSTER_SAMPLE.slice(0, 6).map((x, i) => Object.assign({ id: 'contoh' + i, status: 'ready' }, x)), { judul: $('#gJudul').value });
+      Poster.renderGrid(preview, window.POSTER_SAMPLE.slice(0, 6).map((x, i) => Object.assign({ id: 'contoh' + i, status: 'ready' }, x)), { judul: $('#gJudul').value, rasio: $('#fRasio').value });
       return;
     }
     if (!items.length) {
@@ -340,7 +340,7 @@
       preview.innerHTML = '<div style="padding:200px 80px;text-align:center;font:600 44px Barlow,sans-serif;color:#8A9AC8">Ketuk 2–9 unit dari daftar di bawah untuk membuat katalog grid</div>';
       return;
     }
-    Poster.renderGrid(preview, items, { judul: $('#gJudul').value });
+    Poster.renderGrid(preview, items, { judul: $('#gJudul').value, rasio: $('#fRasio').value });
   }
   function saveSel() {
     gridSel = gridSel.filter((id) => App.Stok.get(id));
@@ -542,6 +542,8 @@
   const TESTI_KEY = 'lb_testi_draft';
   let testi = Object.assign({ nama: '', kota: '', unit: '', teks: '', bintang: 5 }, Store.LS.get(TESTI_KEY, {}));
   let testiPhoto = null;
+  /** unit stok yang namanya sama dengan isian "Unit" (untuk spek & garansi di poster) */
+  const testiUnit = () => { const u = String(testi.unit || '').trim().toLowerCase(); return u ? laptops().find((x) => String(x.nama || '').trim().toLowerCase() === u) || null : null; };
   Store.LaptopPhotos.get('testi').then((d) => { testiPhoto = d || null; });
   const notaJual = () => (Store.LS.get('lb_nota_riwayat', []) || []).filter((n) => !n.voidedAt && n.jenis !== 'servis' && n.nama).slice(-40).reverse();
   function fillTesti() {
