@@ -173,7 +173,7 @@
         <button class="btn ghost" id="syDl" type="button">💾 ${App.isApp ? 'Simpan ke Download' : 'Unduh File'}</button>
       </div>
       <p class="hint">${o.draft ? 'Nomor paket & riwayat baru tercatat setelah Anda menekan Bagikan atau Unduh. Tutup = batal, tidak ada yang berubah.' : ''}
-      Penerima membuka file ini lewat <b>Opsi → Impor Paket Update</b> di aplikasi/web Laptop Bengkulu.</p>`,
+      Penerima yang pakai aplikasi (APK) cukup ketuk file ini di WhatsApp lalu pilih <b>Laptop Bengkulu</b>. Di versi web, buka lewat <b>Opsi → Impor Paket Update</b>.</p>`,
     (root) => {
       const go = (fn) => { if (o.draft) commitPacket(o.packet, o.json, o.name, o.text); fn(); };
       root.querySelector('#syShare').addEventListener('click', () => go(() => App.shareFile(url, o.name, o.text)));
@@ -209,10 +209,14 @@
       const lv = virt.has(vk) ? virt.get(vk) : real ? viewOf(c.entity, real) : null;
       const local = lv;
       const creates = CREATES.includes(c.updateType);
+      // HAPUS untuk barang yang memang tidak ada di perangkat ini (mis. sudah dihapus permanen di pengirim
+      // sebelum perangkat ini pernah menerimanya): tidak ada yang perlu dihapus → dilewati, bukan gagal
+      const gone = !lv && c.updateType === 'HAPUS';
       const fields = c.diff.map((d) => {
         const cur = lv ? lv[d.field] : undefined;
         let s;
-        if (!lv) s = 'ok';
+        if (gone) s = 'sama';
+        else if (!lv) s = 'ok';
         else if (same(cur, d.after) || (d.field === 'deletedAt' && cur && d.after)) s = 'sama';
         else if (same(cur, d.before) || (creates && (cur == null || cur === '' || cur === 0) && !local.deletedAt)) s = 'ok';
         else s = 'bentrok';
@@ -222,11 +226,12 @@
       if (creates && local && local.deletedAt) fields.push({ field: 'deletedAt', before: null, after: null, local: local.deletedAt, s: 'bentrok' });
       if (lv || creates) { const nv = Object.assign({}, lv || {}); c.diff.forEach((d) => { nv[d.field] = d.after; }); virt.set(vk, nv); }
       let status;
-      if (!lv && !creates) status = 'hilang';
+      if (gone) status = 'sama';
+      else if (!lv && !creates) status = 'hilang';
       else if (fields.every((f) => f.s === 'sama')) status = 'sama';
       else if (fields.some((f) => f.s === 'bentrok')) status = 'bentrok';
       else status = lv ? 'ok' : 'baru';
-      return { idx, c, local: lv, fields, status, self };
+      return { idx, c, local: lv, fields, status, self, gone };
     });
   }
 
@@ -283,7 +288,7 @@
         <label class="sy-h"><input type="checkbox" data-on ${on ? 'checked' : ''} ${r.status === 'sama' ? 'disabled' : ''}>
           <span class="ut ut-${c.updateType}">${UT_LABEL[c.updateType]}</span>
           <span class="tt">${ENT_IC[c.entity] || ''} ${esc(c.itemTitle || c.entityId)}</span></label>
-        <div class="sy-meta">diubah ${esc(tgl(c.changedAt))}${r.status === 'hilang' ? ' • <b>data ini belum ada di perangkat ini</b> (minta Paket Penuh)' : ''}${r.status === 'sama' ? ' • sudah sama, dilewati' : ''}</div>
+        <div class="sy-meta">diubah ${esc(tgl(c.changedAt))}${r.status === 'hilang' ? ' • <b>data ini belum ada di perangkat ini</b> (minta Paket Penuh)' : ''}${r.gone ? ' • sudah tidak ada di perangkat ini, dilewati' : r.status === 'sama' ? ' • sudah sama, dilewati' : ''}</div>
         ${fl}</div>`;
     }).join('') : '<p class="hint">Paket ini tidak berisi perubahan.</p>';
     const foot = `<button class="btn navy" id="syApply" type="button">✅ Terapkan yang Dicentang</button><button class="btn ghost" id="syCancel" type="button">Batal</button>`;
@@ -400,6 +405,28 @@
   renderSync();
   // bersihkan foto paket yang tertinggal (mis. aplikasi ditutup saat meninjau)
   if ((Store.LS.get(K.pending, []) || []).length) { Store.LS.set(K.pending, []); Store.LaptopPhotos.gc(); }
+
+  // ---------------- buka paket langsung dari WhatsApp / file manager (khusus APK) ----------------
+  // APK menerima file lewat "Buka dengan Laptop Bengkulu", lalu halaman mengambil isinya di sini.
+  // Dijalankan sesudah layar kunci terbuka; datanya tetap lewat layar Tinjau Update sebelum diterapkan.
+  let openWait = false;
+  function openFromApp() {
+    const br = window.AndroidBridge;
+    if (!App.isApp || !br || typeof br.takeOpenedFile !== 'function') return;
+    if (!App.Auth) return; // dipanggil lagi saat "authready"
+    if (!App.Auth.unlocked) {
+      if (!openWait) { openWait = true; document.addEventListener('unlocked', () => { openWait = false; openFromApp(); }, { once: true }); }
+      return;
+    }
+    let text = '';
+    try { text = br.takeOpenedFile() || ''; } catch (e) { text = ''; }
+    if (!text) return;
+    if (text.startsWith('ERR:')) { toast('Gagal membuka file: ' + text.slice(4)); return; }
+    App.show('setelan');
+    importFlow({ text: async () => text });
+  }
+  window.__lbOpenFile = openFromApp;
+  document.addEventListener('authready', () => setTimeout(openFromApp, 0), { once: true });
 
   App.Sync = { commitPacket, resendFlow, renderSync, buildPacket, readPacket, analyze, importFlow, pendingChanges };
 })();

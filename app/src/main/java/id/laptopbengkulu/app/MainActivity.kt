@@ -63,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var foreground = false
 
+    /** Isi file paket update yang dibuka dari WhatsApp / file manager, menunggu diambil halaman. */
+    @Volatile private var openedFile: String? = null
+
     /** Ambil foto dari galeri HP */
     private val pickImage =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -249,7 +252,47 @@ class MainActivity : AppCompatActivity() {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl("https://$APP_HOST/assets/index.html")
+            handleOpenFile(intent)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleOpenFile(intent)
+    }
+
+    /**
+     * "Buka dengan Laptop Bengkulu" untuk file paket update (*.lbupdate.json) dari WhatsApp / file manager.
+     * Isi file dibaca di latar belakang lalu diambil halaman lewat AndroidBridge.takeOpenedFile();
+     * halaman selalu menampilkan layar Tinjau Update dulu, tidak ada yang langsung diterapkan.
+     */
+    private fun handleOpenFile(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        setIntent(Intent(Intent.ACTION_MAIN))
+        Thread {
+            val text = try {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_OPEN_BYTES) throw IllegalStateException("file terlalu besar")
+                        out.write(buf, 0, n)
+                    }
+                    out.toString("UTF-8")
+                } ?: "ERR:file tidak bisa dibaca"
+            } catch (e: Exception) {
+                "ERR:" + (e.message ?: "file tidak bisa dibaca")
+            }
+            openedFile = text
+            runOnUiThread {
+                if (::webView.isInitialized) webView.evaluateJavascript("window.__lbOpenFile && window.__lbOpenFile()", null)
+            }
+        }.start()
     }
 
     /** Beri tahu halaman saat aplikasi ke latar belakang / kembali (untuk kunci otomatis). */
@@ -598,6 +641,14 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isApp(): Boolean = true
 
+        /** Ambil (sekali) isi file paket yang dibuka dari luar aplikasi; "" bila tidak ada. */
+        @JavascriptInterface
+        fun takeOpenedFile(): String {
+            val t = openedFile ?: return ""
+            openedFile = null
+            return t
+        }
+
         @JavascriptInterface
         fun saveImage(base64: String, fileName: String): String {
             val msg = saveBase64Image(base64, fileName)
@@ -786,5 +837,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val FOLDER = "LaptopBengkulu"
+        private const val MAX_OPEN_BYTES = 80L * 1024 * 1024
     }
 }
