@@ -173,7 +173,7 @@
         <button class="btn ghost" id="syDl" type="button">💾 ${App.isApp ? 'Simpan ke Download' : 'Unduh File'}</button>
       </div>
       <p class="hint">${o.draft ? 'Nomor paket & riwayat baru tercatat setelah Anda menekan Bagikan atau Unduh. Tutup = batal, tidak ada yang berubah.' : ''}
-      Penerima membuka file ini lewat <b>Opsi → Impor Paket Update</b> di aplikasi/web Laptop Bengkulu.</p>`,
+      Penerima yang pakai aplikasi (APK) cukup ketuk file ini di WhatsApp lalu pilih <b>Laptop Bengkulu</b>. Di versi web, buka lewat <b>Opsi → Impor Paket Update</b>.</p>`,
     (root) => {
       const go = (fn) => { if (o.draft) commitPacket(o.packet, o.json, o.name, o.text); fn(); };
       root.querySelector('#syShare').addEventListener('click', () => go(() => App.shareFile(url, o.name, o.text)));
@@ -405,6 +405,28 @@
   renderSync();
   // bersihkan foto paket yang tertinggal (mis. aplikasi ditutup saat meninjau)
   if ((Store.LS.get(K.pending, []) || []).length) { Store.LS.set(K.pending, []); Store.LaptopPhotos.gc(); }
+
+  // ---------------- buka paket langsung dari WhatsApp / file manager (khusus APK) ----------------
+  // APK menerima file lewat "Buka dengan Laptop Bengkulu", lalu halaman mengambil isinya di sini.
+  // Dijalankan sesudah layar kunci terbuka; datanya tetap lewat layar Tinjau Update sebelum diterapkan.
+  let openWait = false;
+  function openFromApp() {
+    const br = window.AndroidBridge;
+    if (!App.isApp || !br || typeof br.takeOpenedFile !== 'function') return;
+    if (!App.Auth) return; // dipanggil lagi saat "authready"
+    if (!App.Auth.unlocked) {
+      if (!openWait) { openWait = true; document.addEventListener('unlocked', () => { openWait = false; openFromApp(); }, { once: true }); }
+      return;
+    }
+    let text = '';
+    try { text = br.takeOpenedFile() || ''; } catch (e) { text = ''; }
+    if (!text) return;
+    if (text.startsWith('ERR:')) { toast('Gagal membuka file: ' + text.slice(4)); return; }
+    App.show('setelan');
+    importFlow({ text: async () => text });
+  }
+  window.__lbOpenFile = openFromApp;
+  document.addEventListener('authready', () => setTimeout(openFromApp, 0), { once: true });
 
   App.Sync = { commitPacket, resendFlow, renderSync, buildPacket, readPacket, analyze, importFlow, pendingChanges };
 })();
