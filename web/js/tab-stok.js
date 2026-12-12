@@ -277,7 +277,7 @@
   $('#stokScan').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
     const sn = await scanSN(f); if (!sn) { toast('SN tidak ditemukan di foto'); return; }
-    cari.value = sn; if (filter.value === 'ready') filter.value = 'semua';
+    cari.value = sn; if (filter.value === 'ready' || filter.value === 'belumpost') filter.value = 'semua';
     render();
     toast(lastItems.length ? `SN ${sn}: ${lastItems.length} barang cocok` : `SN ${sn} belum ada di stok`);
   });
@@ -315,6 +315,11 @@
     const pct = modal ? Math.round((m / modal) * 1000) / 10 : 0;
     return `<div class="mg ${m < 0 ? 'neg' : ''}">Modal ${rp(modal)} • Laba ${rp(m)} (${pct}%)${App.kat(it) !== 'laptop' ? ' per ' + satuan(it) : ''}${it.hargaMin ? ` • Nego min ${rp(it.hargaMin)}` : ''}${it.sumber && it.sumber.nama ? ` • dari ${esc(it.sumber.nama)}` : ''}</div>`;
   }
+  /** keterangan diposting untuk laptop ready ('' untuk barang lain / terjual) */
+  function postTag(it) {
+    if (App.kat(it) !== 'laptop' || !App.tersedia(it)) return '';
+    return it.diposting ? `<span class="pst on">✅ Diposting ${App.postLabel(it)}</span>` : '<span class="pst">📢 Belum diposting</span>';
+  }
   function stBadge(it) {
     if (App.kat(it) !== 'laptop') {
       const q = Number(it.qty) || 0;
@@ -331,6 +336,7 @@
       if (katF && App.kat(it) !== katF) return false;
       const arsip = isArsip(it);
       if (f === 'ready' && !App.tersedia(it)) return false;
+      if (f === 'belumpost' && (App.kat(it) !== 'laptop' || !App.tersedia(it) || it.diposting)) return false;
       if (f === 'terjual' && (App.tersedia(it) || arsip)) return false;
       if (f === 'arsip' && !arsip) return false;
       if (f === 'semua' && arsip && !q) return false; // arsip tetap ikut bila sedang mencari (mis. SN lama)
@@ -405,7 +411,7 @@
     const sp = spekOf(it);
     return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}">
           <span class="ic k-${App.kat(it)}">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : icK(App.kat(it))}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
-          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}</span>
+          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}${postTag(it)}</span>
           <span class="prw"><span class="pr">${rp(it.harga)}</span>${stBadge(it)}</span><span class="go">${svgI('chev')}</span></button>`;
   }
   function gridHTML(it) {
@@ -417,6 +423,7 @@
         <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
         ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
         <div class="gpr">${rp(it.harga)}</div>
+        ${postTag(it)}
         ${Number(it.hargaModal) ? `<div class="gmd owner-only">Modal ${rp(it.hargaModal)}</div>` : ''}
         <div class="gact">${k === 'laptop' ? `<button type="button" class="btn red small" data-a="poster" aria-label="Jadikan Poster">${svgI('poster')}</button>` : ''}<button type="button" class="btn green small" data-a="wa" aria-label="Kirim WA">${svgI('wa')}</button><button type="button" class="btn ghost small" data-a="more" aria-label="Lainnya">${svgI('more')}</button></div>
       </div>`;
@@ -435,6 +442,7 @@
             <div class="pr">${rp(it.harga)} ${g} ${stBadge(it)}</div>
             ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
             <div class="msk">Masuk ${tglPendek(tglMasukOf(it))}${it.status === 'terjual' && it.terjualAt ? ` • Terjual ${tglPendek(it.terjualAt)}` : ''}</div>
+            ${postTag(it)}
             ${marginHTML(it)}
           </div>
         </div>
@@ -482,6 +490,7 @@
       ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota') : ''}
       ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
       ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
+      ${k === 'laptop' && it.status !== 'terjual' ? row('posted', 'ready', it.diposting ? `Batalkan tanda diposting (${App.postTgl(it)})` : 'Tandai sudah diposting') : ''}
       ${row('riwayat', 'riwayat', 'Riwayat unit')}
       ${row('teks', 'teks', 'Teks Jualan (WA / caption / marketplace)')}
       ${it.photoId || (it.photoIds || []).length ? row('foto', 'foto', 'Kirim Foto') : ''}
@@ -817,13 +826,17 @@
         await App.shareImages(list, App.stokWAText(it));
         break;
       }
+      case 'posted':
+        App.tandaiPosting([it.id], !it.diposting); render();
+        toast(App.Stok.get(it.id).diposting ? 'Ditandai sudah diposting hari ini' : 'Tanda diposting dibatalkan');
+        break;
       case 'fav':
         if (it.favorit) delete it.favorit; else it.favorit = true;
         App.Stok.upsert(it); render(); toast(it.favorit ? '⭐ Ditandai favorit' : 'Favorit dihapus');
         break;
       case 'dup': {
         // foto memakai key yang sama (hash isi foto), jadi tidak disalin ulang
-        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit;
+        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit; delete copy.diposting;
         if (App.kat(copy) === 'laptop') copy.status = 'ready';
         App.Stok.upsert(copy);
         render(); toast('Barang diduplikat'); break;
