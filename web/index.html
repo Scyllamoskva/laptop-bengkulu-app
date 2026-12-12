@@ -110,12 +110,16 @@
         <input id="gJudul" type="text" value="KATALOG LAPTOP READY STOK">
         <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu; geser urutannya dengan tombol ‹ › di bawah.</p>
         <div class="action-row">
+          <button type="button" class="btn ghost small" id="gBelum">📢 Belum Diposting</button>
           <button type="button" class="btn ghost small" id="gAuto">Pilih 6 Terbaru</button>
           <button type="button" class="btn ghost small" id="gSold">✅ Terjual 7 Hari</button>
           <button type="button" class="btn ghost small" id="gClear">Kosongkan</button>
         </div>
         <div class="grid-order" id="gridOrder" hidden></div>
         <div id="gridList" class="pick-grid"></div>
+        <div class="action-row" id="gPostRow" hidden>
+          <button type="button" class="btn small green" id="gPosted">✓ Tandai Semua Sudah Diposting</button>
+        </div>
       </div>
 
       <div class="card form" id="batchPanel" hidden>
@@ -167,6 +171,13 @@
         <div class="form-head">
           <h3>Data Laptop</h3>
           <span class="chip" id="editingChip" hidden></span>
+        </div>
+        <div class="post-mark" id="postMark" hidden>
+          <span class="pm-t" id="postMarkText"></span>
+          <span class="pm-b">
+            <button type="button" class="btn small green" id="btnPosted">✓ Tandai Sudah Diposting</button>
+            <button type="button" class="btn small ghost" id="btnUnposted" hidden>Batalkan</button>
+          </span>
         </div>
 
         <label>Nama Laptop</label>
@@ -282,6 +293,7 @@
           </div>
           <select id="stokFilter">
             <option value="ready">Ready / Ada</option>
+            <option value="belumpost">Ready, belum diposting</option>
             <option value="terjual">Terjual / Habis</option>
             <option value="arsip">Arsip Terjual (&gt;14 hari)</option>
             <option value="semua">Semua</option>

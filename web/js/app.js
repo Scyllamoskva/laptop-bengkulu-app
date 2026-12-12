@@ -425,10 +425,33 @@
     return { status: res.status, mime: res.headers.get('content-type') || '', blob: await res.blob() };
   }
 
+  // ---------- tanda "sudah diposting" (unit laptop) ----------
+  // it.diposting = waktu terakhir unit diposting ke medsos (poster satuan atau katalog grid)
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const hariLalu = (t) => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); };
+  /** "hari ini" | "kemarin" | "3 hari lalu" ('' bila belum pernah) */
+  function postLabel(it) {
+    if (!it || !it.diposting) return '';
+    const n = hariLalu(it.diposting);
+    return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu`;
+  }
+  const postTgl = (it) => { if (!it || !it.diposting) return ''; const d = new Date(it.diposting); return `${d.getDate()} ${BULAN[d.getMonth()]}`; };
+  /** tandai (on=true) atau batalkan tanda diposting untuk banyak unit sekaligus */
+  function tandaiPosting(ids, on) {
+    let n = 0;
+    ids.forEach((id) => {
+      const it = Stok.get(id); if (!it) return;
+      if (on) it.diposting = Date.now(); else if (it.diposting) delete it.diposting; else return;
+      Stok.upsert(it); n++;
+    });
+    if (n) document.dispatchEvent(new CustomEvent('stokchange'));
+    return n;
+  }
+
   window.App = {
     $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, TOKO, isApp,
-    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal,
+    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting,
     get currentTab() { return current; },
   };
 })();

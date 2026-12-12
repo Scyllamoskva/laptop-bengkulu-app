@@ -102,6 +102,37 @@
     const chip = $('#editingChip');
     if (state.editingId && App.Stok.get(state.editingId)) { chip.hidden = false; chip.textContent = 'Mengedit stok'; }
     else { chip.hidden = true; state.editingId = null; }
+    updPostMark();
+  }
+  // ---------- tanda "sudah diposting" (poster satuan) ----------
+  function updPostMark() {
+    const box = $('#postMark'), it = state.editingId && App.Stok.get(state.editingId);
+    box.classList.remove('nudge');
+    if (!it || App.kat(it) !== 'laptop') { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle('on', !!it.diposting);
+    $('#postMarkText').textContent = it.diposting ? `✅ Sudah diposting ${App.postLabel(it)} (${App.postTgl(it)})` : '📢 Unit ini belum pernah diposting';
+    const today = App.postLabel(it) === 'hari ini';
+    $('#btnPosted').hidden = today;
+    $('#btnPosted').textContent = it.diposting ? 'Diposting Lagi Hari Ini' : '✓ Tandai Sudah Diposting';
+    $('#btnUnposted').hidden = !it.diposting;
+  }
+  $('#btnPosted').addEventListener('click', () => {
+    if (!state.editingId) return;
+    App.tandaiPosting([state.editingId], true); updPostMark(); toast('Ditandai sudah diposting hari ini');
+  });
+  $('#btnUnposted').addEventListener('click', () => {
+    if (!state.editingId) return;
+    App.tandaiPosting([state.editingId], false); updPostMark(); toast('Tanda diposting dibatalkan');
+  });
+  /** sesudah poster disimpan/dikirim: sorot tombol tanda bila unitnya belum ditandai hari ini */
+  function nudgePosted() {
+    if (mode === 'satuan') {
+      const it = state.editingId && App.Stok.get(state.editingId);
+      if (it && App.postLabel(it) !== 'hari ini') $('#postMark').classList.add('nudge');
+    } else if (mode === 'grid') {
+      if (gridSel.some((id) => { const it = App.Stok.get(id); return it && App.postLabel(it) !== 'hari ini'; })) $('#gPostRow').classList.add('nudge');
+    }
   }
   function toggleGaransiFields() {
     const non = F.garansi.value === 'non';
@@ -253,7 +284,7 @@
   }
   $('#btnSavePoster').addEventListener('click', async () => {
     if (mode === 'batch') { runBatch('save'); return; }
-    try { const url = await makePNG(); loading(true, 'Menyimpan...'); await App.saveImage(url, posterName()); }
+    try { const url = await makePNG(); loading(true, 'Menyimpan...'); await App.saveImage(url, posterName()); nudgePosted(); }
     catch (e) { toast(e.message); }
     finally { loading(false); }
   });
@@ -262,6 +293,7 @@
     try {
       const url = await makePNG();
       await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : App.stokWAText(state));
+      nudgePosted();
     } catch (e) { toast(e.message); }
   });
 
@@ -286,6 +318,7 @@
     Store.LaptopPhotos.gc();
     state.editingId = item.id; saveDraft();
     $('#editingChip').hidden = false; $('#editingChip').textContent = 'Mengedit stok';
+    updPostMark();
     toast(old ? 'Stok diperbarui' : mirip ? `Tersimpan sebagai unit terpisah • Mirip dengan "${mirip.nama}" (spek sama, tanpa SN)` : 'Tersimpan ke Stok');
     document.dispatchEvent(new CustomEvent('stokchange'));
   });
@@ -347,6 +380,7 @@
     Store.LS.set('lb_grid_sel', gridSel);
     $('#gridCount').textContent = `${gridSel.length} dipilih`;
     $('#gridCount').style.background = gridSel.length >= 2 && gridSel.length <= 9 ? '#DDF5E5' : '#FFF1D6';
+    $('#gPostRow').hidden = !gridSel.length; $('#gPostRow').classList.remove('nudge');
   }
   /** daftar pemilih unit berbentuk kartu (grid 2 kolom di HP, 3–4 di desktop). Ketuk kartu = pilih/batal. */
   async function renderPicker(box, list, sel) {
@@ -360,6 +394,7 @@
         ${sp ? `<span class="pk-sp">${esc(sp)}</span>` : ''}
         <span class="pk-pr">${App.rp(it.harga)}</span>
         <span class="pk-g">${it.garansi === 'non' ? 'Non Garansi' : `Garansi ${it.garansi === '3' ? 3 : 1} Bln`}${it.status === 'terjual' ? ' • <b>SOLD</b>' : ''}</span>
+        ${it.status === 'terjual' ? '' : `<span class="pk-ps ${it.diposting ? 'on' : ''}">${it.diposting ? '✅ Diposting ' + App.postLabel(it) : '📢 Belum diposting'}</span>`}
       </button>`;
     }).join('') || '<p class="hint">Belum ada stok laptop.</p>';
     for (const el of box.querySelectorAll('[data-pt]')) {
@@ -409,9 +444,24 @@
     if (!$('#gJudul').value.trim() || $('#gJudul').value === JUDUL_DEF) $('#gJudul').value = JUDUL_SOLD;
     renderGridList(); refresh(true);
   });
+  /** unit ready: yang belum pernah diposting dulu (stok terlama dulu), lalu yang paling lama tidak diposting */
+  const urutBelumPost = () => readyStok().sort((a, b) => (a.diposting || 0) - (b.diposting || 0) || (a.created || 0) - (b.created || 0));
+  $('#gBelum').addEventListener('click', () => {
+    const l = urutBelumPost();
+    if (l.length < 2) { toast('Unit ready kurang dari 2 (grid butuh minimal 2)'); return; }
+    const pick = l.slice(0, 6), nb = pick.filter((x) => !x.diposting).length;
+    gridSel = pick.map((x) => x.id);
+    if ($('#gJudul').value === JUDUL_SOLD) $('#gJudul').value = JUDUL_DEF;
+    toast(nb === pick.length ? `${nb} unit belum pernah diposting` : nb ? `${nb} unit belum pernah diposting + ${pick.length - nb} paling lama tidak diposting` : 'Semua unit sudah pernah diposting, dipilih yang paling lama');
+    renderGridList(); refresh(true);
+  });
+  $('#gPosted').addEventListener('click', () => {
+    const n = App.tandaiPosting(gridSel, true);
+    toast(n ? `${n} unit ditandai sudah diposting hari ini` : 'Belum ada unit dipilih');
+  });
   $('#gClear').addEventListener('click', () => { gridSel = []; renderGridList(); refresh(true); });
   $('#gJudul').addEventListener('input', () => refresh());
-  document.addEventListener('stokchange', () => { if (mode === 'grid') { renderGridList(); refresh(); } if (mode === 'batch') { renderBatchList(); refresh(); } if (mode === 'banding') { renderBandingList(); refresh(); } });
+  document.addEventListener('stokchange', () => { if (mode === 'satuan') updPostMark(); if (mode === 'grid') { renderGridList(); refresh(); } if (mode === 'batch') { renderBatchList(); refresh(); } if (mode === 'banding') { renderBandingList(); refresh(); } });
 
   // ---------- MODE: BATCH POSTER SATUAN (maks. 10 unit per proses) ----------
   const BATCH_MAX = 10;
