@@ -378,6 +378,7 @@
 /* ================= 1.13.0: tema poster baru (hiasan di js/poster-fx.js) ================= */
 .poster .fx { position: absolute; pointer-events: none; }
 .poster .fx svg { display: block; width: 100%; height: 100%; }
+.poster .fx-img img { display: block; width: 100%; height: 100%; }
 .poster .pa { display: none; }
 
 /* ---------- GOLD PREMIUM: hitam elegan + emas ---------- */
