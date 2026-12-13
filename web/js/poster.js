@@ -28,8 +28,13 @@
   // ======================= PR 12: opsi tampilan (tema musiman, watermark, font, teks besar) =======================
   const TEMA = {
     standar: { nama: 'Standar (biru–merah)', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
-    ramadhan: { nama: 'Ramadhan', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'BERKAH RAMADHAN, HARGA BERSAHABAT', script: 'Selamat Menunaikan <span class="red">Ibadah</span> Puasa', orn: 'bulan' },
-    lebaran: { nama: 'Idul Fitri', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'PROMO SPESIAL IDUL FITRI', script: 'Mohon Maaf <span class="red">Lahir</span> &amp; Batin', orn: 'bulan' },
+    gold: { nama: 'Gold Premium', a: ['#F7DC8A', '#9A7410'], b: ['#E8C766', '#7A5A06'], bl: '#C9A227', br: '#C9A227' },
+    neon: { nama: 'Neon', a: ['#22D3EE', '#1D4ED8'], b: ['#E879F9', '#7E22CE'], bl: '#22D3EE', br: '#E879F9' },
+    flashsale: { nama: 'Flash Sale', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    natal: { nama: 'Natal', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    imlek: { nama: 'Imlek', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    ramadhan: { nama: 'Ramadhan', a: ['#22C55E', '#15803D'], b: ['#16A34A', '#065F46'], bl: '#047857', br: '#C99A06', ribbon: 'BERKAH RAMADHAN, HARGA BERSAHABAT', script: 'Selamat Menunaikan <span class="red">Ibadah</span> Puasa', orn: 'bulan' },
+    lebaran: { nama: 'Idul Fitri', a: ['#22C55E', '#15803D'], b: ['#16A34A', '#065F46'], bl: '#047857', br: '#C99A06', ribbon: 'PROMO SPESIAL IDUL FITRI', script: 'Mohon Maaf <span class="red">Lahir</span> &amp; Batin', orn: 'bulan' },
     merdeka: { nama: 'HUT Kemerdekaan RI', a: ['#FF2A2A', '#B80012'], b: ['#FF2A2A', '#B80012'], bl: '#D90429', br: '#D90429', ribbon: 'PROMO HUT KEMERDEKAAN RI', script: 'Merdeka <span class="red">Kerja</span> &amp; Belajar!', orn: 'bendera' },
     sekolah: { nama: 'Tahun Ajaran Baru', a: ['#38BDF8', '#0369A1'], b: ['#FB923C', '#C2410C'], bl: '#0284C7', br: '#EA580C', ribbon: 'PROMO TAHUN AJARAN BARU', script: 'Siap <span class="red">Sekolah</span> &amp; Kuliah!' },
     akhirtahun: { nama: 'Akhir Tahun', a: ['#8B5CF6', '#4C1D95'], b: ['#F5C542', '#A67C00'], bl: '#6D28D9', br: '#C99A06', ribbon: 'PROMO AKHIR TAHUN', script: 'Tahun Baru, <span class="red">Laptop</span> Baru!', orn: 'bintang' },
@@ -39,6 +44,10 @@
   function setOpt(o) { OPT = Object.assign({}, OPT_DEF, o || {}); if (!TEMA[OPT.tema]) OPT.tema = 'standar'; }
   const tema = () => TEMA[OPT.tema] || TEMA.standar;
   const recolor = (svg, from, to) => from.reduce((a, c, i) => a.split(c).join(to[i]), svg);
+  /** hiasan tema (js/poster-fx.js): potongan SVG + ganti warna ikon bawaan (warna ditulis di SVG agar ikut ke PNG) */
+  const fx = () => (window.POSTER_FX && window.POSTER_FX[OPT.tema]) || {};
+  const swap = (svg, map) => (map ? Object.keys(map).reduce((a, k) => a.split(k).join(map[k]), svg) : svg);
+  const sw = (k) => (fx().sw || {})[k];
   function decoSet() {
     const t = tema();
     return {
@@ -67,10 +76,12 @@
     if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + 'JT';
     return Math.round(n / 1000) + 'RB';
   }
+  /** panah harga lama → harga baru (hanya tampil di tema Flash Sale) */
+  const PA = '<i class="pa"><svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg"><path d="M4 14h30V4l24 16-24 16V26H4z" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/></svg></i>';
   const coretOf = (s) => (Number(s.hargaCoret) > Number(s.harga) ? Number(s.hargaCoret) : 0);
   function priceHTML(s) {
     const c = coretOf(s);
-    return c ? `<span class="pc">RP. ${rupiah(c)}<i></i></span><span>RP. ${rupiah(s.harga)}</span>` : `RP. ${rupiah(s.harga)}`;
+    return c ? `<span class="pc">RP. ${rupiah(c)}<i></i></span>${PA}<span>RP. ${rupiah(s.harga)}</span>` : `RP. ${rupiah(s.harga)}`;
   }
   /** stiker promo bulat di pojok foto (harga coret / label promo) */
   function promoHTML(s, small) {
@@ -105,7 +116,7 @@
     const bln = s.garansi === '3' ? '3' : '1';
     const part = (s.part || 'SSD, LCD, RAM, Baterai').trim();
     return `<div class="p-garansi"><div class="g1"><span class="ln"></span><span>GARANSI TOKO AMANAH :</span><span class="ln"></span></div>
-      <div class="g2">Garansi Mesin dan Part (${esc(part)}): ${bln} Bulan</div></div>`;
+      <div class="g2">Garansi Mesin dan Part (${esc(part)}): <span class="gb">${bln} Bulan</span></div></div>`;
   }
 
   function specsHTML(specs) {
@@ -114,19 +125,20 @@
       <div class="txt">${x.label && x.label.trim() && OPT.teks !== 'besar' ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
   }
 
-  const planeHTML = () => ORN[tema().orn] || PLANE;
+  const planeHTML = () => (fx().noPlane ? '' : swap(ORN[tema().orn] || PLANE, sw('plane')));
   const SOLD = '<div class="sold-stamp"><div class="ss"><span>SOLD OUT</span></div></div>';
   /** o (opsional): { h1, h2, ribbon } untuk judul kepala selain "KOLEKSI LAPTOP BERKUALITAS" */
   function headerHTML(o) {
     o = o || {};
-    const d = decoSet(), t = tema();
+    const d = decoSet(), t = tema(), f = fx();
     return `      <div class="deco deco-tl">${d.tl}</div>
       <div class="deco deco-tr">${d.tr}</div>
       <div class="deco deco-bl">${d.bl}</div>
       <div class="deco deco-br">${d.br}</div>
+      ${f.under || ''}
 
       <div class="p-logo">${I.LOGO_FULL}</div>
-      <div class="p-dots">${DOTS}</div>
+      ${f.noDots ? '' : `<div class="p-dots">${swap(DOTS, sw('dots'))}</div>`}
 
       <div class="p-head"><div class="tilt">
         <div class="h1">${o.h1 || 'KOLEKSI LAPTOP'}</div>
@@ -136,11 +148,12 @@
       </div></div>`;
   }
   function footerHTML() {
+    const ft = (k) => swap(I.FEAT[k], sw('feat'));
     return `      <div class="p-feat">
-        <div class="it"><div class="fi">${I.FEAT.original}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.kualitas}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.harga}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.pelayanan}</div><div class="ft"><b>PELAYANAN RAMAH</b><span>Siap Membantu<br>Kebutuhan Anda</span></div></div>
+        <div class="it"><div class="fi">${ft('original')}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
+        <div class="it"><div class="fi">${ft('kualitas')}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
+        <div class="it"><div class="fi">${ft('harga')}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
+        <div class="it"><div class="fi">${ft('pelayanan')}</div><div class="ft"><b>PELAYANAN RAMAH</b><span>Siap Membantu<br>Kebutuhan Anda</span></div></div>
       </div>
 
       <div class="p-foot">
@@ -156,12 +169,13 @@
         <div class="p-social">
           <div class="p-ttl"><span class="ln"></span>IKUTI KAMI DI MEDIA SOSIAL<span class="ln"></span></div>
           <div class="row">
-            <div class="so"><div class="bi">${I.BRAND.tiktok}</div><span>laptop.bengkulu</span></div>
+            <div class="so"><div class="bi">${swap(I.BRAND.tiktok, sw('tiktok'))}</div><span>laptop.bengkulu</span></div>
             <div class="so"><div class="bi">${I.BRAND.instagram}</div><span>laptop.bengkulu</span></div>
             <div class="so"><div class="bi">${I.BRAND.facebook}</div><span>Laptop Bengkulu</span></div>
           </div>
         </div>
-      </div>`;
+      </div>
+      ${fx().over || ''}`;
   }
 
   // ---------- kalimat jualan otomatis (bila deskripsi kosong) ----------
@@ -212,20 +226,23 @@
       ? `<div class="img" style="background-image:url('${photoUrl}');transform:translateY(${geser}px) scale(${zoom});"></div>`
       : `<div class="ph"><div>FOTO LAPTOP</div><div style="font-size:26px;font-weight:600">Pilih foto dari galeri / kamera</div></div>`;
     const kond = (s.kondisi || '').trim();
+    const f = fx();
 
     el.innerHTML = `${headerHTML()}
       ${badgeHTML(s.garansi, s.nonText)}
       <div class="p-plane">${planeHTML()}</div>
 
+      ${f.card || ''}
       <div class="p-card">
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
           ${hasCap ? `<div class="p-capsule">${esc(caption)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${f.photo || ''}${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
         <div class="p-price${coretOf(s) ? ' promo' : ''}">${priceHTML(s)}</div>
       </div>
+      ${f.cardOver || ''}
 
       ${garansiHTML(s)}
 

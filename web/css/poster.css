@@ -226,11 +226,6 @@
 .poster .p-skor .sk-c { font-size: 18px; font-weight: 600; }
 
 /* ================= PR 12: tema musiman, font judul, teks besar ================= */
-.poster.tm-ramadhan .p-head .h1, .poster.tm-lebaran .p-head .h1 { color: #B8860B; }
-.poster.tm-ramadhan .p-head .h2, .poster.tm-lebaran .p-head .h2 { color: #065F46; }
-.poster.tm-ramadhan .p-head .ribbon, .poster.tm-lebaran .p-head .ribbon { background: #065F46; }
-.poster.tm-ramadhan .p-head .script, .poster.tm-lebaran .p-head .script { color: #065F46; }
-.poster.tm-ramadhan .p-head .script .red, .poster.tm-lebaran .p-head .script .red { color: #B8860B; }
 .poster.tm-merdeka .p-head .ribbon { background: #D90429; }
 .poster.tm-sekolah .p-head .h1 { color: #EA580C; }
 .poster.tm-sekolah .p-head .ribbon { background: #0369A1; }
@@ -379,3 +374,151 @@
 .poster.ts2 .has-unit .ts-stars svg { width: 32px; height: 32px; }
 .poster.ts2 .has-unit .ts2-note { position: absolute; right: 24px; top: 14px; margin: 0; font-size: 28px; color: #FFC300; transform: rotate(-3deg); transform-origin: right top; }
 .poster.ts2 .has-unit .ts-nm { margin-top: 8px; font-size: 26px; }
+
+/* ================= 1.13.0: tema poster baru (hiasan di js/poster-fx.js) ================= */
+.poster .fx { position: absolute; pointer-events: none; }
+.poster .fx svg { display: block; width: 100%; height: 100%; }
+.poster .pa { display: none; }
+
+/* ---------- GOLD PREMIUM: hitam elegan + emas ---------- */
+.poster.tm-gold { background: radial-gradient(ellipse at 50% 46%, #2E2613 0%, #15120A 52%, #080705 100%); color: #fff; }
+.poster.tm-gold .p-logo { background: #fff; border-radius: 28px; padding: 14px 12px 10px; }
+.poster.tm-gold .p-head .h1 { color: #E8C766; }
+.poster.tm-gold .p-head .h2, .poster.tm-gold .p-head .script { color: #fff; }
+.poster.tm-gold .p-head .script .red { color: #E8C766; }
+.poster.tm-gold .p-head .ribbon { background: linear-gradient(180deg, #FBE7A1 0%, #E0BC55 50%, #B8902A 100%); color: #1A1408; }
+.poster.tm-gold .p-badge, .poster.tm-gold .p-badge.non { background: #1F1A0E; border: 4px solid #C9A227; padding: 5px; }
+.poster.tm-gold .p-badge .in { border-color: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold .p-badge .t1, .poster.tm-gold .p-badge.non .t1 { color: #fff; }
+.poster.tm-gold .p-badge .t2, .poster.tm-gold .p-badge.non .t2 { color: #E8C766; }
+.poster.tm-gold .p-card { background: rgba(18, 16, 11, 0.92); border: 3px solid #C9A227; }
+.poster.tm-gold .p-title.navy, .poster.tm-gold .p-title.maroon { color: #FBE7A1; }
+.poster.tm-gold .p-title .kond { color: #FFFFFF; }
+.poster.tm-gold .p-capsule { background: linear-gradient(180deg, #FBE7A1 0%, #D9B24A 100%); color: #1A1408; }
+.poster.tm-gold .p-photo .ph { border-color: rgba(232, 199, 102, 0.38); color: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold .p-spec + .p-spec:before { background: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold .p-spec .ic { background: #1F1A0E; border: 3px solid #C9A227;  }
+.poster.tm-gold .p-spec .lb { color: #fff; }
+.poster.tm-gold .p-spec .vl { color: #E8C766; }
+.poster.tm-gold .p-price { background: linear-gradient(180deg, #FBE7A1 0%, #E8C766 45%, #B8902A 100%); border: 3px solid #8A6508; color: #1A1408;  }
+.poster.tm-gold .pc { color: #5A4208; }
+.poster.tm-gold .p-garansi .g1, .poster.tm-gold .p-garansi .g2 { color: #fff; }
+.poster.tm-gold .p-garansi.non .g1 { color: #E8C766; }
+.poster.tm-gold .p-garansi .g1 .ln, .poster.tm-gold .p-ttl .ln { background: #C9A227; }
+.poster.tm-gold .p-garansi .gb { color: #E8C766; }
+.poster.tm-gold .p-feat { background: #12100B; border-color: #C9A227; }
+.poster.tm-gold .p-feat .it + .it { border-left-color: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold .p-feat .ft b { color: #E8C766; }
+.poster.tm-gold .p-feat .ft span, .poster.tm-gold .p-ttl, .poster.tm-gold .p-social .so span { color: #fff; }
+.poster.tm-gold .p-contact .num { color: #E8C766; }
+.poster.tm-gold .p-contact .fast { display: inline-block; margin-top: 3px; padding: 2px 14px 3px; border-radius: 20px; background: #E8C766; color: #1A1408; }
+.poster.tm-gold .p-vsep { background: #C9A227; }
+.poster.tm-gold .p-wm .wm-in { color: rgba(255, 255, 255, 0.12); }
+.poster.tm-gold .g-title { background: linear-gradient(180deg, #FBE7A1 0%, #E0BC55 50%, #B8902A 100%); color: #1A1408; }
+.poster.tm-gold .g-note { color: #fff; }
+.poster.tm-gold .g-sp { color: #fff; }
+.poster.tm-gold .g-sp .gi { background: #1F1A0E; box-shadow: 0 0 0 2px #C9A227; }
+.poster.tm-gold .gc, .poster.tm-gold .bd-col, .poster.tm-gold .bd-tbl, .poster.tm-gold .ts2-unit { background: #12100B; border-color: #C9A227; }
+.poster.tm-gold .gc-top, .poster.tm-gold .bd-top, .poster.tm-gold .ts2-uh { background: #1F1A0E; }
+.poster.tm-gold .gc-no, .poster.tm-gold .bd-no { background: #E8C766; color: #1A1408; border-color: #fff; }
+.poster.tm-gold .gc-tt, .poster.tm-gold .bd-nm, .poster.tm-gold .ts2-un { color: #FBE7A1; }
+.poster.tm-gold .gc-tt .kond, .poster.tm-gold .bd-nm .kond, .poster.tm-gold .ts2-un .kond { color: #FFFFFF; }
+.poster.tm-gold .gc-ph, .poster.tm-gold .bd-ph { border-color: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold .gc-pr, .poster.tm-gold .bd-pr { background: linear-gradient(180deg, #FBE7A1 0%, #E8C766 45%, #B8902A 100%); color: #1A1408; }
+.poster.tm-gold .bd-vs { background: #E8C766; color: #1A1408; border-color: #1F1A0E; }
+.poster.tm-gold .bd-row + .bd-row { border-top-color: rgba(232, 199, 102, 0.38); }
+.poster.tm-gold.bd .bd-row:nth-child(even), .poster.tm-gold .bd-row:nth-child(even) { background: #1F1A0E; }
+.poster.tm-gold.bd .bd-tbl { background: #12100B; }
+.poster.tm-gold .bd-k { background: #1F1A0E; color: #E8C766; box-shadow: 0 0 0 2px rgba(232, 199, 102, 0.38); }
+.poster.tm-gold.bd .bd-v, .poster.tm-gold .bd-v { color: #fff; }
+.poster.tm-gold .bd-v small { color: #D6D6E6; }
+.poster.tm-gold.bd .bd-v.win { background: rgba(34, 197, 94, 0.16); color: #86EFAC; border-color: #22C55E; }
+.poster.tm-gold .ts2-ph { border-color: #C9A227; }
+.poster.tm-gold .ts2-note { color: #E8C766; }
+.poster.tm-gold .ts2-card { background: #1F1A0E; box-shadow: inset 0 0 0 3px #C9A227; }
+.poster.tm-gold .ts-q, .poster.tm-gold .ts-nm { color: #E8C766; }
+.poster.tm-gold .ts2-lbl { background: linear-gradient(180deg, #FBE7A1 0%, #E0BC55 50%, #B8902A 100%); color: #1A1408; }
+
+/* ---------- NEON: navy-ungu + garis menyala ---------- */
+.poster.tm-neon { background: linear-gradient(165deg, #0A0F3C 0%, #170B46 55%, #2A0A52 100%); color: #fff; }
+.poster.tm-neon .p-logo { background: #fff; border-radius: 28px; padding: 14px 12px 10px; }
+.poster.tm-neon .p-head .h1 { color: #22D3EE; }
+.poster.tm-neon .p-head .h2, .poster.tm-neon .p-head .script { color: #fff; }
+.poster.tm-neon .p-head .script .red { color: #67E8F9; }
+.poster.tm-neon .p-head .ribbon { background: linear-gradient(90deg, #7C3AED 0%, #DB2777 100%); color: #FFFFFF; }
+.poster.tm-neon .p-badge, .poster.tm-neon .p-badge.non { background: #151A52; border: 4px solid #22D3EE; padding: 5px; }
+.poster.tm-neon .p-badge .in { border-color: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon .p-badge .t1, .poster.tm-neon .p-badge.non .t1 { color: #fff; }
+.poster.tm-neon .p-badge .t2, .poster.tm-neon .p-badge.non .t2 { color: #67E8F9; }
+.poster.tm-neon .p-card { background: transparent; border: none; }
+.poster.tm-neon .p-title.navy, .poster.tm-neon .p-title.maroon { color: #FFFFFF; }
+.poster.tm-neon .p-title .kond { color: #F0ABFC; }
+.poster.tm-neon .p-capsule { background: transparent; color: #FFFFFF; }
+.poster.tm-neon .p-photo .ph { border-color: rgba(103, 232, 249, 0.38); color: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon .p-spec + .p-spec:before { background: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon .p-spec .ic { background: #151A52; border: 3px solid #22D3EE; border-radius: 18px; border-color: #A855F7; box-shadow: 0 0 14px rgba(168, 85, 247, 0.75); }
+.poster.tm-neon .p-spec .lb { color: #fff; }
+.poster.tm-neon .p-spec .vl { color: #67E8F9; }
+.poster.tm-neon .p-price { background: linear-gradient(90deg, #C026D3 0%, #7C3AED 50%, #C026D3 100%); border: none; color: #FFFFFF; text-shadow: 0 0 18px rgba(240, 171, 252, 0.9); }
+.poster.tm-neon .pc { color: #F5D0FE; }
+.poster.tm-neon .p-garansi .g1, .poster.tm-neon .p-garansi .g2 { color: #fff; }
+.poster.tm-neon .p-garansi.non .g1 { color: #67E8F9; }
+.poster.tm-neon .p-garansi .g1 .ln, .poster.tm-neon .p-ttl .ln { background: #22D3EE; }
+.poster.tm-neon .p-garansi .gb { color: #67E8F9; }
+.poster.tm-neon .p-feat { background: #0C0F33; border-color: #22D3EE; }
+.poster.tm-neon .p-feat .it + .it { border-left-color: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon .p-feat .ft b { color: #67E8F9; }
+.poster.tm-neon .p-feat .ft span, .poster.tm-neon .p-ttl, .poster.tm-neon .p-social .so span { color: #fff; }
+.poster.tm-neon .p-contact .num { color: #67E8F9; }
+.poster.tm-neon .p-contact .fast { display: inline-block; margin-top: 3px; padding: 2px 14px 3px; border-radius: 20px; background: #DB2777; color: #FFFFFF; }
+.poster.tm-neon .p-vsep { background: #22D3EE; }
+.poster.tm-neon .p-wm .wm-in { color: rgba(255, 255, 255, 0.12); }
+.poster.tm-neon .g-title { background: linear-gradient(90deg, #7C3AED 0%, #DB2777 100%); color: #FFFFFF; }
+.poster.tm-neon .g-note { color: #fff; }
+.poster.tm-neon .g-sp { color: #fff; }
+.poster.tm-neon .g-sp .gi { background: #151A52; box-shadow: 0 0 0 2px #22D3EE; }
+.poster.tm-neon .gc, .poster.tm-neon .bd-col, .poster.tm-neon .bd-tbl, .poster.tm-neon .ts2-unit { background: #0C0F33; border-color: #22D3EE; }
+.poster.tm-neon .gc-top, .poster.tm-neon .bd-top, .poster.tm-neon .ts2-uh { background: #151A52; }
+.poster.tm-neon .gc-no, .poster.tm-neon .bd-no { background: #22D3EE; color: #0C0F33; border-color: #fff; }
+.poster.tm-neon .gc-tt, .poster.tm-neon .bd-nm, .poster.tm-neon .ts2-un { color: #FFFFFF; }
+.poster.tm-neon .gc-tt .kond, .poster.tm-neon .bd-nm .kond, .poster.tm-neon .ts2-un .kond { color: #F0ABFC; }
+.poster.tm-neon .gc-ph, .poster.tm-neon .bd-ph { border-color: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon .gc-pr, .poster.tm-neon .bd-pr { background: linear-gradient(90deg, #C026D3 0%, #7C3AED 50%, #C026D3 100%); color: #FFFFFF; }
+.poster.tm-neon .bd-vs { background: #22D3EE; color: #0C0F33; border-color: #151A52; }
+.poster.tm-neon .bd-row + .bd-row { border-top-color: rgba(103, 232, 249, 0.38); }
+.poster.tm-neon.bd .bd-row:nth-child(even), .poster.tm-neon .bd-row:nth-child(even) { background: #151A52; }
+.poster.tm-neon.bd .bd-tbl { background: #0C0F33; }
+.poster.tm-neon .bd-k { background: #151A52; color: #67E8F9; box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.38); }
+.poster.tm-neon.bd .bd-v, .poster.tm-neon .bd-v { color: #fff; }
+.poster.tm-neon .bd-v small { color: #D6D6E6; }
+.poster.tm-neon.bd .bd-v.win { background: rgba(34, 197, 94, 0.16); color: #86EFAC; border-color: #22C55E; }
+.poster.tm-neon .ts2-ph { border-color: #22D3EE; }
+.poster.tm-neon .ts2-note { color: #67E8F9; }
+.poster.tm-neon .ts2-card { background: #151A52; box-shadow: inset 0 0 0 3px #22D3EE; }
+.poster.tm-neon .ts-q, .poster.tm-neon .ts-nm { color: #67E8F9; }
+.poster.tm-neon .ts2-lbl { background: linear-gradient(90deg, #7C3AED 0%, #DB2777 100%); color: #FFFFFF; }
+.poster.tm-neon .p-price { background: transparent; }
+.poster.tm-neon .p-spec .vl { font-style: italic; }
+.poster.tm-neon .p-photo .ph { background: rgba(12, 15, 51, 0.6); }
+
+/* ---------- FLASH SALE: stiker kilat + harga lama di pil putih ---------- */
+.poster.tm-flashsale .p-title { left: 330px; }
+.poster .fs-stk { z-index: 3; }
+.poster .fs-stk .fs-t1, .poster .fs-stk .fs-t2 { position: absolute; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-style: italic; line-height: 1; transform: skewX(-10deg); }
+.poster .fs-stk .fs-t1 { left: 62px; top: 30px; font-size: 44px; color: #fff; letter-spacing: 1px; }
+.poster .fs-stk .fs-t2 { left: 46px; top: 72px; font-size: 54px; color: #FACC15; letter-spacing: 2px; }
+.poster.tm-flashsale .p-price.promo { gap: 18px; }
+.poster.tm-flashsale .p-price .pc { padding: 8px 20px 10px; border: 3px solid #fff; border-radius: 40px; color: #fff; }
+.poster.tm-flashsale .p-price .pa { display: block; width: 66px; height: 44px; }
+.poster.tm-flashsale .p-price .pa svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- IMLEK: bunga plum, lampion, ombak merah, harga merah-emas ---------- */
+.poster.tm-imlek .p-price { border-color: #F5C542; border-width: 4px; background: linear-gradient(180deg, #E11D2E 0%, #C8102E 55%, #9F0A1F 100%); }
+.poster.tm-imlek .p-price.promo .pc { color: #FDE68A; }
+
+/* ---------- RAMADHAN & IDUL FITRI: masjid, lentera, ketupat (kepala warna standar) ---------- */
+.poster.tm-ramadhan .p-head .h1, .poster.tm-lebaran .p-head .h1 { color: #E10600; }
+.poster.tm-ramadhan .p-head .h2, .poster.tm-lebaran .p-head .h2 { color: #0A2472; }
+.poster.tm-ramadhan .p-head .ribbon, .poster.tm-lebaran .p-head .ribbon { background: #0A2472; }
+.poster.tm-ramadhan .p-head .script, .poster.tm-lebaran .p-head .script { color: #0A2472; }
+.poster.tm-ramadhan .p-head .script .red, .poster.tm-lebaran .p-head .script .red { color: #15803D; }
