@@ -338,6 +338,7 @@
     $('#batchPanel').hidden = m !== 'batch';
     $('#bandingPanel').hidden = m !== 'banding';
     $('#testiPanel').hidden = m !== 'testi';
+    $('#gPostRow').hidden = m !== 'grid' || !gridSel.length;
     $('#btnSavePoster').textContent = m === 'batch' ? '⬇ Simpan Semua Poster' : '⬇ Simpan Gambar Poster';
     $('#btnSharePoster').textContent = m === 'batch' ? 'Kirim Semua ke WA' : 'Kirim ke WA';
     if (m === 'grid') renderGridList();
@@ -380,7 +381,7 @@
     Store.LS.set('lb_grid_sel', gridSel);
     $('#gridCount').textContent = `${gridSel.length} dipilih`;
     $('#gridCount').style.background = gridSel.length >= 2 && gridSel.length <= 9 ? '#DDF5E5' : '#FFF1D6';
-    $('#gPostRow').hidden = !gridSel.length; $('#gPostRow').classList.remove('nudge');
+    $('#gPostRow').hidden = mode !== 'grid' || !gridSel.length; $('#gPostRow').classList.remove('nudge');
   }
   /** daftar pemilih unit berbentuk kartu (grid 2 kolom di HP, 3–4 di desktop). Ketuk kartu = pilih/batal. */
   async function renderPicker(box, list, sel) {

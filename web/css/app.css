@@ -849,6 +849,9 @@ html[data-theme=dark] .chip-btn.active { background: #2563EB; border-color: #256
 .action-row { flex-wrap: wrap; }
 .action-row > * { flex: 1 1 0; min-width: min(132px, 100%); }
 .sticky-actions > * { min-width: 0; }
+/* tombol "Tandai Semua Sudah Diposting" ikut menempel di atas (mode grid), tidak perlu scroll ke bawah */
+.sticky-actions > #gPostRow { flex: 1 1 100%; }
+.sticky-actions > #gPostRow .btn { width: 100%; }
 
 /* area sentuh minimal ±40–44px (pedoman Android 48dp) */
 .btn { min-height: 44px; }

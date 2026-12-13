@@ -17,7 +17,7 @@
   // rasio lebar/tinggi tiap gambar, supaya tinggi kotak pas dengan lebar yang dipakai (html2canvas tidak kenal object-fit)
   const AR = { 'gold-podium': 2.542, 'gold-sparkle': 1.016, 'neon-podium': 2.49, 'natal-topi': 1.327, 'natal-pinus': 1.005,
     'natal-snowman': 0.763, 'natal-salju': 3.323, 'imlek-lampion': 0.614, 'imlek-plum': 1.92, 'imlek-angpao': 1.081,
-    'ramadhan-lentera': 0.569, 'ramadhan-masjid': 1.486, 'ramadhan-pojok-kiri': 0.723, 'ramadhan-pojok-kanan': 0.725 };
+    'ramadhan-lentera': 0.569, 'ramadhan-masjid': 1.486, 'ramadhan-pojok-kiri': 0.723, 'ramadhan-pojok-kanan': 0.725, 'lebaran-ketupat': 0.652 };
   /** ornamen gambar: pos = posisi CSS (left/top/right/bottom), w = lebar px; tinggi dihitung dari rasio */
   const SRC = (n) => (window.POSTER_IMG && window.POSTER_IMG[n]) || `img/${n}.png`;
   const img = (name, pos, w, extra) => `<div class="fx fx-img" style="${pos};width:${w}px;height:${Math.round(w / AR[name])}px${extra ? ';' + extra : ''}"><img src="${SRC(name)}" alt=""></div>`;
@@ -90,5 +90,8 @@
       noPlane: true,
     },
   };
-  window.POSTER_FX.lebaran = window.POSTER_FX.ramadhan;
+  // Idul Fitri: sama dengan Ramadhan, tapi ketupat menggantikan lentera
+  window.POSTER_FX.lebaran = Object.assign({}, window.POSTER_FX.ramadhan, {
+    under: img('lebaran-ketupat', 'left:4px;top:180px', 108) + img('ramadhan-masjid', 'left:822px;top:198px', 216),
+  });
 })();
