@@ -3,33 +3,42 @@
   const I = window.ICONS;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  const DECO_TL0 = `<svg viewBox="0 0 210 470" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  // hiasan pojok bergaya ombak (1.13.0, mengikuti poster referensi Aldi): tutup kecil di sudut atas + ombak yang
+  // turun miring dari tepi ke belakang kartu, dengan lapisan bayangan muda. Warna diganti per tema lewat decoSet().
+  const DECO_TL0 = `<svg viewBox="0 0 160 460" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E6BFF"/><stop offset="1" stop-color="#0A2FA8"/></linearGradient></defs>
-    <path d="M0 0h70c-20 40 10 70 -20 110 -30 40 -10 70 30 110 40 40 30 100 -10 140 -30 30 -40 70 -70 110z" fill="url(#dB)"/>
-    <path d="M0 210c40 20 70 60 60 110 -8 40 -40 70 -60 90" fill="none" stroke="#fff" stroke-width="14" opacity=".85"/>
+    <path d="M0 0H62C54 20 32 36 0 44Z" fill="url(#dB)"/>
+    <path d="M0 180C26 188 52 210 68 238C80 260 86 280 102 294C118 308 140 314 156 334L160 460H0Z" fill="#2E6BFF" opacity=".25"/>
+    <path d="M0 196C22 206 44 226 58 252C68 272 74 290 90 306C104 320 124 324 138 342C148 356 152 372 150 392L150 460H0Z" fill="url(#dB)"/>
   </svg>`;
-  const DECO_TR0 = `<svg viewBox="0 0 170 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  const DECO_TR0 = `<svg viewBox="0 0 160 440" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF2A2A"/><stop offset="1" stop-color="#B80012"/></linearGradient></defs>
-    <path d="M60 0h110v400c-50-10 -80-40 -70-80 10-40 50-60 40-100 -10-40 -70-40 -70-90 0-40 40-60 20-90 -10-15 -20-25 -30-40z" fill="url(#dR)"/>
-    <path d="M100 0c20 40 -20 70 10 110" fill="none" stroke="#fff" stroke-width="10" opacity=".85"/>
+    <path d="M50 0H160V56C120 52 80 34 50 0Z" fill="url(#dR)"/>
+    <path d="M160 198C140 210 124 232 114 252C106 270 96 280 82 288C62 300 46 314 38 334C30 352 26 370 24 396L24 440H160Z" fill="#FF2A2A" opacity=".25"/>
+    <path d="M160 214C144 224 132 244 124 262C116 280 108 290 94 298C76 308 62 320 54 338C46 354 40 368 38 392L38 440H160Z" fill="url(#dR)"/>
   </svg>`;
-  const DECO_BL0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 40c40 0 70 30 60 70 -4 20 10 30 20 40H0z" fill="#1E4FE0"/></svg>`;
-  const DECO_BR0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 30c-40 0 -70 30 -60 70 4 20 -10 35 -20 50h80z" fill="#D90429"/></svg>`;
+  const DECO_BL0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 22C34 20 60 38 72 64C84 90 100 106 120 120H0Z" fill="#1E4FE0" opacity=".22"/><path d="M0 34C28 32 50 48 60 70C70 94 84 108 102 120H0Z" fill="#1E4FE0"/></svg>`;
+  const DECO_BR0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 18C86 18 62 38 52 64C42 90 24 106 0 120H120Z" fill="#D90429" opacity=".22"/><path d="M120 30C92 30 72 48 64 72C56 96 40 110 22 120H120Z" fill="#D90429"/></svg>`;
   const DOTS = (() => {
     let c = '';
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) c += `<circle cx="${12 + k * 24}" cy="${12 + r * 24}" r="5" fill="#0A2472"/>`;
     return `<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">${c}</svg>`;
   })();
   const PLANE = `<svg viewBox="0 0 170 130" xmlns="http://www.w3.org/2000/svg">
-    <path d="M14 122c10-30 40-30 50-46 8-14 30-18 50-26" fill="none" stroke="#0A2472" stroke-width="3" stroke-dasharray="9 8" stroke-linecap="round"/>
-    <path d="M168 6L92 44l22 10z" fill="#3A8DFF"/><path d="M168 6l-54 48 10 30z" fill="#1565C0"/><path d="M168 6L114 54l40 16z" fill="#62B0FF"/>
+    <path d="M14 126C6 108 14 92 32 94C50 96 58 84 62 72C66 60 78 54 98 52" fill="none" stroke="#0A2472" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>
+    <path d="M168 6L84 40l26 12z" fill="#3A8DFF"/><path d="M168 6l-58 46 12 32z" fill="#1565C0"/><path d="M168 6L110 52l44 18z" fill="#62B0FF"/>
   </svg>`;
 
   // ======================= PR 12: opsi tampilan (tema musiman, watermark, font, teks besar) =======================
   const TEMA = {
     standar: { nama: 'Standar (biru–merah)', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
-    ramadhan: { nama: 'Ramadhan', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'BERKAH RAMADHAN, HARGA BERSAHABAT', script: 'Selamat Menunaikan <span class="red">Ibadah</span> Puasa', orn: 'bulan' },
-    lebaran: { nama: 'Idul Fitri', a: ['#10B981', '#065F46'], b: ['#F5C542', '#A67C00'], bl: '#047857', br: '#C99A06', ribbon: 'PROMO SPESIAL IDUL FITRI', script: 'Mohon Maaf <span class="red">Lahir</span> &amp; Batin', orn: 'bulan' },
+    gold: { nama: 'Gold Premium', a: ['#F7DC8A', '#9A7410'], b: ['#E8C766', '#7A5A06'], bl: '#C9A227', br: '#C9A227' },
+    neon: { nama: 'Neon', a: ['#22D3EE', '#1D4ED8'], b: ['#E879F9', '#7E22CE'], bl: '#22D3EE', br: '#E879F9' },
+    flashsale: { nama: 'Flash Sale', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    natal: { nama: 'Natal', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    imlek: { nama: 'Imlek', a: ['#2E6BFF', '#0A2FA8'], b: ['#FF2A2A', '#B80012'], bl: '#1E4FE0', br: '#D90429' },
+    ramadhan: { nama: 'Ramadhan', a: ['#22C55E', '#15803D'], b: ['#16A34A', '#065F46'], bl: '#047857', br: '#C99A06', ribbon: 'BERKAH RAMADHAN, HARGA BERSAHABAT', script: 'Selamat Menunaikan <span class="red">Ibadah</span> Puasa', orn: 'bulan' },
+    lebaran: { nama: 'Idul Fitri', a: ['#22C55E', '#15803D'], b: ['#16A34A', '#065F46'], bl: '#047857', br: '#C99A06', ribbon: 'PROMO SPESIAL IDUL FITRI', script: 'Mohon Maaf <span class="red">Lahir</span> &amp; Batin', orn: 'bulan' },
     merdeka: { nama: 'HUT Kemerdekaan RI', a: ['#FF2A2A', '#B80012'], b: ['#FF2A2A', '#B80012'], bl: '#D90429', br: '#D90429', ribbon: 'PROMO HUT KEMERDEKAAN RI', script: 'Merdeka <span class="red">Kerja</span> &amp; Belajar!', orn: 'bendera' },
     sekolah: { nama: 'Tahun Ajaran Baru', a: ['#38BDF8', '#0369A1'], b: ['#FB923C', '#C2410C'], bl: '#0284C7', br: '#EA580C', ribbon: 'PROMO TAHUN AJARAN BARU', script: 'Siap <span class="red">Sekolah</span> &amp; Kuliah!' },
     akhirtahun: { nama: 'Akhir Tahun', a: ['#8B5CF6', '#4C1D95'], b: ['#F5C542', '#A67C00'], bl: '#6D28D9', br: '#C99A06', ribbon: 'PROMO AKHIR TAHUN', script: 'Tahun Baru, <span class="red">Laptop</span> Baru!', orn: 'bintang' },
@@ -39,6 +48,10 @@
   function setOpt(o) { OPT = Object.assign({}, OPT_DEF, o || {}); if (!TEMA[OPT.tema]) OPT.tema = 'standar'; }
   const tema = () => TEMA[OPT.tema] || TEMA.standar;
   const recolor = (svg, from, to) => from.reduce((a, c, i) => a.split(c).join(to[i]), svg);
+  /** hiasan tema (js/poster-fx.js): potongan SVG + ganti warna ikon bawaan (warna ditulis di SVG agar ikut ke PNG) */
+  const fx = () => (window.POSTER_FX && window.POSTER_FX[OPT.tema]) || {};
+  const swap = (svg, map) => (map ? Object.keys(map).reduce((a, k) => a.split(k).join(map[k]), svg) : svg);
+  const sw = (k) => (fx().sw || {})[k];
   function decoSet() {
     const t = tema();
     return {
@@ -67,10 +80,12 @@
     if (n >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + 'JT';
     return Math.round(n / 1000) + 'RB';
   }
+  /** panah harga lama → harga baru (hanya tampil di tema Flash Sale) */
+  const PA = '<i class="pa"><svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg"><path d="M4 14h30V4l24 16-24 16V26H4z" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/></svg></i>';
   const coretOf = (s) => (Number(s.hargaCoret) > Number(s.harga) ? Number(s.hargaCoret) : 0);
   function priceHTML(s) {
     const c = coretOf(s);
-    return c ? `<span class="pc">RP. ${rupiah(c)}<i></i></span><span>RP. ${rupiah(s.harga)}</span>` : `RP. ${rupiah(s.harga)}`;
+    return c ? `<span class="pc">RP. ${rupiah(c)}<i></i></span>${PA}<span>RP. ${rupiah(s.harga)}</span>` : `RP. ${rupiah(s.harga)}`;
   }
   /** stiker promo bulat di pojok foto (harga coret / label promo) */
   function promoHTML(s, small) {
@@ -81,6 +96,14 @@
     const sd = s.promoSampai ? new Date(s.promoSampai + 'T00:00:00') : null;
     const sdTx = sd && !isNaN(sd) ? 's/d ' + sd.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
     return `<div class="p-promo${small ? ' sm' : ''}"><div class="pr-in"><b>${esc(w.slice(0, h).join(' '))}</b><b class="big">${esc(w.slice(h).join(' '))}</b>${sdTx ? `<small>${esc(sdTx)}</small>` : ''}</div></div>`;
+  }
+
+  /** badge hemat horizontal di dekat harga (dipakai tema tertentu, mis. Flash Sale) */
+  function hematHTML(s) {
+    const c = coretOf(s);
+    const lbl = String(s.promoLabel || '').trim() || (c ? 'HEMAT ' + singkatRp(c - Number(s.harga)) : '');
+    if (!lbl || s.status === 'terjual') return '';
+    return `<div class="p-hemat">${esc(lbl.toUpperCase())}</div>`;
   }
 
   function rupiah(n) {
@@ -105,7 +128,7 @@
     const bln = s.garansi === '3' ? '3' : '1';
     const part = (s.part || 'SSD, LCD, RAM, Baterai').trim();
     return `<div class="p-garansi"><div class="g1"><span class="ln"></span><span>GARANSI TOKO AMANAH :</span><span class="ln"></span></div>
-      <div class="g2">Garansi Mesin dan Part (${esc(part)}): ${bln} Bulan</div></div>`;
+      <div class="g2">Garansi Mesin dan Part (${esc(part)}): <span class="gb">${bln} Bulan</span></div></div>`;
   }
 
   function specsHTML(specs) {
@@ -114,19 +137,20 @@
       <div class="txt">${x.label && x.label.trim() && OPT.teks !== 'besar' ? `<div class="lb">${esc(x.label)}</div>` : ''}<div class="vl">${esc(x.value)}</div></div></div>`).join('');
   }
 
-  const planeHTML = () => ORN[tema().orn] || PLANE;
+  const planeHTML = () => (fx().noPlane ? '' : swap(ORN[tema().orn] || PLANE, sw('plane')));
   const SOLD = '<div class="sold-stamp"><div class="ss"><span>SOLD OUT</span></div></div>';
   /** o (opsional): { h1, h2, ribbon } untuk judul kepala selain "KOLEKSI LAPTOP BERKUALITAS" */
   function headerHTML(o) {
     o = o || {};
-    const d = decoSet(), t = tema();
+    const d = decoSet(), t = tema(), f = fx();
     return `      <div class="deco deco-tl">${d.tl}</div>
       <div class="deco deco-tr">${d.tr}</div>
       <div class="deco deco-bl">${d.bl}</div>
       <div class="deco deco-br">${d.br}</div>
+      ${f.under || ''}
 
       <div class="p-logo">${I.LOGO_FULL}</div>
-      <div class="p-dots">${DOTS}</div>
+      ${f.noDots ? '' : `<div class="p-dots">${swap(DOTS, sw('dots'))}</div>`}
 
       <div class="p-head"><div class="tilt">
         <div class="h1">${o.h1 || 'KOLEKSI LAPTOP'}</div>
@@ -136,11 +160,12 @@
       </div></div>`;
   }
   function footerHTML() {
+    const ft = (k) => swap(I.FEAT[k], sw('feat'));
     return `      <div class="p-feat">
-        <div class="it"><div class="fi">${I.FEAT.original}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.kualitas}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.harga}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
-        <div class="it"><div class="fi">${I.FEAT.pelayanan}</div><div class="ft"><b>PELAYANAN RAMAH</b><span>Siap Membantu<br>Kebutuhan Anda</span></div></div>
+        <div class="it"><div class="fi">${ft('original')}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
+        <div class="it"><div class="fi">${ft('kualitas')}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
+        <div class="it"><div class="fi">${ft('harga')}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
+        <div class="it"><div class="fi">${ft('pelayanan')}</div><div class="ft"><b>PELAYANAN RAMAH</b><span>Siap Membantu<br>Kebutuhan Anda</span></div></div>
       </div>
 
       <div class="p-foot">
@@ -156,12 +181,13 @@
         <div class="p-social">
           <div class="p-ttl"><span class="ln"></span>IKUTI KAMI DI MEDIA SOSIAL<span class="ln"></span></div>
           <div class="row">
-            <div class="so"><div class="bi">${I.BRAND.tiktok}</div><span>laptop.bengkulu</span></div>
+            <div class="so"><div class="bi">${swap(I.BRAND.tiktok, sw('tiktok'))}</div><span>laptop.bengkulu</span></div>
             <div class="so"><div class="bi">${I.BRAND.instagram}</div><span>laptop.bengkulu</span></div>
             <div class="so"><div class="bi">${I.BRAND.facebook}</div><span>Laptop Bengkulu</span></div>
           </div>
         </div>
-      </div>`;
+      </div>
+      ${fx().over || ''}`;
   }
 
   // ---------- kalimat jualan otomatis (bila deskripsi kosong) ----------
@@ -212,20 +238,24 @@
       ? `<div class="img" style="background-image:url('${photoUrl}');transform:translateY(${geser}px) scale(${zoom});"></div>`
       : `<div class="ph"><div>FOTO LAPTOP</div><div style="font-size:26px;font-weight:600">Pilih foto dari galeri / kamera</div></div>`;
     const kond = (s.kondisi || '').trim();
+    const f = fx();
 
     el.innerHTML = `${headerHTML()}
       ${badgeHTML(s.garansi, s.nonText)}
       <div class="p-plane">${planeHTML()}</div>
 
+      ${f.card || ''}
       <div class="p-card">
         <div class="p-title ${s.warnaJudul === 'maroon' ? 'maroon' : 'navy'}"><span class="tx">${esc(s.nama || 'NAMA LAPTOP')}${kond ? ` <span class="kond">${esc(kond)}</span>` : ''}</span></div>
         <div class="p-left">
           ${hasCap ? `<div class="p-capsule">${esc(caption)}</div>` : ''}
-          <div class="p-photo ${hasCap ? '' : 'nocap'}">${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
+          <div class="p-photo ${hasCap ? '' : 'nocap'}">${f.photo || ''}${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
+        ${hematHTML(s)}
         <div class="p-price${coretOf(s) ? ' promo' : ''}">${priceHTML(s)}</div>
       </div>
+      ${f.cardOver || ''}
 
       ${garansiHTML(s)}
 
