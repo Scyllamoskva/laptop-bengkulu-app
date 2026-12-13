@@ -3,26 +3,32 @@
   const I = window.ICONS;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  const DECO_TL0 = `<svg viewBox="0 0 210 470" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  // hiasan pojok bergaya "gelembung" (1.13.0): tutup kecil di sudut + gelembung mengilap di sisi, dengan bayangan muda.
+  // Warna #2E6BFF/#0A2FA8, #FF2A2A/#B80012, #1E4FE0, #D90429 diganti per tema lewat decoSet().
+  const DECO_TL0 = `<svg viewBox="0 0 160 460" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E6BFF"/><stop offset="1" stop-color="#0A2FA8"/></linearGradient></defs>
-    <path d="M0 0h70c-20 40 10 70 -20 110 -30 40 -10 70 30 110 40 40 30 100 -10 140 -30 30 -40 70 -70 110z" fill="url(#dB)"/>
-    <path d="M0 210c40 20 70 60 60 110 -8 40 -40 70 -60 90" fill="none" stroke="#fff" stroke-width="14" opacity=".85"/>
+    <path d="M0 0H64C56 20 34 38 0 46Z" fill="url(#dB)"/>
+    <path d="M0 190C42 190 74 216 96 258C116 298 120 348 92 384C70 412 30 426 0 446Z" fill="#2E6BFF" opacity=".22"/>
+    <path d="M0 180C38 182 66 208 84 248C100 286 104 330 80 362C60 390 28 402 0 418Z" fill="url(#dB)"/>
+    <path d="M10 200C42 208 64 232 74 262" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
   </svg>`;
-  const DECO_TR0 = `<svg viewBox="0 0 170 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  const DECO_TR0 = `<svg viewBox="0 0 160 440" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF2A2A"/><stop offset="1" stop-color="#B80012"/></linearGradient></defs>
-    <path d="M60 0h110v400c-50-10 -80-40 -70-80 10-40 50-60 40-100 -10-40 -70-40 -70-90 0-40 40-60 20-90 -10-15 -20-25 -30-40z" fill="url(#dR)"/>
-    <path d="M100 0c20 40 -20 70 10 110" fill="none" stroke="#fff" stroke-width="10" opacity=".85"/>
+    <path d="M66 0H160V62C126 56 96 34 66 0Z" fill="url(#dR)"/>
+    <path d="M160 188C116 188 82 214 64 254C46 296 52 348 84 378C106 398 132 412 160 420Z" fill="#FF2A2A" opacity=".22"/>
+    <path d="M160 196C124 198 96 222 84 258C72 296 78 338 104 364C120 380 140 390 160 396Z" fill="url(#dR)"/>
+    <path d="M148 214C120 222 104 240 96 266" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
   </svg>`;
-  const DECO_BL0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 40c40 0 70 30 60 70 -4 20 10 30 20 40H0z" fill="#1E4FE0"/></svg>`;
-  const DECO_BR0 = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 30c-40 0 -70 30 -60 70 4 20 -10 35 -20 50h80z" fill="#D90429"/></svg>`;
+  const DECO_BL0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 22C34 20 60 38 72 64C84 90 100 106 120 120H0Z" fill="#1E4FE0" opacity=".22"/><path d="M0 34C28 32 50 48 60 70C70 94 84 108 102 120H0Z" fill="#1E4FE0"/></svg>`;
+  const DECO_BR0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 18C86 18 62 38 52 64C42 90 24 106 0 120H120Z" fill="#D90429" opacity=".22"/><path d="M120 30C92 30 72 48 64 72C56 96 40 110 22 120H120Z" fill="#D90429"/></svg>`;
   const DOTS = (() => {
     let c = '';
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) c += `<circle cx="${12 + k * 24}" cy="${12 + r * 24}" r="5" fill="#0A2472"/>`;
     return `<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">${c}</svg>`;
   })();
   const PLANE = `<svg viewBox="0 0 170 130" xmlns="http://www.w3.org/2000/svg">
-    <path d="M14 122c10-30 40-30 50-46 8-14 30-18 50-26" fill="none" stroke="#0A2472" stroke-width="3" stroke-dasharray="9 8" stroke-linecap="round"/>
-    <path d="M168 6L92 44l22 10z" fill="#3A8DFF"/><path d="M168 6l-54 48 10 30z" fill="#1565C0"/><path d="M168 6L114 54l40 16z" fill="#62B0FF"/>
+    <path d="M14 126C6 108 14 92 32 94C50 96 58 84 62 72C66 60 78 54 98 52" fill="none" stroke="#0A2472" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>
+    <path d="M168 6L84 40l26 12z" fill="#3A8DFF"/><path d="M168 6l-58 46 12 32z" fill="#1565C0"/><path d="M168 6L110 52l44 18z" fill="#62B0FF"/>
   </svg>`;
 
   // ======================= PR 12: opsi tampilan (tema musiman, watermark, font, teks besar) =======================

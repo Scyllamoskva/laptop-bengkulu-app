@@ -12,10 +12,10 @@
 .poster * { box-sizing: border-box; }
 .poster .deco { position: absolute; pointer-events: none; }
 .poster .deco svg { display: block; width: 100%; height: 100%; }
-.poster .deco-tl { left: 0; top: 0; width: 150px; height: 450px; }
-.poster .deco-tr { right: 0; top: 0; width: 150px; height: 380px; }
-.poster .deco-bl { left: 0; bottom: 0; width: 90px; height: 120px; }
-.poster .deco-br { right: 0; bottom: 0; width: 70px; height: 110px; }
+.poster .deco-tl { left: 0; top: 0; width: 160px; height: 460px; }
+.poster .deco-tr { right: 0; top: 0; width: 160px; height: 440px; }
+.poster .deco-bl { left: 0; bottom: 0; width: 110px; height: 100px; }
+.poster .deco-br { right: 0; bottom: 0; width: 100px; height: 100px; }
 
 /* ---------- HEADER ---------- */
 .poster .p-logo { position: absolute; left: 48px; top: 36px; width: 230px; text-align: center; transform: scale(0.8); transform-origin: 50% 0; }
@@ -56,7 +56,7 @@
 .poster .p-badge.non { background: linear-gradient(135deg, #FF6A00 0%, #D90429 100%); }
 .poster .p-badge.non .t1 { color: #fff; font-size: 34px; }
 .poster .p-badge.non .t2 { color: #FFF3B0; font-size: 38px; }
-.poster .p-plane { position: absolute; right: 60px; top: 205px; width: 150px; height: 115px; }
+.poster .p-plane { position: absolute; right: 96px; top: 200px; width: 160px; height: 122px; }
 
 /* ---------- KARTU PUTIH ---------- */
 .poster .p-card {
