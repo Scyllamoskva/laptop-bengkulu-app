@@ -58,9 +58,8 @@
     <path d="M44 68c0 13 112 24 251 24s251-11 251-24" fill="none" stroke="#E879F9" stroke-width="3"/>`, 'none');
 
   // ======================= FLASH SALE =======================
-  const bolt = S('0 0 40 56', `<path d="M26 2L6 32h12l-6 22 22-32H22l8-20z" fill="#0A2472"/>`);
-  const flashSticker = `<div class="fx fs-stk" style="left:54px;top:370px;width:266px;height:88px">
-      <div class="fs-box"><span>FLASH</span><b>SALE</b></div><div class="fs-bolt">${bolt}</div></div>`;
+  // stiker Flash Sale dari gambar (PNG transparan), bukan digambar pakai kode
+  const flashSticker = `<div class="fx fs-stk" style="left:26px;top:316px;width:256px;height:160px"><img src="img/flashsale-sticker.png" alt=""></div>`;
 
   // ======================= NATAL =======================
   const santaHat = S('0 0 160 130', `<path d="M24 98C28 50 64 14 108 12c26-1 42 16 40 44-6-14-20-20-34-16 10 22 6 44-8 62z" fill="#DC2626"/>
