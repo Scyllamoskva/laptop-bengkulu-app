@@ -500,7 +500,16 @@
 .poster.tm-neon .p-photo .ph { background: rgba(12, 15, 51, 0.6); }
 
 /* ---------- FLASH SALE: stiker kilat + harga lama di pil putih ---------- */
-.poster.tm-flashsale .p-title { left: 294px; }
+/* stiker di dalam kartu: baris judul dipertinggi, isi kartu turun sedikit */
+.poster.tm-flashsale .p-title { left: 252px; height: 132px; }
+.poster.tm-flashsale .p-left { top: 152px; bottom: 164px; }
+.poster.tm-flashsale .p-specs { top: 152px; }
+/* badge hemat: bukan bulatan di foto, tapi pita kecil di atas bar harga */
+.poster .p-hemat { display: none; }
+.poster.tm-flashsale .p-photo .p-promo { display: none; }
+.poster.tm-flashsale .p-hemat { display: block; position: absolute; left: 40px; bottom: 112px; z-index: 2; height: 44px; padding: 0 22px;
+  border-radius: 22px; background: linear-gradient(180deg, #F0142F 0%, #C8031F 100%); border: 3px solid #FACC15;
+  font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-size: 26px; line-height: 38px; color: #FACC15; letter-spacing: 1px; white-space: nowrap; }
 .poster .fs-stk { z-index: 3; }
 .poster .fs-stk img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .poster.tm-flashsale .p-price.promo { gap: 18px; }

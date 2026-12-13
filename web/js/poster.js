@@ -98,6 +98,14 @@
     return `<div class="p-promo${small ? ' sm' : ''}"><div class="pr-in"><b>${esc(w.slice(0, h).join(' '))}</b><b class="big">${esc(w.slice(h).join(' '))}</b>${sdTx ? `<small>${esc(sdTx)}</small>` : ''}</div></div>`;
   }
 
+  /** badge hemat horizontal di dekat harga (dipakai tema tertentu, mis. Flash Sale) */
+  function hematHTML(s) {
+    const c = coretOf(s);
+    const lbl = String(s.promoLabel || '').trim() || (c ? 'HEMAT ' + singkatRp(c - Number(s.harga)) : '');
+    if (!lbl || s.status === 'terjual') return '';
+    return `<div class="p-hemat">${esc(lbl.toUpperCase())}</div>`;
+  }
+
   function rupiah(n) {
     const v = Math.round(Number(n) || 0);
     return v.toLocaleString('id-ID').replace(/,/g, '.');
@@ -244,6 +252,7 @@
           <div class="p-photo ${hasCap ? '' : 'nocap'}">${f.photo || ''}${photo}${photoUrl ? wmHTML() : ''}${promoHTML(s)}${s.tampilSkor ? skorHTML(s) : ''}${s.status === 'terjual' ? SOLD : ''}</div>
         </div>
         <div class="p-specs">${specsHTML(s.specs)}</div>
+        ${hematHTML(s)}
         <div class="p-price${coretOf(s) ? ' promo' : ''}">${priceHTML(s)}</div>
       </div>
       ${f.cardOver || ''}

@@ -59,7 +59,7 @@
 
   // ======================= FLASH SALE =======================
   // stiker Flash Sale dari gambar (PNG transparan), bukan digambar pakai kode
-  const flashSticker = `<div class="fx fs-stk" style="left:26px;top:316px;width:256px;height:160px"><img src="img/flashsale-sticker.png" alt=""></div>`;
+  const flashSticker = `<div class="fx fs-stk" style="left:50px;top:362px;width:222px;height:139px"><img src="img/flashsale-sticker.png" alt=""></div>`;
 
   // ======================= NATAL =======================
   const santaHat = S('0 0 160 130', `<path d="M24 98C28 50 64 14 108 12c26-1 42 16 40 44-6-14-20-20-34-16 10 22 6 44-8 62z" fill="#DC2626"/>
