@@ -1081,3 +1081,19 @@ html[data-theme=dark] .post-mark.on { background: #12391F; border-color: #1F6B3A
 .post-mark.nudge, #gPostRow.nudge { animation: pmNudge 1s ease-in-out 3; border-radius: 10px; }
 @keyframes pmNudge { 50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, .55); } }
 @media (prefers-reduced-motion: reduce) { .post-mark.nudge, #gPostRow.nudge { animation: none; outline: 3px solid #F59E0B; } }
+
+/* stok di toko bos: keterangan kartu, lembar Cek ke Bos */
+.cta-sub { flex-wrap: wrap; }
+.cta-sub > #btnCekBos { flex: 1 1 100%; }
+.lok { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lok.basi { color: #B45309; font-weight: 700; }
+html[data-theme=dark] .lok { color: #94A3B8; }
+html[data-theme=dark] .lok.basi { color: #FCD34D; }
+.cb-list { margin-top: 8px; border-top: 1px solid var(--line); }
+.cb-row { display: flex; align-items: center; gap: 8px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.cb-row.on .cb-nm { text-decoration: line-through; color: var(--muted); }
+.cb-n { font-weight: 700; min-width: 22px; color: var(--muted); }
+.cb-nm { flex: 1; min-width: 0; font-weight: 600; font-size: 14.5px; }
+.cb-nm small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.cb-qty { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; font-size: 13.5px !important; }
+.cb-qty input { width: 64px !important; }

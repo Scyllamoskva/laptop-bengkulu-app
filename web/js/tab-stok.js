@@ -177,8 +177,9 @@
     L.push(`📞 Hubungi/WA: ${App.TOKO.wa} (Fast Respon)`, `📱 TikTok & IG: @${App.TOKO.tiktok} | FB: ${App.TOKO.fb}`);
     return L.join('\n');
   }
-  $('#bulkWA').addEventListener('click', () => {
+  $('#bulkWA').addEventListener('click', async () => {
     const items = selItems(); if (!items.length) return;
+    if (!(await App.StokBos.pastikan(items.map((x) => x.id)))) return;
     sortItems(items);
     App.openWA(multiWAText(items));
   });
@@ -202,6 +203,10 @@
         <div><label>Brand</label><input id="bmBrand" type="text" placeholder="kosong = tidak diubah"></div>
         <div><label>Favorit</label><select id="bmFav"><option value="">Tidak diubah</option><option value="1">⭐ Tandai favorit</option><option value="0">Hapus favorit</option></select></div>
       </div>
+      <div class="grid2">
+        <div><label>Lokasi Stok</label><select id="bmLok"><option value="">Tidak diubah</option><option value="bos">🏪 Toko Bos</option><option value="sendiri">Stok Sendiri</option></select></div>
+        <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="bmCek"> Udah dicek masih ada hari ini</label></div>
+      </div>
       <div class="action-row mt">
         <button type="button" class="btn navy" id="bmGo">💾 Terapkan ke ${items.length} barang</button>
         <button type="button" class="btn danger" id="bmDel">Hapus ${items.length} barang</button>
@@ -224,6 +229,7 @@
       q('#bmMode').addEventListener('change', prev);
       q('#bmGo').addEventListener('click', () => {
         const gar = q('#bmGar').value, st = q('#bmSt').value, brand = q('#bmBrand').value.trim(), fav = q('#bmFav').value;
+        const lok = q('#bmLok').value, cek = q('#bmCek').checked, now = Date.now();
         let n = 0;
         items.forEach((it0) => {
           const it = App.Stok.get(it0.id); if (!it) return;
@@ -233,6 +239,8 @@
           if (st && App.kat(it) === 'laptop') it.status = st;
           if (brand) it.brand = brand;
           if (fav === '1') it.favorit = true; else if (fav === '0') delete it.favorit;
+          if (lok === 'bos') it.lokasi = 'bos'; else if (lok === 'sendiri') { delete it.lokasi; delete it.cekAt; }
+          if (cek && App.StokBos.diBos(it)) it.cekAt = now;
           if (JSON.stringify(it) !== before) { App.Stok.upsert(it); n++; }
         });
         close(); setSelMode(false);
@@ -339,6 +347,8 @@
       if (f === 'belumpost' && (App.kat(it) !== 'laptop' || !App.tersedia(it) || it.diposting)) return false;
       if (f === 'terjual' && (App.tersedia(it) || arsip)) return false;
       if (f === 'arsip' && !arsip) return false;
+      if (f === 'bos' && !(App.StokBos.diBos(it) && App.tersedia(it))) return false;
+      if (f === 'cekbos' && !App.StokBos.perluCek(it)) return false;
       if (f === 'semua' && arsip && !q) return false; // arsip tetap ikut bila sedang mencari (mis. SN lama)
       if (!passAdv(it)) return false;
       if (!q) return true;
@@ -355,8 +365,9 @@
       if (Number(x.hargaModal)) potensi += qty * (Number(x.harga) - Number(x.hargaModal));
     });
     const nArsip = all.filter(isArsip).length;
+    const nCek = all.filter(App.StokBos.perluCek).length;
     const tile = (k, n, l) => `<div class="st-t"><span class="st-ic k-${k}">${icK(k)}</span><span class="st-v"><b>${n}</b><small>${l}</small></span></div>`;
-    const notes = [nArsip ? `${nArsip} di arsip terjual` : '', advCount() ? `${items.length} cocok filter` : ''].filter(Boolean).join(' • ');
+    const notes = [nCek ? `🏪 ${nCek} di toko bos perlu dicek` : '', nArsip ? `${nArsip} di arsip terjual` : '', advCount() ? `${items.length} cocok filter` : ''].filter(Boolean).join(' • ');
     $('#stokSummary').innerHTML = `<div class="sum-tiles">${tile('laptop', per.laptop, 'Laptop')}${tile('printer', per.printer, 'Printer')}${tile('part', per.part, 'Part')}</div>
       <div class="sum-money">
         <div class="sm-main"><small>Nilai jual stok tersedia</small><b>${rp(nilai)}</b></div>
@@ -411,7 +422,7 @@
     const sp = spekOf(it);
     return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}">
           <span class="ic k-${App.kat(it)}">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : icK(App.kat(it))}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
-          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}${postTag(it)}</span>
+          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}${postTag(it)}${App.StokBos.tag(it)}</span>
           <span class="prw"><span class="pr">${rp(it.harga)}</span>${stBadge(it)}</span><span class="go">${svgI('chev')}</span></button>`;
   }
   function gridHTML(it) {
@@ -423,7 +434,7 @@
         <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
         ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
         <div class="gpr">${rp(it.harga)}</div>
-        ${postTag(it)}
+        ${postTag(it)}${App.StokBos.tag(it)}
         ${Number(it.hargaModal) ? `<div class="gmd owner-only">Modal ${rp(it.hargaModal)}</div>` : ''}
         <div class="gact">${k === 'laptop' ? `<button type="button" class="btn red small" data-a="poster" aria-label="Jadikan Poster">${svgI('poster')}</button>` : ''}<button type="button" class="btn green small" data-a="wa" aria-label="Kirim WA">${svgI('wa')}</button><button type="button" class="btn ghost small" data-a="more" aria-label="Lainnya">${svgI('more')}</button></div>
       </div>`;
@@ -442,7 +453,7 @@
             <div class="pr">${rp(it.harga)} ${g} ${stBadge(it)}</div>
             ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
             <div class="msk">Masuk ${tglPendek(tglMasukOf(it))}${it.status === 'terjual' && it.terjualAt ? ` • Terjual ${tglPendek(it.terjualAt)}` : ''}</div>
-            ${postTag(it)}
+            ${postTag(it)}${App.StokBos.tag(it)}
             ${marginHTML(it)}
           </div>
         </div>
@@ -572,8 +583,9 @@
       </div>
       <div class="grid2">
         <div><label>Tanggal Masuk</label><input id="eMasuk" type="date" value="${tglMasukOf(it)}" max="${ymd(Date.now())}"></div>
-        <div></div>
+        <div><label>Lokasi Stok</label><select id="eLokasi"><option value="">Stok Sendiri</option><option value="bos">🏪 Toko Bos</option></select></div>
       </div>
+      <label class="check" id="eCekRow" hidden><input type="checkbox" id="eCek"> Udah dicek masih ada hari ini <small class="muted" id="eCekLbl"></small></label>
       <label>Deskripsi / Keterangan</label><textarea id="eDesk" rows="2">${esc(it.deskripsi || '')}</textarea>
       <div class="k-spec">
         <div class="form-head mt"><h3>Spesifikasi</h3><button type="button" class="btn small navy" id="eAddSp">+ Baris</button></div>
@@ -591,6 +603,7 @@
           <div class="photo-btns">
             <button type="button" class="btn navy small" id="eCariFoto">🔎 Cari Foto Produk</button>
             <label class="btn ghost small file-btn">📷 Foto Unit Asli<input id="eFoto" type="file" accept="image/*" hidden></label>
+            <button type="button" class="btn ghost small" id="eHapusBg">✂️ Hapus Background</button>
             <button type="button" class="btn ghost small" id="eHapusFoto">Hapus Foto</button>
           </div>
         </div>
@@ -615,8 +628,10 @@
       root.querySelector('#eNama').addEventListener('input', brandAuto); brandAuto();
       // foto unit (laptop): foto referensi dari internet atau foto asli dari galeri
       let photoData, photoRef = !!it.fotoReferensi, photoChanged = false;
+      let bgAsli = null, bgHasil = null; // untuk "Kembalikan Foto Asli" setelah background dihapus
       const thumb = root.querySelector('#ePhoto');
       const drawPhoto = () => {
+        root.querySelector('#eHapusBg').textContent = bgAsli && photoData && photoData === bgHasil ? '↩️ Kembalikan Foto Asli' : '✂️ Hapus Background';
         if (photoData) { thumb.style.backgroundImage = `url('${photoData}')`; thumb.innerHTML = ''; } else { thumb.style.backgroundImage = ''; thumb.innerHTML = '<span>Belum ada foto</span>'; }
         root.querySelector('#eRefNote').hidden = !(photoData && photoRef);
       };
@@ -633,6 +648,13 @@
           photoRef = false; photoChanged = true; drawPhoto();
         }
         catch (err) { toast('Gagal membaca foto: ' + err.message); } finally { App.loading(false); }
+      });
+      root.querySelector('#eHapusBg').addEventListener('click', async () => {
+        if (bgAsli && photoData && photoData === bgHasil) { photoData = bgAsli; bgAsli = bgHasil = null; photoChanged = true; drawPhoto(); toast('Foto asli dikembalikan'); return; }
+        const asli = photoData;
+        const hasil = await App.HapusBg.jalankan(asli); if (!hasil) return;
+        bgAsli = asli; bgHasil = photoData = hasil; photoChanged = true; drawPhoto();
+        toast('Background dihapus • tekan Simpan');
       });
       root.querySelector('#eHapusFoto').addEventListener('click', () => { photoData = null; photoRef = false; photoChanged = true; drawPhoto(); });
       root.querySelector('#eRapikan').addEventListener('change', (e) => App.StokPlus.autoRapikan.set(e.target.checked));
@@ -698,6 +720,14 @@
         try { applySpek(await App.StokPlus.spekDariFoto(fl)); }
         catch (err) { toast('Spek dari foto gagal: ' + err.message); } finally { App.loading(false); }
       });
+      // ---- lokasi stok (toko bos) & tanggal terakhir dicek ----
+      const lokEl = root.querySelector('#eLokasi');
+      lokEl.value = isNew ? App.StokBos.lokasiBaru : (it.lokasi === 'bos' ? 'bos' : '');
+      const lokUpd = () => {
+        root.querySelector('#eCekRow').hidden = isNew || lokEl.value !== 'bos';
+        root.querySelector('#eCekLbl').textContent = it.lokasi === 'bos' ? `(terakhir dicek ${App.StokBos.labelCek(it)})` : '';
+      };
+      lokEl.addEventListener('change', lokUpd); lokUpd();
       let dupConfirm = null, histConfirm = null;
       root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : 'ready';
       const setKat = (k) => {
@@ -766,6 +796,11 @@
         else { it.qty = Math.max(0, parseInt(root.querySelector('#eQty').value, 10) || 0); delete it.status; }
         const brand = root.querySelector('#eBrand').value.trim();
         if (brand) it.brand = brand; else delete it.brand;
+        if (lokEl.value === 'bos') {
+          if (isNew || it.lokasi !== 'bos' || root.querySelector('#eCek').checked) it.cekAt = Date.now();
+          it.lokasi = 'bos';
+        } else { delete it.lokasi; delete it.cekAt; }
+        if (isNew) App.StokBos.lokasiBaru = lokEl.value;
         const hMin = num(root.querySelector('#eMin').value);
         if (hMin) it.hargaMin = hMin; else delete it.hargaMin;
         const sj = root.querySelector('#eSumber').value, snm = root.querySelector('#eSumberNama').value.trim(), swa = root.querySelector('#eSumberWa').value.trim();
@@ -802,6 +837,8 @@
   }
   async function act(a, id) {
     const it = App.Stok.get(id); if (!it) return;
+    // barang di toko bos yang lama tidak dicek: ingatkan dulu sebelum dikirim / diposting
+    if (['wa', 'teks', 'foto'].includes(a) && !(await App.StokBos.pastikan([id]))) return;
     switch (a) {
       case 'edit': editSheet(it); break;
       case 'more': moreSheet(it); break;
@@ -867,6 +904,7 @@
   cari.addEventListener('input', render);
   filter.addEventListener('change', render);
   $('#btnTambahStok').addEventListener('click', () => editSheet(null));
+  $('#btnCekBos').addEventListener('click', () => App.StokBos.sheet());
 
   // ---------- impor cepat (selalu lewat pratinjau) ----------
   const EXAMPLE = JSON.stringify([

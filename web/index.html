@@ -206,6 +206,7 @@
               <input id="fFoto" type="file" accept="image/*" hidden>
             </label>
             <button class="btn ghost" id="btnCariFoto" type="button">🔎 Cari Foto Produk</button>
+            <button class="btn ghost" id="btnHapusBg" type="button">✂️ Hapus Background</button>
             <button class="btn ghost" id="btnHapusFoto" type="button">Hapus Foto</button>
           </div>
         </div>
@@ -294,6 +295,8 @@
             <option value="belumpost">Ready, belum diposting</option>
             <option value="terjual">Terjual / Habis</option>
             <option value="arsip">Arsip Terjual (&gt;14 hari)</option>
+            <option value="bos">Ada di toko bos</option>
+            <option value="cekbos">Toko bos, perlu dicek</option>
             <option value="semua">Semua</option>
           </select>
         </div>
@@ -335,6 +338,7 @@
         <div class="stok-cta">
           <button class="btn navy cta-main" id="btnTambahStok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Tambah Barang</button>
           <div class="cta-sub">
+            <button class="btn ghost" type="button" id="btnCekBos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v8h14v-8"/><path d="m9 15 2 2 4-4"/></svg> Cek ke Bos</button>
             <button class="btn ghost btn-eye" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Modal Tampil</button>
             <button class="btn ghost owner-only" type="button" id="btnPemasok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg> Pemasok &amp; Harga</button>
           </div>

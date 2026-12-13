@@ -202,8 +202,11 @@
   });
 
   // ---------- foto ----------
+  let bgAsli = null, bgHasil = null; // foto sebelum & sesudah background dihapus (tombol kembalikan hanya berlaku untuk hasil itu)
+  const bisaBalik = () => !!(bgAsli && photo && photo === bgHasil);
   function updateThumb() {
     const t = $('#photoThumb');
+    $('#btnHapusBg').textContent = bisaBalik() ? '↩️ Kembalikan Foto Asli' : '✂️ Hapus Background';
     if (photo) { t.style.backgroundImage = `url('${photo}')`; t.innerHTML = ''; }
     else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada foto</span>'; }
     // catatan kecil di form (tidak di poster): foto referensi dari internet → ganti foto unit asli
@@ -232,6 +235,21 @@
       updateThumb(); refresh(true);
     } catch (e) { toast('Gagal membaca foto: ' + e.message); }
     finally { loading(false); }
+  });
+  $('#btnHapusBg').addEventListener('click', async () => {
+    let next;
+    const balik = bisaBalik();
+    if (balik) { next = bgAsli; bgAsli = bgHasil = null; }
+    else {
+      const asli = photo;
+      next = await App.HapusBg.jalankan(asli); if (!next) return;
+      bgAsli = asli; bgHasil = next;
+    }
+    photo = next;
+    await Store.LaptopPhotos.put('draft', photo);
+    state.zoom = 1; state.geserY = 0; F.zoom.value = 100; F.geser.value = 0; $('#zoomVal').textContent = '100%';
+    updateThumb(); refresh(true);
+    toast(!balik ? `Background dihapus${state.editingId ? ' • tekan Simpan ke Stok agar tersimpan di unit' : ''}` : 'Foto asli dikembalikan');
   });
   $('#btnHapusFoto').addEventListener('click', async () => {
     photo = null; state.fotoReferensi = false; await Store.LaptopPhotos.put('draft', null); updateThumb(); refresh(true);
@@ -282,13 +300,17 @@
     L.push('', `📞 Info & order: ${App.TOKO.wa}`, `📱 TikTok & IG @${App.TOKO.tiktok} | FB ${App.TOKO.fb}`);
     return L.join('\n');
   }
+  /** barang toko bos yang lama tidak dicek: ingatkan sebelum poster disimpan / dikirim */
+  const cekBosDulu = () => (mode === 'testi' ? Promise.resolve(true) : App.StokBos.pastikan(App.PosterTab.selectedIds()));
   $('#btnSavePoster').addEventListener('click', async () => {
+    if (!(await cekBosDulu())) return;
     if (mode === 'batch') { runBatch('save'); return; }
     try { const url = await makePNG(); loading(true, 'Menyimpan...'); await App.saveImage(url, posterName()); nudgePosted(); }
     catch (e) { toast(e.message); }
     finally { loading(false); }
   });
   $('#btnSharePoster').addEventListener('click', async () => {
+    if (!(await cekBosDulu())) return;
     if (mode === 'batch') { runBatch('share'); return; }
     try {
       const url = await makePNG();
