@@ -382,7 +382,6 @@
 
 /* ---------- GOLD PREMIUM: hitam elegan + emas ---------- */
 .poster.tm-gold { background: radial-gradient(ellipse at 50% 46%, #2E2613 0%, #15120A 52%, #080705 100%); color: #fff; }
-.poster.tm-gold .p-logo { background: #fff; border-radius: 28px; padding: 14px 12px 10px; }
 .poster.tm-gold .p-head .h1 { color: #E8C766; }
 .poster.tm-gold .p-head .h2, .poster.tm-gold .p-head .script { color: #fff; }
 .poster.tm-gold .p-head .script .red { color: #E8C766; }
@@ -441,7 +440,6 @@
 
 /* ---------- NEON: navy-ungu + garis menyala ---------- */
 .poster.tm-neon { background: linear-gradient(165deg, #0A0F3C 0%, #170B46 55%, #2A0A52 100%); color: #fff; }
-.poster.tm-neon .p-logo { background: #fff; border-radius: 28px; padding: 14px 12px 10px; }
 .poster.tm-neon .p-head .h1 { color: #22D3EE; }
 .poster.tm-neon .p-head .h2, .poster.tm-neon .p-head .script { color: #fff; }
 .poster.tm-neon .p-head .script .red { color: #67E8F9; }
