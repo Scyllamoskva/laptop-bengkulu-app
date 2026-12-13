@@ -58,13 +58,9 @@
     <path d="M44 68c0 13 112 24 251 24s251-11 251-24" fill="none" stroke="#E879F9" stroke-width="3"/>`, 'none');
 
   // ======================= FLASH SALE =======================
-  const flashSticker = `<div class="fx fs-stk" style="left:46px;top:336px;width:340px;height:150px">
-      ${S('0 0 340 150', `<defs><linearGradient id="fsR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF3B3B"/><stop offset="1" stop-color="#B80012"/></linearGradient></defs>
-        <path d="M6 30l18-14M2 56l22-6M10 4l14 16" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
-        <path d="M44 22h214l-26 104H18z" fill="url(#fsR)" stroke="#7A0010" stroke-width="3"/>
-        <path d="M290 2l-48 70h30l-20 76 74-96h-34l26-50z" fill="#FACC15" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>`)}
-      <div class="fs-t1">FLASH</div><div class="fs-t2">SALE</div></div>`;
-  const flashBurst = S('0 0 70 70', `<path d="M60 8L40 30M66 34l-26 4M50 62L36 44" stroke="#E10600" stroke-width="7" stroke-linecap="round"/>`);
+  const bolt = S('0 0 40 56', `<path d="M26 2L6 32h12l-6 22 22-32H22l8-20z" fill="#0A2472"/>`);
+  const flashSticker = `<div class="fx fs-stk" style="left:54px;top:370px;width:266px;height:88px">
+      <div class="fs-box"><span>FLASH</span><b>SALE</b></div><div class="fs-bolt">${bolt}</div></div>`;
 
   // ======================= NATAL =======================
   const santaHat = S('0 0 160 130', `<path d="M24 98C28 50 64 14 108 12c26-1 42 16 40 44-6-14-20-20-34-16 10 22 6 44-8 62z" fill="#DC2626"/>
@@ -159,7 +155,7 @@
       sw: { dots: { '#0A2472': '#67E8F9' }, feat: { '#D90429': '#9333EA', '#0A2472': '#9333EA' }, tiktok: { 'fill="#000"': 'fill="#000" stroke="#67E8F9" stroke-width="2.5"' } },
     },
     flashsale: {
-      cardOver: flashSticker + at('left:196px;top:730px;width:70px;height:70px', flashBurst),
+      cardOver: flashSticker,
     },
     natal: {
       under: at('left:870px;top:-10px;width:220px;height:190px', pineCorner)

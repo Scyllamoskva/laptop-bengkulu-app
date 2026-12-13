@@ -3,21 +3,19 @@
   const I = window.ICONS;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // hiasan pojok bergaya "gelembung" (1.13.0): tutup kecil di sudut + gelembung mengilap di sisi, dengan bayangan muda.
-  // Warna #2E6BFF/#0A2FA8, #FF2A2A/#B80012, #1E4FE0, #D90429 diganti per tema lewat decoSet().
+  // hiasan pojok bergaya ombak (1.13.0, mengikuti poster referensi Aldi): tutup kecil di sudut atas + ombak yang
+  // turun miring dari tepi ke belakang kartu, dengan lapisan bayangan muda. Warna diganti per tema lewat decoSet().
   const DECO_TL0 = `<svg viewBox="0 0 160 460" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E6BFF"/><stop offset="1" stop-color="#0A2FA8"/></linearGradient></defs>
-    <path d="M0 0H64C56 20 34 38 0 46Z" fill="url(#dB)"/>
-    <path d="M0 190C42 190 74 216 96 258C116 298 120 348 92 384C70 412 30 426 0 446Z" fill="#2E6BFF" opacity=".22"/>
-    <path d="M0 180C38 182 66 208 84 248C100 286 104 330 80 362C60 390 28 402 0 418Z" fill="url(#dB)"/>
-    <path d="M10 200C42 208 64 232 74 262" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+    <path d="M0 0H62C54 20 32 36 0 44Z" fill="url(#dB)"/>
+    <path d="M0 180C26 188 52 210 68 238C80 260 86 280 102 294C118 308 140 314 156 334L160 460H0Z" fill="#2E6BFF" opacity=".25"/>
+    <path d="M0 196C22 206 44 226 58 252C68 272 74 290 90 306C104 320 124 324 138 342C148 356 152 372 150 392L150 460H0Z" fill="url(#dB)"/>
   </svg>`;
   const DECO_TR0 = `<svg viewBox="0 0 160 440" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF2A2A"/><stop offset="1" stop-color="#B80012"/></linearGradient></defs>
-    <path d="M66 0H160V62C126 56 96 34 66 0Z" fill="url(#dR)"/>
-    <path d="M160 188C116 188 82 214 64 254C46 296 52 348 84 378C106 398 132 412 160 420Z" fill="#FF2A2A" opacity=".22"/>
-    <path d="M160 196C124 198 96 222 84 258C72 296 78 338 104 364C120 380 140 390 160 396Z" fill="url(#dR)"/>
-    <path d="M148 214C120 222 104 240 96 266" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+    <path d="M50 0H160V56C120 52 80 34 50 0Z" fill="url(#dR)"/>
+    <path d="M160 198C140 210 124 232 114 252C106 270 96 280 82 288C62 300 46 314 38 334C30 352 26 370 24 396L24 440H160Z" fill="#FF2A2A" opacity=".25"/>
+    <path d="M160 214C144 224 132 244 124 262C116 280 108 290 94 298C76 308 62 320 54 338C46 354 40 368 38 392L38 440H160Z" fill="url(#dR)"/>
   </svg>`;
   const DECO_BL0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 22C34 20 60 38 72 64C84 90 100 106 120 120H0Z" fill="#1E4FE0" opacity=".22"/><path d="M0 34C28 32 50 48 60 70C70 94 84 108 102 120H0Z" fill="#1E4FE0"/></svg>`;
   const DECO_BR0 = `<svg viewBox="0 0 120 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M120 18C86 18 62 38 52 64C42 90 24 106 0 120H120Z" fill="#D90429" opacity=".22"/><path d="M120 30C92 30 72 48 64 72C56 96 40 110 22 120H120Z" fill="#D90429"/></svg>`;
