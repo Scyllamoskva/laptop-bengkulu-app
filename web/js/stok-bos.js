@@ -38,7 +38,10 @@
     const L = ['Bos, mau cek stok ya 🙏 Unit ini masih ada atau udah laku?', ''];
     items.forEach((it, i) => {
       const k = App.kat(it);
-      L.push(`${i + 1}. ${nama(it)}${it.sn ? ' • SN ' + it.sn : ''}${k !== 'laptop' ? ` • stok ${Number(it.qty) || 0}` : ''}`);
+      L.push(`${i + 1}. ${nama(it)}${k !== 'laptop' ? ` • stok ${Number(it.qty) || 0}` : ''}`);
+      // spek & harga dari bos di baris kedua, supaya unit setipe yang beda spek bisa dibedakan
+      const det = [App.spekPendek(it), Number(it.hargaModal) > 0 ? App.rp(it.hargaModal) : '', it.sn ? 'SN ' + it.sn : ''].filter(Boolean).join(' • ');
+      if (det) L.push(`    ${det}`);
     });
     L.push('', 'Cukup balas nomor yang udah laku. Makasih Bos!');
     return L.join('\n');
@@ -91,7 +94,7 @@
         q('#cbList').innerHTML = items.length ? items.map((it, i) => {
           const k = App.kat(it);
           return `<div class="cb-row ${laku.has(it.id) ? 'on' : ''}" data-id="${it.id}"><span class="cb-n">${i + 1}.</span>
-            <span class="cb-nm">${esc(nama(it))}<small>${it.sn ? 'SN ' + esc(it.sn) + ' • ' : ''}dicek ${labelCek(it)}</small></span>
+            <span class="cb-nm">${esc(nama(it))}<small>${[App.spekPendek(it), it.sn ? 'SN ' + it.sn : ''].filter(Boolean).map(esc).join(' • ')}${App.spekPendek(it) || it.sn ? ' • ' : ''}dicek ${labelCek(it)}</small></span>
             ${k === 'laptop' ? `<label class="check"><input type="checkbox" data-laku ${laku.has(it.id) ? 'checked' : ''}> Laku</label>`
               : `<label class="cb-qty">Sisa <input type="number" min="0" data-sisa value="${Number(it.qty) || 0}"></label>`}</div>`;
         }).join('') : '<p class="hint">Tidak ada barang di daftar ini.</p>';

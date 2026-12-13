@@ -58,6 +58,12 @@
         <button class="btn green" id="btnSharePoster">Kirim ke WA</button>
         <div id="gPostRow" hidden><button type="button" class="btn small green" id="gPosted">✓ Tandai Semua Sudah Diposting</button></div>
       </div>
+      <!-- tombol kecil mengambang di samping, muncul saat baris tombol di atas sudah lewat waktu scroll -->
+      <div class="fab-aksi" id="fabAksi" aria-hidden="true">
+        <button type="button" class="fab red" data-ke="btnSavePoster" aria-label="Simpan Gambar Poster" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+        <button type="button" class="fab green" data-ke="btnSharePoster" aria-label="Kirim ke WA" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.2 4.1 4.5 4.6l1.2-1.2 2 1-.4 1.4c-3.6.4-8-4-7.6-7.6L10.1 7l1 2-1.2 1.2" stroke-width="1.6"/></svg></button>
+        <button type="button" class="fab green" data-ke="gPosted" aria-label="Tandai Semua Sudah Diposting" tabindex="-1" hidden><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      </div>
 
       </div>
       <div class="dk-right">

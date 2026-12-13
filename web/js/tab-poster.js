@@ -309,6 +309,29 @@
     catch (e) { toast(e.message); }
     finally { loading(false); }
   });
+  /* tombol kecil mengambang: muncul saat baris Simpan / Kirim ke WA sudah tergulung ke atas layar */
+  (function fabAksi() {
+    const box = $('#fabAksi'), row = $('.sticky-actions'), post = $('#gPostRow');
+    if (!box || !row) return;
+    box.querySelectorAll('.fab').forEach((b) => b.addEventListener('click', () => $('#' + b.dataset.ke).click()));
+    const fabPost = box.querySelector('[data-ke="gPosted"]');
+    const sinkron = () => {
+      fabPost.hidden = post.hidden;
+      fabPost.classList.toggle('nudge', post.classList.contains('nudge'));
+      box.querySelector('[data-ke="btnSavePoster"]').setAttribute('aria-label', $('#btnSavePoster').textContent.replace(/^\W+/, ''));
+      box.querySelector('[data-ke="btnSharePoster"]').setAttribute('aria-label', $('#btnSharePoster').textContent);
+    };
+    new MutationObserver(sinkron).observe(post, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    new MutationObserver(sinkron).observe($('#btnSavePoster'), { childList: true, characterData: true, subtree: true });
+    sinkron();
+    if (!('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([e]) => {
+      const lewat = !e.isIntersecting && e.boundingClientRect.top < 60; // sudah di atas layar, bukan belum terlihat di bawah
+      box.classList.toggle('show', lewat);
+      box.setAttribute('aria-hidden', lewat ? 'false' : 'true');
+      box.querySelectorAll('.fab').forEach((b) => { b.tabIndex = lewat ? 0 : -1; });
+    }, { rootMargin: '-60px 0px 0px 0px' }).observe(row);
+  })();
   $('#btnSharePoster').addEventListener('click', async () => {
     if (!(await cekBosDulu())) return;
     if (mode === 'batch') { runBatch('share'); return; }

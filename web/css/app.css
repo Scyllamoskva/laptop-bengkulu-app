@@ -70,7 +70,7 @@ main { max-width: 720px; margin: 0 auto; padding: 10px 10px 16px; }
 .btn.ghost.file-btn { color: var(--ink) !important; }
 .action-row { display: flex; gap: 8px; margin-bottom: 10px; }
 .action-row > * { flex: 1; }
-.sticky-actions { position: sticky; top: 58px; z-index: 10; background: var(--bg); padding: 4px 0 6px; margin-bottom: 6px; }
+.sticky-actions { margin-bottom: 6px; }
 
 /* ---------- preview poster ---------- */
 .preview-card { padding: 8px; }
@@ -1097,3 +1097,18 @@ html[data-theme=dark] .lok.basi { color: #FCD34D; }
 .cb-nm small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
 .cb-qty { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; font-size: 13.5px !important; }
 .cb-qty input { width: 64px !important; }
+
+/* tombol poster mengambang kecil di samping kanan, muncul setelah baris tombol utama lewat waktu scroll (HP saja) */
+.fab-aksi { position: fixed; right: 10px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); z-index: 40; display: flex; flex-direction: column; gap: 10px;
+  opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity .18s, transform .18s; }
+.fab-aksi.show { opacity: 1; transform: none; pointer-events: auto; }
+.fab { width: 46px; height: 46px; border: 0; border-radius: 50%; color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0,0,0,.28); }
+.fab[hidden] { display: none; }
+.fab.red { background: var(--red); }
+.fab.green { background: var(--green-btn); }
+.fab:active { transform: scale(.94); }
+.fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fab.nudge { animation: pmNudge 1s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { .fab-aksi { transition: none; } .fab.nudge { animation: none; outline: 3px solid #F59E0B; } }
+@media (min-width: 900px) { .fab-aksi { display: none; } }
