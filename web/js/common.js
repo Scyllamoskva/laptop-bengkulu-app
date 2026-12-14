@@ -127,6 +127,12 @@
       specs: kategori === 'part' ? [] : normSpecs(o),
     };
     if (!base.brand) delete base.brand;
+    // sumber barang (internal): objek {jenis, nama, wa} dari pratinjau impor, atau teks nama pemasok dari JSON
+    const sb = firstDef(o.sumber, o.sumber_barang, o.pemasok, '');
+    if (sb && typeof sb === 'object' && (sb.jenis || sb.nama)) {
+      const jenis = ['pemasok', 'konsumen', 'lain'].includes(sb.jenis) ? sb.jenis : 'lain';
+      base.sumber = Object.assign({ jenis, nama: String(sb.nama || '').trim() }, sb.wa ? { wa: String(sb.wa).trim() } : {});
+    } else if (typeof sb === 'string' && sb.trim()) base.sumber = { jenis: o.pemasok ? 'pemasok' : 'lain', nama: sb.trim() };
     const tm = parseTanggal(firstDef(o.tglMasuk, o.tgl_masuk, o.tanggal_masuk, o.masuk, ''));
     if (tm) base.tglMasuk = tm;
     if (kategori !== 'laptop') { base.qty = Math.max(0, parseInt(firstDef(o.qty, o.stok, o.stock, o.jumlah, 1), 10) || 0); delete base.status; }
@@ -420,7 +426,10 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
           <div><label>Harga Jual</label><input data-k="jual" inputmode="numeric" value="${fmt(r.jual)}" placeholder="isi nanti"></div>
           <div><label>SN</label><input data-k="sn" value="${esc(r.sn)}" placeholder="opsional" autocapitalize="characters"></div>
         </div><div class="pv-note" hidden></div></div>`).join('');
-    const foot = `<button class="btn navy" id="pvSave" type="button">💾 Simpan ke ${cctv ? 'Database' : 'Stok'}</button>`;
+    const foot = (cctv ? '' : `<div class="pv-sumber form"><label>Sumber barang semua baris <small class="muted">(internal)</small></label>
+        <div class="grid2"><select id="pvSumber"><option value="">—</option><option value="pemasok">Pemasok / distributor</option><option value="konsumen">Beli dari konsumen</option><option value="lain">Lainnya</option></select>
+        <input id="pvSumberNama" type="text" list="dlPvPemasok" placeholder="Nama pemasok / penjual"></div>
+        <datalist id="dlPvPemasok">${(App.StokPlus ? App.StokPlus.namaPemasok() : []).map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>`) + `<button class="btn navy" id="pvSave" type="button">💾 Simpan ke ${cctv ? 'Database' : 'Stok'}</button>`;
     sheet('Pratinjau Impor Foto', `<div class="pv-list">${body}</div>`, (root, close) => {
       const rowEls = [...root.querySelectorAll('.pv-row')];
       const g = (row, k) => { const el = row.querySelector(`[data-k=${k}]`); return el ? el.value.trim() : ''; };
@@ -478,6 +487,16 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
       });
       root.querySelector('#pvOnlyCheck').addEventListener('change', mark);
       mark();
+      // sumber barang: isian terakhir diingat supaya scan berikutnya tinggal simpan
+      const SB_KEY = 'lb_impor_sumber';
+      const sbSel = root.querySelector('#pvSumber'), sbNama = root.querySelector('#pvSumberNama');
+      if (sbSel) { const last = Store.LS.get(SB_KEY, null) || {}; sbSel.value = last.jenis || ''; sbNama.value = last.nama || ''; }
+      const sumberPilih = () => {
+        if (!sbSel) return null;
+        const jenis = sbSel.value, nama = sbNama.value.trim();
+        Store.LS.set(SB_KEY, { jenis, nama });
+        return jenis || nama ? { jenis: jenis || 'lain', nama } : null;
+      };
       root.querySelector('#pvSave').addEventListener('click', () => {
         // baris dengan kunci sama: dipakai baris TERAKHIR yang dicentang
         const byKey = new Map(); let dup = 0;
@@ -498,6 +517,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
           return o;
         });
         if (!out.length) { toast('Tidak ada baris dipilih'); return; }
+        const sb = sumberPilih(); if (sb) out.forEach((o) => { if (!cctv) o.sumber = Object.assign({}, sb); });
         try {
           const ret = onImport(out, replace); close();
           const n = typeof ret === 'number' ? ret : ret.n;
