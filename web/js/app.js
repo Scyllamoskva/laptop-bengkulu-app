@@ -25,9 +25,19 @@
 
   // ---------- toast & loading ----------
   let toastT;
-  function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  /** toast(msg) biasa; toast(msg, fnUrungkan) = tampil lebih lama + tombol "Urungkan" */
+  function toast(msg, undo) {
+    const t = $('#toast'); clearTimeout(toastT);
+    t.textContent = msg;
+    t.classList.toggle('undo', !!undo);
+    if (undo) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Urungkan';
+      b.addEventListener('click', () => { t.classList.remove('show', 'undo'); clearTimeout(toastT); undo(); }, { once: true });
+      t.append(' ', b);
+    }
+    t.classList.add('show');
+    toastT = setTimeout(() => t.classList.remove('show', 'undo'), undo ? 6000 : 2600);
   }
   function loading(on, text) {
     $('#loading').hidden = !on;
@@ -292,9 +302,11 @@
   // Pindah tab hanya mengubah state di memori: TANPA history.pushState / hash, sehingga tombol Kembali
   // Android tidak menelusuri riwayat tab (lihat handleAndroidBack).
   let current = 'poster';
+  const TAB_KEY = 'lb_tab_terakhir';
   function show(tab) {
-    if (tab === current) return;
+    if (tab === current || !TITLES[tab]) return;
     current = tab;
+    Store.LS.set(TAB_KEY, tab);
     $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + tab));
     $$('.nav-btn').forEach((b) => {
       const on = b.dataset.tab === tab;
@@ -304,6 +316,11 @@
     $('#tbTitle').textContent = TITLES[tab];
     window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent('tabshow', { detail: tab }));
+  }
+  /** dipanggil boot.js setelah semua modul siap: buka lagi tab yang terakhir dipakai */
+  function restoreTab() {
+    const t = Store.LS.get(TAB_KEY, 'poster');
+    if (current === 'poster' && t && t !== 'poster' && TITLES[t]) show(t);
   }
   $$('.nav-btn').forEach((b) => {
     b.querySelector('.ni').innerHTML = NAV_IC[b.dataset.tab];
@@ -450,7 +467,7 @@
 
   window.App = {
     $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
-    fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, TOKO, isApp,
+    fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, TOKO, isApp,
     onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting,
     get currentTab() { return current; },
   };

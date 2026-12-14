@@ -174,7 +174,7 @@
       <div class="card form" id="singlePanel">
         <div class="form-head">
           <h3>Data Laptop</h3>
-          <span class="chip" id="editingChip" hidden></span>
+          <span class="fh-r"><span class="chip" id="editingChip" hidden></span><button type="button" class="btn small ghost" id="btnAmbilStok">📦 Ambil dari Stok</button></span>
         </div>
         <div class="post-mark" id="postMark" hidden>
           <span class="pm-t" id="postMarkText"></span>
@@ -576,36 +576,10 @@
 
     <!-- ======================= PENGATURAN ======================= -->
     <section class="tab" id="tab-setelan">
-      <div class="card form">
-        <h3>🔐 Akun &amp; Keamanan</h3>
-        <div class="acc-row" id="accInfo"></div>
-        <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
-          <input type="checkbox" id="setBio" class="tgl"></label>
-        <label class="switch-row"><span><b>Kunci saat keluar aplikasi</b><small>Terkunci bila aplikasi ditinggal di latar belakang lebih dari 5 menit</small></span>
-          <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
-        <label class="switch-row"><span><b>Kunci saat layar didiamkan</b><small>Aplikasi masih terbuka tapi tidak disentuh selama waktu yang dipilih (perangkat ini saja)</small></span>
-          <select id="setIdleLock" class="idle-sel">
-            <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
-            <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
-          </select></label>
-        <div class="action-row mt">
-          <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
-          <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
-        </div>
-      </div>
+      <p class="hint opsi-tip">Ketuk judul untuk membuka atau menutup bagian.</p>
 
-      <div class="card form">
-        <h3>🌗 Tampilan</h3>
-        <div class="seg theme-seg" id="themeSeg">
-          <button type="button" data-t="light">☀️ Terang</button>
-          <button type="button" data-t="dark">🌙 Gelap</button>
-          <button type="button" data-t="system">📱 Ikuti HP</button>
-        </div>
-        <p class="hint">Poster, nota, dan RAB tetap berlatar terang agar gambar/PDF yang dikirim ke pembeli selalu bersih.</p>
-      </div>
-
-      <div class="card form">
-        <h3>💾 Penyimpanan Data di HP</h3>
+      <details class="card form opsi-g" open>
+        <summary><h3>💾 Penyimpanan Data di HP</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div id="storageInfo" class="storage-info">Menghitung...</div>
         <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
         <div class="bk-info" id="backupInfo"></div>
@@ -617,17 +591,17 @@
         <p class="hint"><b>Backup ke Google Drive</b> membuka menu Bagikan: pilih <b>Drive</b> (Simpan ke Drive), lalu pilih folder. Bisa juga ke Gmail / WA sendiri.</p>
         <label class="switch-row"><span><b>Pengingat backup mingguan</b><small>Muncul saat aplikasi dibuka bila sudah 7 hari belum backup (perangkat ini saja)</small></span>
           <input type="checkbox" id="setBackupRemind" class="tgl" checked></label>
-      </div>
+      </details>
 
-      <div class="card form">
-        <h3>🗑️ Tempat Sampah</h3>
+      <details class="card form opsi-g">
+        <summary><h3>🗑️ Tempat Sampah</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div id="trashInfo" class="hint">Menghitung...</div>
         <p class="hint">Barang stok & produk CCTV yang dihapus disimpan di sini <b>30 hari</b> (foto ikut tersimpan), lalu terhapus permanen otomatis. Nota tidak pernah dihapus, hanya bisa dibatalkan (VOID).</p>
         <div class="action-row"><button class="btn ghost" id="btnTrash" type="button">Buka Tempat Sampah</button></div>
-      </div>
+      </details>
 
-      <div class="card form" id="syncCard">
-        <h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3>
+      <details class="card form opsi-g" id="syncCard">
+        <summary><h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Tanpa server/cloud: perubahan stok, database CCTV, dan nota dikemas jadi file <b>.lbupdate.json</b> lalu dikirim lewat WhatsApp. Di perangkat lain, impor file itu, tinjau, lalu terapkan. API Key AI, model Groq, dan akun login <b>tidak pernah ikut</b>.</p>
         <div class="grid2">
           <div><label>Nama perangkat ini</label><input id="syLabel" type="text" placeholder="HP-Pemilik / PC-Toko" maxlength="30"></div>
@@ -647,16 +621,65 @@
         </div>
         <h3 class="mt">Riwayat Paket</h3>
         <div id="syLog"></div>
-      </div>
+      </details>
 
-      <div class="card form danger-card">
-        <h3>🧹 Kosongkan Semua Data Toko</h3>
-        <p class="hint">Menghapus stok (laptop, printer, part) + foto, database CCTV, RAB, nota &amp; servis, serta riwayat paket di perangkat ini. <b>Tetap disimpan:</b> akun login, API Key Gemini/Groq, tema, nama &amp; kode perangkat. Lakukan Export Backup dulu bila perlu.</p>
-        <div class="action-row"><button class="btn danger" id="btnKosongkan" type="button">Kosongkan Semua Data Toko…</button></div>
-      </div>
+      <details class="card form opsi-g">
+        <summary><h3>🌗 Tampilan</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="seg theme-seg" id="themeSeg">
+          <button type="button" data-t="light">☀️ Terang</button>
+          <button type="button" data-t="dark">🌙 Gelap</button>
+          <button type="button" data-t="system">📱 Ikuti HP</button>
+        </div>
+        <p class="hint">Poster, nota, dan RAB tetap berlatar terang agar gambar/PDF yang dikirim ke pembeli selalu bersih.</p>
+        <label class="fz-lbl">Ukuran huruf aplikasi</label>
+        <div class="seg" id="fzSeg">
+          <button type="button" data-fz="kecil">Kecil</button>
+          <button type="button" data-fz="normal">Normal</button>
+          <button type="button" data-fz="besar">Besar</button>
+          <button type="button" data-fz="jumbo">Sangat Besar</button>
+        </div>
+        <p class="hint">Hanya tulisan di aplikasi. Poster, nota, dan RAB yang dikirim tetap ukuran aslinya.</p>
+      </details>
 
-      <div class="card form">
-        <h3>🤖 Impor via Foto (AI)</h3>
+      <details class="card form opsi-g">
+        <summary><h3>🔐 Akun &amp; Keamanan</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="acc-row" id="accInfo"></div>
+        <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
+          <input type="checkbox" id="setBio" class="tgl"></label>
+        <label class="switch-row"><span><b>Kunci saat keluar aplikasi</b><small>Terkunci bila aplikasi ditinggal di latar belakang lebih dari 5 menit</small></span>
+          <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
+        <label class="switch-row"><span><b>Kunci saat layar didiamkan</b><small>Aplikasi masih terbuka tapi tidak disentuh selama waktu yang dipilih (perangkat ini saja)</small></span>
+          <select id="setIdleLock" class="idle-sel">
+            <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
+            <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
+          </select></label>
+        <div class="action-row mt">
+          <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
+          <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
+        </div>
+      </details>
+
+      <details class="card form opsi-g">
+        <summary><h3>🏦 Info Rekening &amp; QRIS (untuk Nota)</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="hint">Tampil di nota hanya bila metode <b>Transfer</b> (atau <b>QRIS</b> + toggle) dan status <b>BELUM / DP</b>. Disembunyikan saat LUNAS. Disimpan lokal di perangkat ini, tidak ikut backup &amp; paket .lbupdate.json.</p>
+        <div class="grid2">
+          <div><label>Bank</label><input id="rkBank" type="text" placeholder="mis. BRI"></div>
+          <div><label>No. Rekening</label><input id="rkNo" type="text" inputmode="numeric"></div>
+        </div>
+        <label>Atas Nama</label><input id="rkNama" type="text">
+        <label>Gambar QRIS (opsional)</label>
+        <div class="photo-pick">
+          <div class="thumb qris" id="rkQrisThumb"><span>Belum ada</span></div>
+          <div class="photo-btns">
+            <label class="btn ghost small file-btn">📷 Pilih Gambar QRIS<input id="rkQris" type="file" accept="image/*" hidden></label>
+            <button class="btn ghost small" id="rkQrisDel" type="button">Hapus QRIS</button>
+          </div>
+        </div>
+        <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
+      </details>
+
+      <details class="card form opsi-g">
+        <summary><h3>🤖 Impor via Foto (AI)</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Urutan otomatis: <b>Gemini</b> dulu, jika gagal/kuota habis lanjut ke <b>Groq</b>. Kunci hanya disimpan di HP ini, terpisah dari data toko, dan <b>tidak pernah ikut</b> file Export Backup.</p>
         <label>Gemini API Key (utama)</label>
         <div class="key-row"><input id="keyGemini" type="password" placeholder="AQ.... atau AIza..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGemini"></span></div>
@@ -679,36 +702,23 @@
           </ol>
           <p class="hint">Paket gratis keduanya punya batas pemakaian harian/menit, cukup untuk impor foto sehari-hari.</p>
         </details>
-      </div>
+      </details>
 
-      <div class="card form">
-        <h3>🔎 Cari Foto Produk (API Gambar)</h3>
+      <details class="card form opsi-g">
+        <summary><h3>🔎 Cari Foto Produk (API Gambar)</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Dipakai tombol <b>Cari Foto Produk</b> di Stok &amp; Poster (hanya saat diklik). Disimpan lokal di perangkat ini, <b>tidak ikut</b> Export Backup maupun paket .lbupdate.json. Kosongkan untuk memakai cara cadangan (buka pencarian gambar di browser lalu unggah dari galeri).</p>
         <label>Penyedia</label>
         <select id="imgProv"><option value="">— Tidak dipakai (cadangan browser) —</option></select>
         <div id="imgKeyBox"><label>API Key</label><input id="imgKey" type="password" autocomplete="off" spellcheck="false"></div>
         <div id="imgUrlBox" hidden><label>URL JSON (pakai {q} untuk kata kunci, {key} opsional)</label><input id="imgUrl" type="url" placeholder="https://contoh.com/search?q={q}&amp;key={key}" autocomplete="off" spellcheck="false"></div>
         <div class="action-row"><button class="btn small navy" id="imgSave" type="button">💾 Simpan API Gambar</button><button class="btn small danger" id="imgDel" type="button">Hapus</button></div>
-      </div>
+      </details>
 
-      <div class="card form">
-        <h3>🏦 Info Rekening &amp; QRIS (untuk Nota)</h3>
-        <p class="hint">Tampil di nota hanya bila metode <b>Transfer</b> (atau <b>QRIS</b> + toggle) dan status <b>BELUM / DP</b>. Disembunyikan saat LUNAS. Disimpan lokal di perangkat ini, tidak ikut backup &amp; paket .lbupdate.json.</p>
-        <div class="grid2">
-          <div><label>Bank</label><input id="rkBank" type="text" placeholder="mis. BRI"></div>
-          <div><label>No. Rekening</label><input id="rkNo" type="text" inputmode="numeric"></div>
-        </div>
-        <label>Atas Nama</label><input id="rkNama" type="text">
-        <label>Gambar QRIS (opsional)</label>
-        <div class="photo-pick">
-          <div class="thumb qris" id="rkQrisThumb"><span>Belum ada</span></div>
-          <div class="photo-btns">
-            <label class="btn ghost small file-btn">📷 Pilih Gambar QRIS<input id="rkQris" type="file" accept="image/*" hidden></label>
-            <button class="btn ghost small" id="rkQrisDel" type="button">Hapus QRIS</button>
-          </div>
-        </div>
-        <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
-      </div>
+      <details class="card form danger-card opsi-g">
+        <summary><h3>🧹 Kosongkan Semua Data Toko</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="hint">Menghapus stok (laptop, printer, part) + foto, database CCTV, RAB, nota &amp; servis, serta riwayat paket di perangkat ini. <b>Tetap disimpan:</b> akun login, API Key Gemini/Groq, tema, nama &amp; kode perangkat. Lakukan Export Backup dulu bila perlu.</p>
+        <div class="action-row"><button class="btn danger" id="btnKosongkan" type="button">Kosongkan Semua Data Toko…</button></div>
+      </details>
 
       <div class="app-version"><span id="appVersion">Versi …</span>
         <div class="upd-row"><button class="btn small ghost" id="btnCekUpdate" type="button">🔄 Cek Pembaruan</button><span id="updInfo"></span></div>

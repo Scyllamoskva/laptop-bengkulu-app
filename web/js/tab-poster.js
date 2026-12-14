@@ -701,6 +701,40 @@
     App.show('poster');
     refresh(true);
   }
+  // ---------- Ambil dari Stok (poster satuan) ----------
+  function ambilDariStok() {
+    const list = laptops().filter((x) => x.status !== 'terjual').concat(laptops().filter((x) => x.status === 'terjual'));
+    if (!list.length) { toast('Stok laptop masih kosong'); return; }
+    const row = (it) => {
+      const sub = [App.spekPendek(it), it.status === 'terjual' ? 'TERJUAL' : App.postLabel(it) ? 'diposting ' + App.postLabel(it) : 'belum diposting'].filter(Boolean).join(' • ');
+      return `<button type="button" class="pick-row${it.status === 'terjual' ? ' sold' : ''}" data-id="${esc(it.id)}"><span class="pr-ph" data-ph="${esc(it.id)}"></span>`
+        + `<span class="pr-t"><b>${esc([it.nama, it.kondisi].filter(Boolean).join(' ') || '(tanpa nama)')}</b><small>${esc(sub)}</small></span>`
+        + `<span class="pr-h">${esc(App.rp(it.harga))}</span></button>`;
+    };
+    App.sheet('Ambil dari Stok', '<div class="pick-list"></div>', (el, close) => {
+      const box = el.querySelector('.pick-list'), cari = el.querySelector('#pkCari');
+      const isi = () => {
+        const q = cari.value.trim().toLowerCase();
+        const f = !q ? list : list.filter((it) => [it.nama, it.kondisi, it.sn, App.spekPendek(it)].join(' ').toLowerCase().includes(q));
+        box.innerHTML = f.length ? f.map(row).join('') : '<p class="hint">Tidak ketemu.</p>';
+        // foto kecil dimuat belakangan supaya daftar langsung muncul
+        f.slice(0, 40).forEach(async (it) => {
+          const d = await App.Stok.photo(it); const ph = box.querySelector(`[data-ph="${CSS.escape(it.id)}"]`);
+          if (d && ph) { const img = new Image(); img.alt = ''; img.src = d; ph.replaceWith(img); }
+        });
+      };
+      cari.addEventListener('input', isi);
+      box.addEventListener('click', async (e) => {
+        const b = e.target.closest('.pick-row'); if (!b) return;
+        const it = App.Stok.get(b.dataset.id); if (!it) return;
+        if ((state.nama || '').trim() && !state.editingId && !confirm('Isi form sekarang belum disimpan ke Stok. Ganti dengan unit ini?')) return;
+        close(); await load(it); toast(`"${it.nama}" dimuat ke poster`);
+      });
+      isi();
+    }, { top: '<input id="pkCari" type="search" placeholder="Cari nama, spek, SN…" autocomplete="off">' });
+  }
+  $('#btnAmbilStok').addEventListener('click', ambilDariStok);
+
   function newItem() {
     if (mode !== 'satuan') setMode('satuan');
     state = blank(); photo = null; Store.LaptopPhotos.put('draft', null);

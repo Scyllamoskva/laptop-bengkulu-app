@@ -253,7 +253,11 @@
         items.forEach((it) => App.Stok.remove(it.id));
         close(); setSelMode(false);
         document.dispatchEvent(new CustomEvent('stokchange'));
-        toast(`${items.length} barang dipindah ke Tempat Sampah (bisa dipulihkan 30 hari)`);
+        const ids = items.map((it) => it.id);
+        toast(`${ids.length} barang dipindah ke Tempat Sampah`, () => {
+          let n = 0; ids.forEach((id) => { const x = Store.Laptops.get(id); if (x && x.deletedAt) { delete x.deletedAt; delete x.purgedAt; App.Stok.upsert(x); n++; } });
+          document.dispatchEvent(new CustomEvent('stokchange')); toast(`${n} barang dikembalikan`);
+        });
       });
     });
   });
@@ -845,10 +849,15 @@
       case 'poster': if (App.kat(it) === 'laptop') App.PosterTab.load(it); break;
       case 'wa': App.openWA(App.stokWAText(it)); break;
       case 'nota': App.NotaTab.addFromStok(it); App.show('nota'); break;
-      case 'status':
+      case 'status': {
+        const lama = JSON.parse(JSON.stringify(it));
         it.status = it.status === 'terjual' ? 'ready' : 'terjual';
-        App.Stok.upsert(it); render(); toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY');
+        App.Stok.upsert(it); render();
+        toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY', () => {
+          App.Stok.upsert(lama); render(); document.dispatchEvent(new CustomEvent('stokchange')); toast('Dibatalkan');
+        });
         document.dispatchEvent(new CustomEvent('stokchange')); break;
+      }
       case 'riwayat': App.StokPlus.riwayatSheet(it); break;
       case 'teks': App.Promo.teksSheet([it]); break;
       case 'bukti': App.openWA(App.StokPlus.buktiBeliText(it), (it.sumber && it.sumber.wa) || ''); break;
@@ -879,7 +888,11 @@
         render(); toast('Barang diduplikat'); break;
       }
       case 'del':
-        if (confirmDel(it)) { App.Stok.remove(id); render(); toast('Dipindah ke Tempat Sampah • bisa dipulihkan 30 hari (tab Opsi)'); document.dispatchEvent(new CustomEvent('stokchange')); }
+        if (confirmDel(it)) {
+          App.Stok.remove(id); render();
+          toast('Dipindah ke Tempat Sampah', () => { if (App.Trash) App.Trash.restore('laptop', id); render(); });
+          document.dispatchEvent(new CustomEvent('stokchange'));
+        }
         break;
     }
   }

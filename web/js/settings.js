@@ -16,6 +16,18 @@
   }));
   document.addEventListener('themechange', syncTheme);
   syncTheme();
+  // ukuran huruf aplikasi
+  const syncFz = () => document.querySelectorAll('#fzSeg button').forEach((b) => b.classList.toggle('active', b.dataset.fz === Theme.fz));
+  document.querySelectorAll('#fzSeg button').forEach((b) => b.addEventListener('click', () => { Theme.setFz(b.dataset.fz); toast('Ukuran huruf: ' + b.textContent); }));
+  document.addEventListener('fzchange', syncFz);
+  syncFz();
+
+  // ---------- tab Opsi: ingat bagian mana yang terbuka (default: Backup & Penyimpanan) ----------
+  const OPSI_KEY = 'lb_opsi_buka';
+  const opsiG = [...document.querySelectorAll('#tab-setelan details.opsi-g')];
+  const buka = Store.LS.get(OPSI_KEY, null);
+  if (Array.isArray(buka)) opsiG.forEach((d, i) => { d.open = buka.includes(i); });
+  opsiG.forEach((d) => d.addEventListener('toggle', () => Store.LS.set(OPSI_KEY, opsiG.map((x, i) => (x.open ? i : -1)).filter((i) => i >= 0))));
 
   // ---------- akun & keamanan ----------
   function renderAkun() {
