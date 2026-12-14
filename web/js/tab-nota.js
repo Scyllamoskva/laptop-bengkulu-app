@@ -304,6 +304,12 @@
     if (!isServis(n) && k === 'laptop') n.garansiPilih = it.garansi === 'non' ? 'non' : it.garansi === '3' ? '3' : '1';
     fill(); toast('Ditambahkan ke nota');
   }
+  /** dari kartu Stok (tombol Nota / "Buat Nota" setelah SOLD): nota lama yang sudah tersimpan → mulai nota baru dulu */
+  function dariStok(it) {
+    if (!it) return;
+    if (isServis(n) || (adaIsi() && !belumDisimpan()) || (!adaIsi() && n.id)) { n = blank('jual'); }
+    addFromStok(it);
+  }
   function fromCCTV(d) {
     n = blank('jual');
     Object.assign(n, { nama: d.nama || '', wa: d.wa || '', alamat: d.alamat || '', items: d.items, diskon: d.diskon || 0,
@@ -312,6 +318,34 @@
   }
 
   const bindTxt = (el, k) => el.addEventListener('input', () => { n[k] = el.value; render(); });
+  // ---------- isi pembeli lama: saran nama dari daftar konsumen, nomor WA & alamat ikut terisi ----------
+  const saranBox = $('#nNamaSaran');
+  let saranData = [];
+  function saranTampil() {
+    const q = F.nama.value.trim().toLowerCase();
+    if (q.length < 2 || document.activeElement !== F.nama) { saranBox.hidden = true; return; }
+    const qd = q.replace(/[^0-9]/g, '');
+    saranData = konsumenList().filter((c) => c.wa || c.nama).filter((c) => {
+      const nm = [c.nama].concat(c.names).join(' ').toLowerCase();
+      return nm.split(/\s+/).some((w) => w.startsWith(q)) || nm.includes(q) || (qd.length >= 4 && c.wa.includes(qd));
+    }).filter((c) => !(c.nama.toLowerCase() === q && normWA(F.wa.value) === c.wa)).slice(0, 5);
+    saranBox.innerHTML = saranData.map((c, i) => `<button type="button" data-i="${i}"><b>${esc(c.nama)}</b><small>${c.wa ? esc(fmtWA(c.wa)) : 'tanpa nomor'} • ${c.notas.length} transaksi</small></button>`).join('');
+    saranBox.hidden = !saranData.length;
+  }
+  F.nama.addEventListener('input', saranTampil);
+  F.nama.addEventListener('focus', saranTampil);
+  F.nama.addEventListener('blur', () => setTimeout(() => { saranBox.hidden = true; }, 200));
+  saranBox.addEventListener('pointerdown', (e) => e.preventDefault()); // jangan tutup keyboard sebelum dipilih
+  saranBox.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const c = saranData[+b.dataset.i]; if (!c) return;
+    const akhir = c.notas[0] || {};
+    n.nama = F.nama.value = c.nama;
+    if (c.wa) { n.wa = F.wa.value = '0' + c.wa.replace(/^62/, ''); }
+    if (!String(n.alamat || '').trim() && akhir.alamat) n.alamat = F.alamat.value = akhir.alamat;
+    saranBox.hidden = true; render();
+    toast(`Data ${c.nama} diisi dari transaksi sebelumnya`);
+  });
   bindTxt(F.no, 'no'); bindTxt(F.nama, 'nama'); bindTxt(F.wa, 'wa'); bindTxt(F.alamat, 'alamat'); bindTxt(F.catatan, 'catatan');
   bindTxt(F.unit, 'unit'); bindTxt(F.keluhan, 'keluhan'); bindTxt(F.tindakan, 'tindakan');
   F.tanggal.addEventListener('change', () => { n.tanggal = F.tanggal.value; render(); });
@@ -436,7 +470,26 @@
     n = Object.assign({}, rec);
     fill(); renderRiwayat(); renderFin();
     if (tawar && tawarStok(rec)) return;
-    toast(before ? `Servis ${rec.no} diperbarui (${rec.statusKerja} • ${rec.statusBayar})` : `Servis ${rec.no} disimpan • status bisa diperbarui kapan saja`);
+    const baruSelesai = rec.statusKerja === 'SELESAI' && (!before || before.statusKerja !== 'SELESAI') && String(rec.wa || '').trim();
+    toast(before ? `Servis ${rec.no} diperbarui (${rec.statusKerja} • ${rec.statusBayar})` : `Servis ${rec.no} disimpan • status bisa diperbarui kapan saja`,
+      null, baruSelesai ? { teks: 'Kabari WA', fn: () => kabariSelesai(rec) } : null);
+  }
+
+  /** Pesan WA ke pelanggan servis: unit sudah selesai & bisa diambil (dikirim manual lewat WhatsApp) */
+  function teksSelesai(x) {
+    const unit = [PERANGKAT[x.perangkat] || 'Unit', x.unit].filter(Boolean).join(' ');
+    const total = num(x.total), sudah = x.statusBayar === 'LUNAS' ? total : x.statusBayar === 'DP' ? Math.min(total, num(x.bayar)) : 0;
+    const L = [`Halo ${String(x.nama || '').trim() || 'Kak'}, ${unit} yang diservis di ${App.TOKO.nama} sudah *SELESAI* dan bisa diambil. 🙏`, ''];
+    if (x.tindakan) L.push(`🔧 Pengerjaan: ${x.tindakan}`);
+    L.push(`🧾 No. Servis: ${x.no}`);
+    if (total) L.push(sudah >= total ? `💰 Total: ${rp(total)} (LUNAS)` : `💰 Total: ${rp(total)}${sudah ? ` • sudah dibayar ${rp(sudah)}` : ''} • sisa *${rp(total - sudah)}*`);
+    if (Number(x.garansiServis)) L.push(`🛡️ Garansi servis ${Number(x.garansiServis)} hari mulai saat diambil`);
+    L.push('', 'Terima kasih 🙏', `${App.TOKO.nama} • ${App.TOKO.wa}`);
+    return L.join('\n');
+  }
+  function kabariSelesai(x) {
+    if (!String(x.wa || '').trim()) { toast('Nomor WA pelanggan belum diisi'); return; }
+    App.openWA(teksSelesai(x), x.wa);
   }
 
   /** Tawarkan update stok setelah transaksi LUNAS: laptop → TERJUAL, printer/part → kurangi qty (selalu minta konfirmasi) */
@@ -571,17 +624,29 @@
       <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}${st}
         <div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div>
         ${vd ? `<div class="vr">Dibatalkan ${esc(new Date(x.voidedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : `<div class="gl">${gl}</div>`}</div>
+      ${!vd && isServis(x) && x.statusKerja === 'SELESAI' && x.wa ? '<button class="btn small green" data-a="kabari" title="Kirim WA: servis selesai, bisa diambil">Kabari WA</button>' : ''}
       <button class="btn small ghost" data-a="buka">${isServis(x) && !vd ? 'Buka / Update' : 'Buka'}</button>
       ${vd ? '' : '<button class="btn small danger" data-a="void" title="Batalkan nota (VOID)">VOID</button>'}</div>`;
+  }
+  /** teks yang dicari di riwayat: nomor, pembeli, WA, barang + SN, unit & keluhan servis */
+  const teksCari = (x) => [x.no, x.nama, x.wa, App.waNumber(x.wa || ''), x.alamat, x.unit, x.keluhan, x.tindakan, x.catatan,
+    ...(x.items || []).map((it) => `${it.nama || ''} ${it.sn || ''}`)].join(' ').toLowerCase();
+  function cocokCari(x, q) {
+    if (!q) return true;
+    const t = teksCari(x);
+    return q.split(/\s+/).filter(Boolean).every((k) => t.includes(k) || (/^\d{6,}$/.test(k) && t.includes(App.waNumber(k))));
   }
   function renderRiwayat() {
     const hist = Store.LS.get(HIST_KEY, []);
     const f = $('#nRwFilter').value;
-    const list = hist.map((x, i) => [x, i]).filter(([x]) => !f || (f === 'jual' ? !isServis(x) : f === 'servis' ? isServis(x) : isServis(x) && !notaVoid(x) && x.statusKerja !== 'DIAMBIL'));
+    const q = $('#nRwCari').value.trim().toLowerCase();
+    const list = hist.map((x, i) => [x, i]).filter(([x]) => (!f || (f === 'jual' ? !isServis(x) : f === 'servis' ? isServis(x) : isServis(x) && !notaVoid(x) && x.statusKerja !== 'DIAMBIL')) && cocokCari(x, q));
     if (!$('#nKsPane').hidden) renderKonsumen();
-    $('#nRiwayat').innerHTML = list.length ? list.slice(0, 80).map(([x, i]) => riwayatHTML(x, i)).join('') : `<p class="hint">Belum ada ${f.startsWith('servis') ? 'servis' : 'nota'} tersimpan.</p>`;
+    $('#nRiwayat').innerHTML = list.length ? (q ? `<p class="hint">${list.length} cocok dengan "${esc(q)}"</p>` : '') + list.slice(0, 80).map(([x, i]) => riwayatHTML(x, i)).join('')
+      : `<p class="hint">${q ? `Tidak ada nota yang cocok dengan "${esc(q)}".` : `Belum ada ${f.startsWith('servis') ? 'servis' : 'nota'} tersimpan.`}</p>`;
   }
   $('#nRwFilter').addEventListener('change', renderRiwayat);
+  $('#nRwCari').addEventListener('input', renderRiwayat);
 
   // ---------- ringkasan keuangan bulanan (hanya transaksi aktif & LUNAS) ----------
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -659,6 +724,7 @@
     const i = +b.closest('.riwayat-item').dataset.i;
     const hist = Store.LS.get(HIST_KEY, []);
     const x = hist[i]; if (!x) return;
+    if (b.dataset.a === 'kabari') { kabariSelesai(x); return; }
     if (b.dataset.a === 'buka') {
       n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
       // nota penjualan dibuka sebagai salinan (simpan = nota baru); servis aktif tetap record yang sama (simpan = update status)
@@ -765,5 +831,14 @@
   document.addEventListener('datarestored', () => { const d = Store.LS.get(DRAFT_KEY, {}) || {}; n = normalize(Object.assign(blank(d.jenis), d)); fill(); renderRiwayat(); finInit(); renderFin(); });
   document.addEventListener('syncapplied', () => { renderRiwayat(); finInit(); renderFin(); renderItems(); });
 
-  App.NotaTab = { addFromStok, fromCCTV, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
+  /** buka satu nota dari Cari Semua */
+  function bukaId(id) { const x = Store.LS.get(HIST_KEY, []).find((h) => h.id === id); if (x) { App.show('nota'); bukaNota(x); } }
+  /** pintasan "Nota Baru" di ikon aplikasi: nota yang belum disimpan tidak dihapus */
+  function baru() {
+    App.show('nota');
+    if (adaIsi() && belumDisimpan()) toast('Masih ada nota yang belum disimpan', null, { teks: 'Nota Baru', fn: () => { n = blank('jual'); fill(); window.scrollTo(0, 0); } });
+    else if (adaIsi() || isServis(n)) { n = blank('jual'); fill(); }
+    window.scrollTo(0, 0);
+  }
+  App.NotaTab = { addFromStok, dariStok, baru, fromCCTV, bukaId, teksCari, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
 })();

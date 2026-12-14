@@ -152,7 +152,7 @@
       for (const k of await Store.LaptopPhotos.keys()) await Store.LaptopPhotos.del(k);
       Store.LS.set('lb_cctv_db_v1', []);
       Store.LS.set('lb_nota_riwayat', []);
-      ['lb_cctv_rab_v2', 'lb_nota_draft', 'lb_poster_draft', 'lb_grid_sel', 'dev_last_packet', 'dev_peers', 'dev_received_ids'].forEach((k) => Store.LS.del(k));
+      ['lb_cctv_rab_v2', 'lb_cctv_rab_riwayat', 'lb_nota_draft', 'lb_poster_draft', 'lb_grid_sel', 'dev_last_packet', 'dev_peers', 'dev_received_ids'].forEach((k) => Store.LS.del(k));
       Store.LS.set('dev_changes', []); Store.LS.set('dev_sync_log', []); Store.LS.set('dev_pending_photos', []);
       // nomor paket (seq) tetap naik agar perangkat lain tidak menganggap paket berikutnya sebagai paket lama
       const s = Store.LS.get('dev_sync_state', {}) || {};
@@ -272,4 +272,10 @@
 
   document.addEventListener('tabshow', (e) => { if (e.detail === 'setelan') { renderAkun(); renderStorage(); } });
   document.addEventListener('authready', renderAkun);
+  // geser kiri/kanan pindah tab (per perangkat)
+  const gt = $('#setGeserTab');
+  if (gt) {
+    gt.checked = Store.LS.get('dev_geser_tab', true) !== false;
+    gt.addEventListener('change', () => { Store.LS.set('dev_geser_tab', gt.checked); App.toast(gt.checked ? 'Geser layar untuk pindah menu: aktif' : 'Geser layar untuk pindah menu: mati'); });
+  }
 })();

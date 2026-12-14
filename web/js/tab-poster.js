@@ -55,6 +55,11 @@
     scaler.style.transform = `scale(${k})`;
     wrap.style.height = Math.round((preview.offsetHeight || 1440) * k) + 'px';
   }
+  // ketuk pratinjau → lihat layar penuh & zoom
+  wrap.setAttribute('role', 'button'); wrap.setAttribute('tabindex', '0'); wrap.setAttribute('aria-label', 'Lihat poster layar penuh');
+  const bukaPenuh = () => { if (preview.offsetHeight) App.lihatPenuh(preview, 1080); };
+  wrap.addEventListener('click', bukaPenuh);
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bukaPenuh(); } });
   let rT;
   function refresh(immediate) {
     clearTimeout(rT);
@@ -758,6 +763,11 @@
     batchSel = []; saveBatchSel(); if (mode === 'batch') renderBatchList();
   });
   App.PosterTab = {
+    /** pintasan "Poster Baru" di ikon aplikasi: form yang sudah berisi tidak langsung dihapus */
+    baru() {
+      App.show('poster'); if (mode !== 'satuan') setMode('satuan'); window.scrollTo(0, 0);
+      if (!isBlank()) toast('Form poster masih berisi', null, { teks: 'Form Baru', fn: () => $('#btnResetPoster').click() });
+    },
     load, newItem, finalize,
     get mode() { return mode; },
     get state() { return state; },
