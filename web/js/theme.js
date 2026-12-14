@@ -33,13 +33,32 @@
   // aktifkan transisi halus setelah tampilan pertama selesai (agar tidak beranimasi saat dibuka)
   window.addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('theme-anim'), 300));
 
+  // ---------- ukuran huruf aplikasi (tidak mengubah poster, nota & RAB) ----------
+  const FZ_MIRROR = 'lb_fz', FZ = { kecil: 0.9, normal: 1, besar: 1.12, jumbo: 1.25 };
+  let fz = 'normal';
+  try { fz = localStorage.getItem(FZ_MIRROR) || 'normal'; } catch (e) { /* abaikan */ }
+  function applyFz() { document.documentElement.style.setProperty('--fz', String(FZ[fz] || 1)); }
+  function setFz(v, simpan) {
+    fz = FZ[v] ? v : 'normal';
+    try { localStorage.setItem(FZ_MIRROR, fz); } catch (e) { /* abaikan */ }
+    if (simpan !== false && window.Store && Store.LS) Store.LS.set('lb_ukuran_huruf', fz);
+    applyFz();
+    document.dispatchEvent(new CustomEvent('fzchange', { detail: fz }));
+  }
+  applyFz();
+
   window.Theme = {
+    get fz() { return fz; },
+    setFz,
     get pref() { return pref; },
     get current() { return effective(); },
     set, apply,
     toggle() { set(effective() === 'dark' ? 'light' : 'dark'); },
     /** setelah IndexedDB siap: ambil pilihan tema tersimpan */
-    sync() { const p = window.Store && Store.LS.get('lb_tema', null); if (p && p !== pref) { pref = p; try { localStorage.setItem(MIRROR, p); } catch (e) { /* abaikan */ } } apply(); },
+    sync() {
+      const p = window.Store && Store.LS.get('lb_tema', null); if (p && p !== pref) { pref = p; try { localStorage.setItem(MIRROR, p); } catch (e) { /* abaikan */ } } apply();
+      const f = window.Store && Store.LS.get('lb_ukuran_huruf', null); if (f && f !== fz) setFz(f, false);
+    },
   };
   apply();
 })();

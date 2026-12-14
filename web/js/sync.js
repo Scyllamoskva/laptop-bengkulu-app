@@ -424,6 +424,7 @@
     if (!text) return;
     if (text.startsWith('ERR:')) { toast('Gagal membuka file: ' + text.slice(4)); return; }
     App.show('setelan');
+    const sc = document.getElementById('syncCard'); if (sc && 'open' in sc) sc.open = true;
     importFlow({ text: async () => text });
   }
   window.__lbOpenFile = openFromApp;

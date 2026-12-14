@@ -22,7 +22,8 @@
       fatal('Penyimpanan HP tidak bisa dibuka (' + (e && e.message ? e.message : e) + '). Tutup lalu buka lagi aplikasi.');
       return;
     }
-    try { for (const src of SCRIPTS) await load(src); } catch (e) { console.error(e); fatal(e.message); }
+    try { for (const src of SCRIPTS) await load(src); } catch (e) { console.error(e); fatal(e.message); return; }
+    try { if (window.App && App.restoreTab) App.restoreTab(); } catch (e) { console.error(e); }
   })();
   // Versi web (PWA): service worker hanya untuk aset statis agar bisa dibuka offline. Tidak dipakai di aplikasi Android.
   const inApp = !!(window.AndroidBridge && window.AndroidBridge.isApp);
