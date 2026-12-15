@@ -21,7 +21,8 @@
   /** keterangan kecil di kartu stok ('' untuk stok sendiri / sudah laku) */
   function tag(it) {
     if (!diBos(it) || !App.tersedia(it)) return '';
-    return `<span class="lok ${perluCek(it) ? 'basi' : ''}">🏪 Toko Bos • dicek ${labelCek(it)}${perluCek(it) ? ' • perlu cek' : ''}</span>`;
+    const atas = Number(it.hargaBos) > 0 && Number(it.harga) > Number(it.hargaBos);
+    return `<span class="lok ${perluCek(it) ? 'basi' : ''}">🏪 Toko Bos • dicek ${labelCek(it)}${perluCek(it) ? ' • perlu cek' : ''}</span>${atas ? '<span class="lok atas owner-only">Harga lu di atas toko bos</span>' : ''}`;
   }
 
   function tandaiDicek(ids) {
@@ -58,7 +59,7 @@
       .map((id) => App.Stok.get(id)).filter(Boolean);
     const jam = last ? new Date(last.at).toLocaleString('id-ID', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
-    App.sheet('Cek Stok ke Toko Bos', semua.length ? `
+    App.sheet('Cek Stok ke Toko Bos', `${App.Brosur && !App.modePosting() ? '<div class="br-entry"><span>Bos kirim brosur terbaru?</span><button type="button" class="btn green small" id="cbBrosur">📑 Cocokkan Brosur</button></div>' : ''}` + (semua.length ? `
       <p class="hint"><b>${semua.length}</b> barang tersedia di toko bos${perlu.length ? ` • <b>${perlu.length}</b> belum dicek lebih dari ${batasHari()} hari` : ' • semua masih baru dicek'}.</p>
       <div class="chips" id="cbPilih">
         ${ids && ids.length ? `<button type="button" class="chip-btn" data-p="custom">Yang mau dikirim (${ids.length})</button>` : ''}
@@ -78,8 +79,9 @@
       <div class="cb-list" id="cbList"></div>
       <div class="action-row mt"><button type="button" class="btn navy" id="cbSimpan">💾 Simpan Hasil Cek</button></div>`
       : `<p class="hint">Belum ada barang yang ditandai <b>Toko Bos</b>.</p>
-      <p class="hint">Tandai lewat <b>Edit</b> barang (Lokasi Stok), atau sekaligus lewat <b>Pilih</b> → <b>Ubah</b> di tab Stok.</p>`,
+      <p class="hint">Tandai lewat <b>Edit</b> barang (Lokasi Stok), atau sekaligus lewat <b>Pilih</b> → <b>Ubah</b> di tab Stok.</p>`),
     (root, close) => {
+      const bb = root.querySelector('#cbBrosur'); if (bb) bb.addEventListener('click', () => App.Brosur.buka());
       if (!semua.length) return;
       const q = (s) => root.querySelector(s);
       q('#cbHari').value = String(batasHari());

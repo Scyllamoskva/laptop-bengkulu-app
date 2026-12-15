@@ -1,1 +1,1 @@
-{"version": "1.18.1", "label": "Unit yang laku di toko bos tidak dihitung sebagai penjualan lu di rekap 7 hari; tombol SOLD di unit toko bos tanya siapa yang jual", "build": 32}
+{"version": "1.19.0", "label": "Cocokkan Brosur Bos: brosur terbaru dicocokkan dengan stok toko bos (unit cocok, mirip, mungkin laku, baru), modal = harga brosur minus potongan, tanda untung tipis/rugi dan harga di atas toko bos", "build": 33}

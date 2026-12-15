@@ -223,7 +223,7 @@
   const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
   const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // tabel harga CCTV yang padat butuh waktu baca lebih lama sebelum pindah ke Groq
-  const TIMEOUT_MS = { stok: 45000, cctv: 60000, sn: 30000 };
+  const TIMEOUT_MS = { stok: 45000, cctv: 60000, sn: 30000, brosur: 60000 };
   let curTimeout = TIMEOUT_MS.stok;
   // pindahkan kunci lama (satu kolom) ke kolom Gemini
   (function migrateOldKey() {
@@ -245,6 +245,9 @@
     stok: `Foto ini berisi spesifikasi atau label laptop (bisa beberapa unit). Baca semua teks yang terlihat lalu kembalikan HANYA JSON array tanpa penjelasan, dengan format:
 [{"nama":"Merek Seri Model","kondisi":"(2ND) atau kosong","deskripsi":"1 kalimat keunggulan singkat dalam bahasa Indonesia","garansi":"1 Bulan | 3 Bulan | Non Garansi (kosongkan jika tidak tertulis)","harga_modal":0,"harga_jual":0,"specs":[{"label":"Prosesor","value":"..."},{"label":"Grafis","value":"..."},{"label":"RAM","value":"..."},{"label":"Penyimpanan","value":"..."},{"label":"Layar","value":"..."},{"label":"Keyboard/OS","value":"..."},{"label":"Fitur & Port","value":"..."}]}]
 Harga ditulis sebagai angka rupiah tanpa titik. Harga yang tertulis di foto adalah harga beli/MODAL: isi ke harga_modal, dan biarkan harga_jual 0 (harga jual diisi sendiri oleh toko). Hilangkan baris spesifikasi yang tidak diketahui.`,
+    brosur: `Foto ini brosur/katalog harga laptop dari sebuah toko (bisa banyak unit dalam satu foto). Baca SETIAP unit laptop yang ada, satu objek per unit (jangan gabungkan unit yang namanya sama tapi speknya beda), lalu kembalikan HANYA JSON array tanpa penjelasan, dengan format:
+[{"nama":"Merek Seri Model persis seperti tertulis, tanpa kata LAPTOP","prosesor":"persis seperti tertulis, mis. INTEL CORE I5 GEN 8 atau AMD RYZEN 5 PRO 4650U","ram":"mis. 8GB","penyimpanan":"mis. 256GB SSD","fitur":"fitur lain dipisah koma, mis. Touchscreen, Fingerprint (boleh kosong)","harga":0}]
+Harga = harga yang tertulis di brosur, angka rupiah utuh tanpa titik (Rp4.200.000 jadi 4200000). Abaikan logo, alamat, nomor WA dan tulisan promosi. Kolom yang tidak tertulis dikosongkan, jangan ditebak.`,
     cctv: `Foto ini adalah daftar harga (pricelist) produk CCTV dari distributor. Kolom "K.I.B" (atau harga dealer/modal) adalah harga modal, kolom "USER" (atau harga konsumen/SRP) adalah harga jual. Baca semua baris produk lalu kembalikan HANYA JSON array tanpa penjelasan, dengan format:
 [{"merek":"...","kode":"kode/tipe produk persis seperti tertulis, mis. DS-2CE16D0T-EXIPF (kosongkan jika tidak ada)","tipe":"Kamera|DVR|NVR|HDD|Kabel|Konektor|Power Supply|Aksesoris|Monitor|Jasa|Lainnya","nama_barang":"nama produk lengkap","harga_modal":0,"harga_jual_default":0,"satuan":"unit"}]
 Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan, misal 250 atau 250K, ubah ke 250000). Jika merek tertulis di judul tabel, isi merek untuk semua baris di bawahnya. Kolom yang kosong/tidak terbaca isi 0, jangan ditebak.`,
@@ -588,5 +591,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
 
   const normKey = (v) => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  Object.assign(App, { readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  Object.assign(App, { PROMPT_BROSUR: PROMPTS.brosur, readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();

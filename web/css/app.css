@@ -1457,3 +1457,25 @@ html[data-theme=dark] .calon-bn.on { background: #422006; border-color: #B45309;
 html[data-theme=dark] .rw-st.lama { background: #422006; color: #FCD34D; }
 html[data-theme=dark] .tur { background: var(--card); }
 html[data-theme=dark] .n-bar { background: #1E3A8A; }
+
+/* Cocokkan Brosur Bos (1.19.0) */
+.br-entry { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: var(--soft, #EEF3FF); font-weight: 600; }
+.br-list { border-top: 1px solid var(--line); margin-bottom: 6px; }
+.br-row { padding: 10px 2px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.br-harga { display: flex; flex-direction: column; gap: 2px; font-size: calc(13.5px * var(--fz, 1)); }
+.br-harga small { color: var(--muted); }
+.br-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.br-tag { font-size: calc(12px * var(--fz, 1)); font-weight: 700; border-radius: 6px; padding: 2px 7px; }
+.br-tag.rugi { background: #FDE2E2; color: #B91C1C; }
+.br-tag.tipis { background: #FFE3B3; color: #8A4B00; }
+.br-tag.atas { background: #E0F2FE; color: #075985; }
+.br-ctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.br-pot { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fz, 1)); margin: 0; }
+.br-pot input { width: 110px; margin: 0; }
+.br-sama { font-weight: 700; }
+.lok.atas { color: #0369A1; }
+html[data-theme=dark] .br-entry { background: rgba(148,163,184,.12); }
+html[data-theme=dark] .br-tag.rugi { background: #7F1D1D; color: #fff; }
+html[data-theme=dark] .br-tag.tipis { background: #B7791F; color: #fff; }
+html[data-theme=dark] .br-tag.atas { background: #075985; color: #fff; }
+html[data-theme=dark] .lok.atas { color: #7DD3FC; }
