@@ -8,6 +8,7 @@
   const VIEW_KEY = 'dev_stok_view', KAT_KEY = 'dev_stok_kat', SORT_KEY = 'dev_stok_sort', GROUP_KEY = 'dev_stok_group';
   const VIEWS = ['detail', 'grid', 'list'];
   const SORTS = { baru: 'Baru ditambahkan', masuk: 'Tanggal masuk (terbaru)', lama: 'Paling lama di stok', brand: 'Brand (A–Z)', murah: 'Harga termurah', mahal: 'Harga termahal' };
+  const SORT_PENDEK = { baru: 'Terbaru', masuk: 'Tgl masuk', lama: 'Terlama', brand: 'Brand', murah: 'Termurah', mahal: 'Termahal' };
   const DAY = 864e5;
   const ARSIP_HARI = 14; // unit laptop terjual lebih dari 14 hari pindah ke "Arsip Terjual"
   const SF_KEY = 'dev_stok_f';
@@ -64,10 +65,11 @@
     list.classList.toggle('as-list', view === 'list');
     list.classList.toggle('as-grid', view === 'grid');
     $('#stokSort').value = sortBy;
+    $('#stokSortLbl').textContent = SORT_PENDEK[sortBy] || 'Urutkan';
     $('#stokGroup').checked = groupBrand;
   }
   $('#stokSort').innerHTML = Object.entries(SORTS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  $('#stokSort').addEventListener('change', (e) => { sortBy = e.target.value; Store.LS.set(SORT_KEY, sortBy); render(); });
+  $('#stokSort').addEventListener('change', (e) => { sortBy = e.target.value; Store.LS.set(SORT_KEY, sortBy); $('#stokSortLbl').textContent = SORT_PENDEK[sortBy] || 'Urutkan'; render(); });
   $('#stokGroup').addEventListener('change', (e) => { groupBrand = e.target.checked; Store.LS.set(GROUP_KEY, groupBrand); render(); });
   $('#stokKat').addEventListener('click', (e) => {
     const b = e.target.closest('.chip-btn'); if (!b) return;
@@ -75,7 +77,8 @@
   });
   $('#stokView').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
-    view = b.dataset.v; Store.LS.set(VIEW_KEY, view); syncControls(); render();
+    // satu tombol: ketuk tombol yang tampil untuk ganti ke tampilan berikutnya
+    view = b.dataset.v === view ? VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length] : b.dataset.v; Store.LS.set(VIEW_KEY, view); syncControls(); render();
   });
 
   function specSummary(it) {

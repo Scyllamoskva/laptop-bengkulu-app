@@ -318,11 +318,11 @@
         </div>
         <div class="stok-bar">
           <button type="button" class="sb-btn" id="stokFilterBtn" aria-expanded="false" aria-controls="stokAdv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span><span class="sb-n" id="sfCount" hidden></span></button>
-          <label class="sb-sort"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><select id="stokSort" aria-label="Urutkan"></select></label>
-          <div class="seg mini sb-view" id="stokView" role="group" aria-label="Tampilan">
-            <button type="button" data-v="detail" aria-label="Tampilan detail" title="Detail"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg></button>
-            <button type="button" data-v="grid" aria-label="Tampilan grid" title="Grid"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
-            <button type="button" data-v="list" aria-label="Tampilan list" title="List"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+          <label class="sb-btn sb-sort"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span id="stokSortLbl">Urutkan</span><select id="stokSort" aria-label="Urutkan"></select></label>
+          <div class="sb-view" id="stokView" role="group" aria-label="Tampilan, ketuk untuk ganti">
+            <button type="button" data-v="detail" aria-label="Tampilan detail" title="Detail"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span>Detail</span></button>
+            <button type="button" data-v="grid" aria-label="Tampilan grid" title="Grid"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span>Grid</span></button>
+            <button type="button" data-v="list" aria-label="Tampilan list" title="List"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>List</span></button>
           </div>
           <button type="button" class="sb-btn" id="stokPilih" aria-label="Pilih beberapa barang"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>Pilih</span></button>
         </div>
@@ -343,10 +343,9 @@
             <button type="button" class="btn ghost small" id="sfReset">Reset Filter</button>
           </div>
         </details>
-        <button class="btn navy cta-main" id="btnTambahStok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Tambah Barang</button>
+        <div class="add-row"><button class="btn navy cta-main" id="btnTambahStok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Tambah Barang</button><button class="btn ghost cta-imp" type="button" id="btnImporCepat" aria-expanded="false" aria-controls="stokImport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Impor</button></div>
         <div class="quick-row">
           <button class="qb" type="button" id="btnCekBos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v8h14v-8"/><path d="m9 15 2 2 4-4"/></svg><span>Cek ke Bos</span></button>
-          <button class="qb" type="button" id="btnImporCepat" aria-expanded="false" aria-controls="stokImport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Impor</span></button>
           <button class="qb btn-eye mini" type="button"></button>
           <button class="qb owner-only" type="button" id="btnPemasok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg><span>Pemasok</span></button>
         </div>
