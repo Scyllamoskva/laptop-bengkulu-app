@@ -1,1 +1,1 @@
-{"version": "1.19.0", "label": "Cocokkan Brosur Bos: brosur terbaru dicocokkan dengan stok toko bos (unit cocok, mirip, mungkin laku, baru), modal = harga brosur minus potongan, tanda untung tipis/rugi dan harga di atas toko bos", "build": 33}
+{"version": "1.20.0", "label": "Cocokkan Brosur Bos (stok toko bos dicocokkan dengan brosur terbaru, modal = harga brosur minus potongan), backup otomatis harian ke Download/LaptopBengkulu/AutoBackup (7 hari terakhir), peringatan harga di bawah modal / untung tipis saat simpan barang dan bikin nota", "build": 34}

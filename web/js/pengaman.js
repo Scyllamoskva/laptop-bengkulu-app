@@ -95,6 +95,56 @@
   document.addEventListener('unlocked', () => setTimeout(maybeRemind, 1500));
 
   // =====================================================================
+  // 1b. BACKUP OTOMATIS HARIAN → Download/LaptopBengkulu/AutoBackup (7 file terakhir)
+  //     Jaga-jaga kalau aplikasi harus dipasang ulang: file di Download tidak ikut terhapus.
+  // =====================================================================
+  const AUTO = { on: 'dev_autobk_on', last: 'dev_autobk_last', keep: 7 };
+  const autoOn = () => Store.LS.get(AUTO.on, true) !== false;
+  const bisaAuto = () => !!(window.AndroidBridge && window.AndroidBridge.saveAutoBackup);
+  const tglHari = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let autoBusy = false;
+  /** jalankan backup otomatis bila hari ini belum; force = abaikan jadwal (mis. tombol uji) */
+  async function autoBackup(force) {
+    if (!bisaAuto() || autoBusy) return 'NA';
+    if (!force && !autoOn()) return 'OFF';
+    if (!adaData() || !(App.Auth && App.Auth.unlocked) || (App.modePosting && App.modePosting())) return 'SKIP';
+    const day = tglHari(), l = Store.LS.get(AUTO.last, null);
+    if (!force && l && l.day === day && (l.ok || Date.now() - l.t < 36e5)) return 'DONE'; // gagal → coba lagi paling cepat 1 jam
+    autoBusy = true;
+    let res;
+    try {
+      const text = await App.Backup.json();
+      const msg = String(window.AndroidBridge.saveAutoBackup(text, `AutoBackup_LaptopBengkulu_${day}.json`, AUTO.keep));
+      res = { t: Date.now(), day, ok: msg === 'OK', kb: Math.round(text.length / 1024) };
+      if (msg !== 'OK') res.msg = msg.slice(0, 120);
+    } catch (e) { res = { t: Date.now(), day, ok: false, msg: String(e && e.message || e).slice(0, 120) }; }
+    finally { autoBusy = false; }
+    Store.LS.set(AUTO.last, res);
+    renderAutoInfo();
+    return res.ok ? 'OK' : res.msg;
+  }
+  function renderAutoInfo() {
+    const box = $('#autoBkBox'); if (!box) return;
+    box.hidden = !bisaAuto();
+    $('#setAutoBk').checked = autoOn();
+    const l = Store.LS.get(AUTO.last, null), el = $('#autoBkInfo');
+    if (!autoOn()) { el.className = 'bk-info'; el.textContent = 'Backup otomatis mati.'; return; }
+    if (!l) { el.className = 'bk-info'; el.textContent = 'Backup otomatis pertama dibuat saat aplikasi dibuka berikutnya.'; return; }
+    const ukuran = l.kb >= 1024 ? (l.kb / 1024).toFixed(1).replace('.', ',') + ' MB' : (l.kb || 0) + ' KB';
+    el.className = 'bk-info' + (l.ok ? '' : ' warn');
+    el.innerHTML = l.ok ? `✅ Backup otomatis terakhir <b>${hariLalu(l.t)}</b> (${ukuran})` : `⚠️ Backup otomatis gagal ${hariLalu(l.t)}: ${esc(l.msg || '')}`;
+  }
+  $('#setAutoBk').addEventListener('change', (e) => {
+    Store.LS.set(AUTO.on, e.target.checked);
+    renderAutoInfo();
+    toast(e.target.checked ? 'Backup otomatis harian aktif' : 'Backup otomatis dimatikan');
+    if (e.target.checked) autoBackup();
+  });
+  document.addEventListener('unlocked', () => setTimeout(() => autoBackup(), 4000));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => autoBackup(), 4000); });
+  App.AutoBackup = { run: autoBackup, KEY: AUTO };
+
+  // =====================================================================
   // 2. TEMPAT SAMPAH (30 hari)
   // =====================================================================
   const TRASH_DAYS = 30;
@@ -316,8 +366,8 @@
   App.Update = { check: checkUpdate, cmpVer };
 
   // ---------- mulai ----------
-  renderBackupInfo(); renderTrashInfo(); syncIdle();
-  document.addEventListener('tabshow', (e) => { if (e.detail === 'setelan') { renderBackupInfo(); renderTrashInfo(); syncIdle(); } });
+  renderBackupInfo(); renderTrashInfo(); syncIdle(); renderAutoInfo();
+  document.addEventListener('tabshow', (e) => { if (e.detail === 'setelan') { renderBackupInfo(); renderTrashInfo(); syncIdle(); renderAutoInfo(); } });
   setTimeout(() => { autoPurge().catch((e) => console.warn('autoPurge', e)); }, 3000);
   if (App.Auth && App.Auth.unlocked) { setTimeout(maybeRemind, 1500); setTimeout(autoCheck, 4000); }
 })();

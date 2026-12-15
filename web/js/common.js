@@ -591,5 +591,18 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
 
   const normKey = (v) => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
-  Object.assign(App, { PROMPT_BROSUR: PROMPTS.brosur, readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  /** cek laba 1 barang → { k: 'rugi' | 'tipis' | null, laba }. "Tipis" cuma untuk laptop (batasnya sama dengan Cocokkan Brosur, bawaan Rp 150.000). */
+  function cekLaba(jual, modal, kat) {
+    jual = Number(jual) || 0; modal = Number(modal) || 0;
+    if (!(jual > 0 && modal > 0)) return { k: null, laba: 0 };
+    const laba = jual - modal;
+    if (laba < 0) return { k: 'rugi', laba };
+    const o = Store.LS.get('lb_brosur_opt', {}) || {};
+    const tipis = o.tipis != null && Number(o.tipis) >= 0 ? Number(o.tipis) : 150000;
+    if ((kat || 'laptop') === 'laptop' && laba < tipis) return { k: 'tipis', laba };
+    return { k: null, laba };
+  }
+  /** peringatan modal hanya untuk pemilik (bukan saat modal disembunyikan / Mode Posting) */
+  const lihatModal = () => !document.body.classList.contains('hide-modal') && !(App.modePosting && App.modePosting());
+  Object.assign(App, { cekLaba, lihatModal, PROMPT_BROSUR: PROMPTS.brosur, readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();

@@ -1479,3 +1479,14 @@ html[data-theme=dark] .br-tag.rugi { background: #7F1D1D; color: #fff; }
 html[data-theme=dark] .br-tag.tipis { background: #B7791F; color: #fff; }
 html[data-theme=dark] .br-tag.atas { background: #075985; color: #fff; }
 html[data-theme=dark] .lok.atas { color: #7DD3FC; }
+
+/* 1.19.0: peringatan modal (form barang & nota) */
+.laba-tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:.82em; font-weight:700; }
+.laba-tag.rugi { background:#FDE7EA; color:#B42318; }
+.laba-tag.tipis { background:#FFF4E5; color:#7A4B00; }
+.laba-warn { margin:6px 0 2px; font-size:calc(13px * var(--fz, 1)); display:grid; gap:4px; }
+.laba-warn > div { padding:6px 10px; border-radius:10px; }
+.laba-warn .rugi { background:#FDE7EA; color:#B42318; }
+.laba-warn .tipis { background:#FFF4E5; color:#7A4B00; }
+html[data-theme=dark] .laba-tag.rugi, html[data-theme=dark] .laba-warn .rugi { background:#3F1A1E; color:#F9B4BC; }
+html[data-theme=dark] .laba-tag.tipis, html[data-theme=dark] .laba-warn .tipis { background:#3A2E16; color:#F7D9A0; }

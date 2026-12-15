@@ -514,6 +514,7 @@
 
         <div class="form-head mt"><h3 id="nItemsJudul">Barang / Jasa</h3></div>
         <div id="nItems"></div>
+        <div id="nLabaWarn" class="laba-warn owner-only" hidden></div>
         <div class="action-row">
           <button class="btn small navy" id="nAddItem" type="button">+ Item Manual</button>
           <select id="nPilihStok" class="grow"><option value="">+ Ambil dari Stok...</option></select>
@@ -698,6 +699,11 @@
           <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
         </div>
         <p class="hint"><b>Backup ke Google Drive</b> membuka menu Bagikan: pilih <b>Drive</b> (Simpan ke Drive), lalu pilih folder. Bisa juga ke Gmail / WA sendiri.</p>
+        <div id="autoBkBox" hidden>
+          <label class="switch-row"><span><b>Backup otomatis harian</b><small>Sekali sehari saat aplikasi dibuka, ke folder Download/LaptopBengkulu/AutoBackup. Disimpan 7 hari terakhir.</small></span>
+            <input type="checkbox" id="setAutoBk" class="tgl" checked></label>
+          <div class="bk-info" id="autoBkInfo"></div>
+        </div>
         <label class="switch-row"><span><b>Pengingat backup mingguan</b><small>Muncul saat aplikasi dibuka bila sudah 7 hari belum backup (perangkat ini saja)</small></span>
           <input type="checkbox" id="setBackupRemind" class="tgl" checked></label>
       </details>
