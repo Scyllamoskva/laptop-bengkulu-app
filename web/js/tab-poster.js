@@ -298,7 +298,7 @@
   }
   const testiWAText = () => `⭐ *TESTIMONI PELANGGAN LAPTOP BENGKULU* ⭐\n\n"${testi.teks || ''}"\n— ${testi.nama || ''}${testi.kota ? ', ' + testi.kota : ''}${testi.unit ? ' (membeli ' + testi.unit + ')' : ''}\n\nTerima kasih atas kepercayaannya 🙏\n📞 Info unit ready: ${App.TOKO.wa}`;
   function gridWAText() {
-    const L = ['*KATALOG LAPTOP BENGKULU* 💻✅', ''];
+    const L = ['*KATALOG LAPTOP BENGKULU* 💻✅', ...(bud ? [`_Pilihan ${budJudul(bud).toLowerCase()}_`] : []), ''];
     gridSel.map((id) => App.Stok.get(id)).filter(Boolean).forEach((it, i) => {
       L.push(`${i + 1}. *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}* – ${App.rp(it.harga)} (${App.garansiLabel(it.garansi)})`);
     });
@@ -400,9 +400,27 @@
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   // poster & katalog grid khusus kategori laptop
   const laptops = () => App.Stok.all().filter((x) => App.kat(x) === 'laptop');
-  const readyStok = () => laptops().filter((x) => (x.status || 'ready') === 'ready');
+  // ---------- budget konsumen: saring pilihan grid menurut rentang harga ----------
+  const JT = 1e6;
+  let bud = Store.LS.get('dev_grid_budget', null); // { min, max } dalam rupiah, null = semua
+  let budHal = 0; // halaman 9-an saat unit di budget lebih dari 9
+  // chip "< 5 jt" tidak termasuk tepat 5 juta, chip "> 7 jt" tidak termasuk tepat 7 juta
+  const inBud = (x) => { if (!bud) return true; const h = Number(x.harga) || 0;
+    return (bud.min == null || (bud.gt ? h > bud.min : h >= bud.min)) && (bud.max == null || (bud.lt ? h < bud.max : h <= bud.max)); };
+  const jtTxt = (v) => { const j = v / JT; return (Number.isInteger(j) ? j : j.toFixed(1).replace('.', ',')) + ' JUTA'; };
+  function budJudul(b) {
+    if (!b) return '';
+    if (b.min == null || b.min <= 0) return `LAPTOP DI BAWAH ${jtTxt(b.max)}`;
+    if (b.max == null) return `LAPTOP DI ATAS ${jtTxt(b.min)}`;
+    return `LAPTOP ${jtTxt(b.min).replace(' JUTA', '')}–${jtTxt(b.max)}`;
+  }
+  const readyStok = () => laptops().filter((x) => (x.status || 'ready') === 'ready' && inBud(x));
   // daftar pilihan grid: unit ready dulu, lalu unit terjual (bisa dipajang dengan stempel SOLD OUT)
-  const gridStok = () => { const all = laptops(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
+  const gridStok = () => {
+    const all = laptops();
+    if (bud) return all.filter((x) => x.status !== 'terjual' && inBud(x)).sort((a, b) => Number(a.harga) - Number(b.harga));
+    return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual'));
+  };
   async function gridItems() {
     const out = [];
     for (const id of gridSel) {
@@ -511,6 +529,52 @@
     toast(n ? `${n} unit ditandai sudah diposting hari ini` : 'Belum ada unit dipilih');
   });
   $('#gClear').addEventListener('click', () => { gridSel = []; renderGridList(); refresh(true); });
+  /** pilih otomatis unit ready di budget, termurah dulu, 9 per poster */
+  function pilihBudget(hal) {
+    const l = readyStok().sort((a, b) => Number(a.harga) - Number(b.harga));
+    const nHal = Math.max(1, Math.ceil(l.length / 9));
+    budHal = ((hal || 0) % nHal + nHal) % nHal;
+    gridSel = l.slice(budHal * 9, budHal * 9 + 9).map((x) => x.id);
+    const j = $('#gJudul').value.trim();
+    if (!j || j === JUDUL_DEF || j === JUDUL_SOLD || /^LAPTOP (DI BAWAH|DI ATAS|\d)/.test(j)) $('#gJudul').value = budJudul(bud);
+    if (l.length === 1) toast('Baru 1 unit di budget ini (grid butuh minimal 2)');
+    else if (!l.length) toast('Belum ada unit ready di budget ini');
+    renderBud(); renderGridList(); refresh(true);
+  }
+  function renderBud() {
+    const key = !bud ? '' : bud.key || 'atur';
+    document.querySelectorAll('#gBudget .chip-btn').forEach((b) => b.classList.toggle('active', b.dataset.b === key));
+    $('#gBudAtur').hidden = key !== 'atur';
+    if (key === 'atur' && bud) { $('#gBudMin').value = bud.min ? App.rp(bud.min) : ''; $('#gBudMax').value = bud.max ? App.rp(bud.max) : ''; }
+    const n = bud ? readyStok().length : 0, nHal = Math.ceil(n / 9);
+    $('#gBudInfo').hidden = !bud;
+    $('#gBudTxt').textContent = !bud ? '' : `${n} unit ready di budget ini${nHal > 1 ? ` • poster ${budHal + 1} dari ${nHal}` : ''}`;
+    $('#gBudNext').hidden = nHal < 2;
+  }
+  function setBud(b) {
+    bud = b; Store.LS.set('dev_grid_budget', bud);
+    if (!bud) {
+      if (/^LAPTOP (DI BAWAH|DI ATAS|\d)/.test($('#gJudul').value.trim())) $('#gJudul').value = JUDUL_DEF;
+      renderBud(); renderGridList(); refresh(true); return;
+    }
+    pilihBudget(0);
+  }
+  $('#gBudget').addEventListener('click', (e) => {
+    const c = e.target.closest('.chip-btn'); if (!c) return;
+    const k = c.dataset.b;
+    if (k === 'atur') { document.querySelectorAll('#gBudget .chip-btn').forEach((b) => b.classList.toggle('active', b === c)); $('#gBudAtur').hidden = false; $('#gBudMin').focus(); return; }
+    if (!k) { setBud(null); return; }
+    const [a, z] = k.split('-');
+    setBud({ key: k, min: Number(a) ? Number(a) * JT : null, max: z ? Number(z) * JT : null, lt: !Number(a), gt: !z });
+  });
+  $('#gBudGo').addEventListener('click', () => {
+    const a = App.harga($('#gBudMin').value), z = App.harga($('#gBudMax').value);
+    if (!a && !z) { toast('Isi harga dari / sampai dulu, mis. 3jt sampai 4,5jt'); return; }
+    if (a && z && a > z) { toast('Harga "dari" lebih besar dari "sampai"'); return; }
+    setBud({ key: 'atur', min: a || null, max: z || null });
+  });
+  $('#gBudNext').addEventListener('click', () => pilihBudget(budHal + 1));
+  renderBud();
   $('#gJudul').addEventListener('input', () => refresh());
   document.addEventListener('stokchange', () => { if (mode === 'satuan') updPostMark(); if (mode === 'grid') { renderGridList(); refresh(); } if (mode === 'batch') { renderBatchList(); refresh(); } if (mode === 'banding') { renderBandingList(); refresh(); } });
 

@@ -113,6 +113,23 @@
 
       <div class="card form" id="gridPanel" hidden>
         <div class="form-head"><h3>Pilih Unit (2–9)</h3><span class="chip" id="gridCount">0 dipilih</span></div>
+        <label>Budget Konsumen</label>
+        <div class="chips gbud" id="gBudget" role="group" aria-label="Pilih budget">
+          <button type="button" class="chip-btn active" data-b="">Semua</button>
+          <button type="button" class="chip-btn" data-b="0-3">&lt; 3 jt</button>
+          <button type="button" class="chip-btn" data-b="0-4">&lt; 4 jt</button>
+          <button type="button" class="chip-btn" data-b="0-5">&lt; 5 jt</button>
+          <button type="button" class="chip-btn" data-b="5-7">5–7 jt</button>
+          <button type="button" class="chip-btn" data-b="7-">&gt; 7 jt</button>
+          <button type="button" class="chip-btn" data-b="atur">Atur sendiri</button>
+        </div>
+        <div class="gbud-atur" id="gBudAtur" hidden>
+          <input id="gBudMin" type="text" inputmode="decimal" placeholder="Dari, mis. 3jt" aria-label="Harga dari">
+          <span>sampai</span>
+          <input id="gBudMax" type="text" inputmode="decimal" placeholder="Sampai, mis. 4,5jt" aria-label="Harga sampai">
+          <button type="button" class="btn small" id="gBudGo">Pakai</button>
+        </div>
+        <div class="gbud-info" id="gBudInfo" hidden><span id="gBudTxt"></span><button type="button" class="btn ghost small" id="gBudNext" hidden>9 berikutnya ›</button></div>
         <label>Judul Katalog</label>
         <input id="gJudul" type="text" value="KATALOG LAPTOP READY STOK">
         <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu; geser urutannya dengan tombol ‹ › di bawah.</p>
