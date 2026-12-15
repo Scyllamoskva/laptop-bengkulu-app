@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pintasan saat ikon aplikasi ditekan lama. Halaman membaca pilihannya lewat AndroidBridge.takeShortcut(). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nota"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_nota"
+        android:shortcutShortLabel="@string/sc_nota_pendek"
+        android:shortcutLongLabel="@string/sc_nota_panjang">
+        <intent
+            android:action="id.laptopbengkulu.app.PINTASAN"
+            android:targetPackage="id.laptopbengkulu.app"
+            android:targetClass="id.laptopbengkulu.app.MainActivity">
+            <extra android:name="ke" android:value="nota" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="poster"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_poster"
+        android:shortcutShortLabel="@string/sc_poster_pendek"
+        android:shortcutLongLabel="@string/sc_poster_panjang">
+        <intent
+            android:action="id.laptopbengkulu.app.PINTASAN"
+            android:targetPackage="id.laptopbengkulu.app"
+            android:targetClass="id.laptopbengkulu.app.MainActivity">
+            <extra android:name="ke" android:value="poster" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="stok"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_scan"
+        android:shortcutShortLabel="@string/sc_stok_pendek"
+        android:shortcutLongLabel="@string/sc_stok_panjang">
+        <intent
+            android:action="id.laptopbengkulu.app.PINTASAN"
+            android:targetPackage="id.laptopbengkulu.app"
+            android:targetClass="id.laptopbengkulu.app.MainActivity">
+            <extra android:name="ke" android:value="stok" />
+        </intent>
+    </shortcut>
+</shortcuts>

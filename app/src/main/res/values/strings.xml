@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Laptop Bengkulu</string>
+    <string name="sc_nota_pendek">Nota Baru</string>
+    <string name="sc_nota_panjang">Buat Nota Baru</string>
+    <string name="sc_poster_pendek">Poster Baru</string>
+    <string name="sc_poster_panjang">Buat Poster Baru</string>
+    <string name="sc_stok_pendek">Scan Stok</string>
+    <string name="sc_stok_panjang">Scan Stok dari Foto</string>
 </resources>

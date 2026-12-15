@@ -289,14 +289,14 @@
 
     <!-- ======================= TAB STOK ======================= -->
     <section class="tab" id="tab-stok">
-      <div class="card stok-head">
+      <div class="stok-sticky" id="stokSticky">
         <div class="stok-tools">
           <div class="cari-wrap">
             <div class="cari-in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="stokCari" type="search" placeholder="Cari barang / SN..." aria-label="Cari barang atau SN"></div>
             <button type="button" class="cari-btn" id="stokMic" title="Cari dengan suara" aria-label="Cari dengan suara" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
             <label class="cari-btn" title="Scan SN / barcode dari foto" aria-label="Scan SN"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><input id="stokScan" type="file" accept="image/*" hidden></label>
           </div>
-          <select id="stokFilter">
+          <select id="stokFilter" hidden aria-hidden="true">
             <option value="ready">Ready / Ada</option>
             <option value="belumpost">Ready, belum diposting</option>
             <option value="terjual">Terjual / Habis</option>
@@ -306,6 +306,9 @@
             <option value="semua">Semua</option>
           </select>
         </div>
+        <div class="chips fchips" id="stokFChips" role="tablist" aria-label="Saring stok"></div>
+      </div>
+      <div class="card stok-head">
         <details class="stok-adv" id="stokAdv">
           <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="sum-t">Filter harga, spek &amp; favorit</span><span class="chip sf-n" id="sfCount" hidden></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
           <div class="sf-price">
@@ -352,6 +355,7 @@
       </div>
       <div id="stokImport"></div>
       <div id="stokList"></div>
+      <button type="button" class="ke-atas" id="stokKeAtas" aria-label="Kembali ke atas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </section>
 
     <!-- ======================= TAB CCTV ======================= -->
@@ -366,7 +370,7 @@
       <div id="cctvRab" class="dk-split">
         <div class="dk-left">
         <div class="card form">
-          <div class="form-head"><h3>Data Pelanggan</h3><button class="btn small ghost" id="cBaru" type="button">RAB Baru</button></div>
+          <div class="form-head"><h3>Data Pelanggan</h3><div class="row-btn"><button class="btn small ghost" id="cRiwayat" type="button">Riwayat RAB</button><button class="btn small ghost" id="cBaru" type="button">RAB Baru</button></div></div>
           <div class="grid2">
             <div><label>Nama</label><input id="cNama" type="text" placeholder="Nama pelanggan"></div>
             <div><label>No. WA</label><input id="cWa" type="tel" placeholder="08xxxxxxxxxx"></div>
@@ -458,7 +462,7 @@
           <div><label>Tanggal</label><input id="nTanggal" type="date"></div>
         </div>
         <div class="grid2">
-          <div><label id="nNamaLbl">Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama"></div>
+          <div class="saran-wrap"><label id="nNamaLbl">Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama" autocomplete="off"><div class="saran-box" id="nNamaSaran" hidden></div></div>
           <div><label>No. WA</label><input id="nWa" type="tel" placeholder="08xxxxxxxxxx"></div>
         </div>
         <label>Alamat (opsional)</label>
@@ -563,6 +567,7 @@
         <div id="nRwPane">
           <div class="form-head"><h3>Riwayat Nota &amp; Servis</h3>
             <select id="nRwFilter" class="rw-filter"><option value="">Semua</option><option value="jual">Penjualan</option><option value="servis">Servis</option><option value="servis-aktif">Servis belum diambil</option></select></div>
+          <div class="cari-in rw-cari"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="nRwCari" type="search" placeholder="Cari nama pembeli, no. nota, SN, unit servis..." aria-label="Cari riwayat nota"></div>
           <div id="nRiwayat"></div>
         </div>
         <div id="nKsPane" hidden>
@@ -639,6 +644,8 @@
           <button type="button" data-fz="jumbo">Sangat Besar</button>
         </div>
         <p class="hint">Hanya tulisan di aplikasi. Poster, nota, dan RAB yang dikirim tetap ukuran aslinya.</p>
+        <label class="switch-row"><span><b>Geser layar untuk pindah menu</b><small>Usap kiri/kanan di layar untuk pindah Poster, Stok, CCTV, Nota, Opsi (perangkat ini saja)</small></span>
+          <input type="checkbox" id="setGeserTab" class="tgl" checked></label>
       </details>
 
       <details class="card form opsi-g">

@@ -65,6 +65,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Isi file paket update yang dibuka dari WhatsApp / file manager, menunggu diambil halaman. */
     @Volatile private var openedFile: String? = null
+    /** pintasan ikon aplikasi yang belum diambil halaman: nota / poster / stok */
+    @Volatile private var pendingShortcut: String? = null
 
     /** Ambil foto dari galeri HP */
     private val pickImage =
@@ -254,11 +256,23 @@ class MainActivity : AppCompatActivity() {
             webView.loadUrl("https://$APP_HOST/assets/index.html")
             handleOpenFile(intent)
         }
+        handleShortcut(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleOpenFile(intent)
+        handleShortcut(intent)
+    }
+
+    /** Tekan lama ikon aplikasi → Nota Baru / Poster Baru / Scan Stok (res/xml/shortcuts.xml). */
+    private fun handleShortcut(intent: Intent?) {
+        if (intent?.action != ACTION_PINTASAN) return
+        val ke = intent.getStringExtra("ke") ?: return
+        if (ke !in setOf("nota", "poster", "stok")) return
+        setIntent(Intent(Intent.ACTION_MAIN))
+        pendingShortcut = ke
+        if (::webView.isInitialized) webView.evaluateJavascript("window.__lbPintasan && window.__lbPintasan()", null)
     }
 
     /**
@@ -642,6 +656,14 @@ class MainActivity : AppCompatActivity() {
         fun isApp(): Boolean = true
 
         /** Ambil (sekali) isi file paket yang dibuka dari luar aplikasi; "" bila tidak ada. */
+        /** Ambil (sekali) pintasan ikon yang dipilih; "" bila tidak ada. */
+        @JavascriptInterface
+        fun takeShortcut(): String {
+            val t = pendingShortcut ?: return ""
+            pendingShortcut = null
+            return t
+        }
+
         @JavascriptInterface
         fun takeOpenedFile(): String {
             val t = openedFile ?: return ""
@@ -838,5 +860,6 @@ class MainActivity : AppCompatActivity() {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val FOLDER = "LaptopBengkulu"
         private const val MAX_OPEN_BYTES = 80L * 1024 * 1024
+        private const val ACTION_PINTASAN = "id.laptopbengkulu.app.PINTASAN"
     }
 }

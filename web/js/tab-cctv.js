@@ -3,6 +3,7 @@
   const { $, esc, num, rp, toast } = App;
   const DB_KEY = 'lb_cctv_db_v1';
   const RAB_KEY = 'lb_cctv_rab_v2';
+  const RIW_KEY = 'lb_cctv_rab_riwayat'; // RAB tersimpan per pelanggan, bisa dibuka lagi
   const fmt = (v) => (num(v) ? num(v).toLocaleString('id-ID').replace(/,/g, '.') : '0');
 
   // ======================= DATABASE =======================
@@ -104,14 +105,14 @@
   }
   $('#dbCari').addEventListener('input', renderDb);
   $('#dbFilter').addEventListener('change', renderDb);
-  let delPending = null;
   $('#dbList').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.closest('[data-id]').dataset.id;
     if (b.dataset.a === 'edit') dbSheet(DB.get(id));
     else {
-      if (delPending !== id) { delPending = id; toast('Tekan ✕ sekali lagi untuk menghapus'); setTimeout(() => (delPending = null), 3000); return; }
-      DB.remove(id); renderDb(); fillPickers(); toast('Dipindah ke Tempat Sampah • bisa dipulihkan 30 hari (tab Opsi)');
+      const p = DB.get(id);
+      DB.remove(id); renderDb(); fillPickers();
+      toast(`"${p ? p.nama : 'Produk'}" dipindah ke Tempat Sampah`, () => { if (App.Trash) App.Trash.restore('cctv', id); renderDb(); fillPickers(); });
     }
   });
   $('#dbTambah').addEventListener('click', () => dbSheet(null));
@@ -165,8 +166,9 @@
   box.mount($('#dbImport'));
 
   // ======================= KALKULATOR RAB =======================
-  const blankRab = () => ({ nama: '', wa: '', lokasi: '', rows: [], titik: 0, titikManual: false, jasa: 150000, transport: 0, diskon: 0 });
+  const blankRab = () => ({ rid: 'rab' + Store.uid(), nama: '', wa: '', lokasi: '', rows: [], titik: 0, titikManual: false, jasa: 150000, transport: 0, diskon: 0 });
   let R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {}));
+  if (!R.rid) R.rid = blankRab().rid;
   const el = { nama: $('#cNama'), wa: $('#cWa'), lokasi: $('#cLokasi'), titik: $('#cTitik'), jasa: $('#cJasa'), transport: $('#cTransport'), diskon: $('#cDiskon') };
 
   function autoTitik() {
@@ -425,15 +427,74 @@
   App.bindRupiahInput(el.jasa, () => { R.jasa = num(el.jasa.value); render(); });
   App.bindRupiahInput(el.transport, () => { R.transport = num(el.transport.value); render(); });
   App.bindRupiahInput(el.diskon, () => { R.diskon = num(el.diskon.value); render(); });
-  $('#cBaru').addEventListener('click', () => { R = Object.assign(blankRab(), { jalur: R.jalur, merekUtama: R.merekUtama }); fillForm(); toast('RAB baru'); });
+  // ---------- riwayat RAB per pelanggan ----------
+  const riwayat = () => Store.LS.get(RIW_KEY, []);
+  /** simpan RAB yang sedang dibuka ke riwayat (diperbarui kalau sudah pernah disimpan); RAB kosong tidak disimpan */
+  function simpanRiwayat(diam) {
+    const h = hitung();
+    if (!h.lines.length) { if (!diam) toast('Tambahkan barang dulu'); return false; }
+    const list = riwayat();
+    const rec = { rid: R.rid, at: Date.now(), nama: R.nama || '', wa: R.wa || '', lokasi: R.lokasi || '', total: h.total, titik: h.titik, nItem: h.lines.length, rab: JSON.parse(JSON.stringify(R)) };
+    const i = list.findIndex((x) => x.rid === R.rid);
+    if (i >= 0) list.splice(i, 1);
+    list.unshift(rec);
+    Store.LS.set(RIW_KEY, list.slice(0, 150));
+    if (!diam) toast(i >= 0 ? `RAB ${R.nama || 'tanpa nama'} diperbarui di riwayat` : `RAB ${R.nama || 'tanpa nama'} disimpan ke riwayat`);
+    return true;
+  }
+  function bukaRiwayat() {
+    App.sheet('Riwayat RAB CCTV', `
+      <div class="cari-in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rrCari" type="search" placeholder="Cari nama, nomor WA, lokasi..."></div>
+      <button class="btn small ghost" id="rrSimpan" type="button" style="margin:8px 0">💾 Simpan RAB yang sedang dibuka</button>
+      <div id="rrList" class="rr-list"></div>`, (root, close) => {
+      const q = () => root.querySelector('#rrCari').value.trim().toLowerCase();
+      const draw = () => {
+        const k = q();
+        const list = riwayat().filter((x) => !k || `${x.nama} ${x.wa} ${App.waNumber(x.wa || '')} ${x.lokasi}`.toLowerCase().includes(k));
+        root.querySelector('#rrList').innerHTML = list.length ? list.map((x) => `<div class="rr-it${x.rid === R.rid ? ' aktif' : ''}" data-rid="${esc(x.rid)}">
+            <div class="m"><b>${esc(x.nama || 'Tanpa nama')}</b>${x.rid === R.rid ? ' <span class="pill">sedang dibuka</span>' : ''}
+              <small>${esc([x.lokasi, x.titik ? x.titik + ' titik' : '', x.nItem + ' item'].filter(Boolean).join(' • '))}</small>
+              <small>${new Date(x.at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} • <b>${rp(x.total)}</b></small></div>
+            <button class="btn small" data-a="buka" type="button">Buka</button>
+            <button class="btn small danger" data-a="hapus" type="button" aria-label="Hapus dari riwayat">✕</button></div>`).join('')
+          : `<p class="hint">${k ? 'Tidak ada RAB yang cocok.' : 'Belum ada RAB tersimpan. RAB otomatis masuk ke sini saat dikirim ke WA, disimpan jadi gambar, dijadikan nota, atau saat menekan RAB Baru.'}</p>`;
+      };
+      draw();
+      root.querySelector('#rrCari').addEventListener('input', draw);
+      root.querySelector('#rrSimpan').addEventListener('click', () => { if (simpanRiwayat()) draw(); });
+      root.querySelector('#rrList').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        const rid = b.closest('[data-rid]').dataset.rid;
+        const list = riwayat(); const i = list.findIndex((x) => x.rid === rid); if (i < 0) return;
+        const x = list[i];
+        if (b.dataset.a === 'buka') {
+          if (R.rid !== rid) simpanRiwayat(true); // RAB yang sedang dibuka jangan sampai hilang
+          R = Object.assign(blankRab(), JSON.parse(JSON.stringify(x.rab)), { rid });
+          fillForm(); close(); setMode('rab');
+          toast(`RAB ${x.nama || 'tanpa nama'} dibuka`);
+        } else {
+          list.splice(i, 1); Store.LS.set(RIW_KEY, list); draw();
+          toast(`RAB ${x.nama || 'tanpa nama'} dihapus dari riwayat`, () => { const l = riwayat(); l.splice(Math.min(i, l.length), 0, x); Store.LS.set(RIW_KEY, l); draw(); });
+        }
+      });
+    });
+  }
+  $('#cRiwayat').addEventListener('click', bukaRiwayat);
+  $('#cBaru').addEventListener('click', () => {
+    const tersimpan = simpanRiwayat(true);
+    R = Object.assign(blankRab(), { jalur: R.jalur, merekUtama: R.merekUtama }); fillForm();
+    toast(tersimpan ? 'RAB baru • yang tadi tersimpan di Riwayat RAB' : 'RAB baru');
+  });
 
   $('#cKirimWa').addEventListener('click', () => {
     if (!hitung().lines.length) { toast('Tambahkan barang dulu'); return; }
+    simpanRiwayat(true);
     App.openWA(waText(), R.wa);
   });
   $('#cSimpanGambar').addEventListener('click', async () => {
     App.loading(true, 'Membuat gambar RAB...');
     try {
+      simpanRiwayat(true);
       const url = await App.elementToPNG($('#rabSheet'));
       await App.saveImage(url, `RAB_CCTV_${App.slug(R.nama || 'Pelanggan')}_${App.fileStamp()}.png`);
     } catch (e) { toast('Gagal: ' + e.message); }
@@ -442,6 +503,7 @@
   $('#cJadikanNota').addEventListener('click', () => {
     const h = hitung();
     if (!h.lines.length) { toast('Tambahkan barang dulu'); return; }
+    simpanRiwayat(true);
     App.NotaTab.fromCCTV({ nama: R.nama, wa: R.wa, alamat: R.lokasi, diskon: h.diskon,
       items: h.lines.map((x) => ({ nama: x.nama, qty: x.qty, harga: x.harga, modal: x.qty ? Math.round(x.modal / x.qty) : 0, div: 'cctv', sn: '' })) });
     App.show('nota');
@@ -457,4 +519,15 @@
   document.addEventListener('cctvchange', () => { renderDb(); fillPickers(); });
   document.addEventListener('datarestored', () => { R = Object.assign(blankRab(), Store.LS.get(RAB_KEY, {})); fillPickers(); fillForm(); renderDb(); });
   fillPickers(); fillForm();
+  /** dipakai Cari Semua */
+  App.CctvTab = {
+    produk(id) { const p = DB.get(id); if (!p) return; App.show('cctv'); setMode('db'); dbSheet(p); },
+    rab(rid) {
+      const x = riwayat().find((r) => r.rid === rid); if (!x) return;
+      App.show('cctv'); setMode('rab');
+      if (R.rid !== rid) { simpanRiwayat(true); R = Object.assign(blankRab(), JSON.parse(JSON.stringify(x.rab)), { rid }); fillForm(); }
+      toast(`RAB ${x.nama || 'tanpa nama'} dibuka`);
+    },
+    riwayat,
+  };
 })();

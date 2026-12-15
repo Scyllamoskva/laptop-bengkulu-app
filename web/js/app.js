@@ -14,30 +14,77 @@
   // ---------- angka & rupiah ----------
   const num = (v) => Number(String(v == null ? '' : v).replace(/[^0-9-]/g, '')) || 0;
   const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID').replace(/,/g, '.');
+  const fmtAngka = (n) => (n ? n.toLocaleString('id-ID').replace(/,/g, '.') : '');
+  /** harga singkat: "4,5jt" / "4.5 juta" / "450rb" / "450 ribu" / "450k" → angka; null bila bukan singkatan */
+  function hargaSingkat(v) {
+    const m = String(v == null ? '' : v).toLowerCase().replace(/^\s*rp\.?\s*/, '').trim().match(/^(\d+(?:[.,]\d+)*)\s*(jt|juta|rb|ribu|k)$/);
+    if (!m) return null;
+    let a = m[1];
+    // "4.500rb" = 4.500 ribu (titik pemisah ribuan); "4,5jt" / "4.5jt" = 4,5 juta
+    if (/^\d{1,3}(\.\d{3})+$/.test(a)) a = a.replace(/\./g, '');
+    else a = a.replace(/\.(?=.*[.,])/g, '').replace(',', '.');
+    const n = parseFloat(a);
+    if (!isFinite(n)) return null;
+    return Math.round(n * (/^j/.test(m[2]) ? 1e6 : 1e3));
+  }
+  /** angka dari kolom harga: dukung singkatan (4,5jt / 450rb) dan angka biasa */
+  const harga = (v) => { const h = hargaSingkat(v); return h == null ? num(v) : h; };
+  /** isian harga yang masih diketik (mis. "4,5" atau "4,5j"): jangan dihitung / diformat dulu */
+  const lagiKetik = (v) => {
+    const t = String(v || '').trim();
+    if (!t || hargaSingkat(t) != null) return false;
+    if (/[a-z,]/i.test(t)) return /^\s*(rp\.?\s*)?\d[\d.,]*\s*(j|ju|jut|r|ri|rib)?$/i.test(t) || /[,]$/.test(t);
+    return /\.$/.test(t) || /^\d{1,3}\.\d{1,2}$/.test(t); // "4.5" (mau ketik 4.5jt); "4.5000" = angka biasa
+  };
   function bindRupiahInput(el, onChange) {
+    el.dataset.rp = '1';
     const fmt = () => {
-      const n = num(el.value);
-      el.value = n ? n.toLocaleString('id-ID').replace(/,/g, '.') : (el.value.trim() === '' ? '' : '0');
+      const n = harga(el.value);
+      el.value = n ? fmtAngka(n) : (el.value.trim() === '' ? '' : '0');
     };
-    el.addEventListener('input', () => { const pos = el.value.length; fmt(); onChange && onChange(); });
+    el.addEventListener('input', () => { if (lagiKetik(el.value)) return; fmt(); onChange && onChange(); });
+    el.addEventListener('blur', () => { const v = el.value; fmt(); if (v !== el.value) onChange && onChange(); });
     fmt();
   }
+  // Semua kolom harga (juga yang dibuat ulang di daftar item / pratinjau impor):
+  // keyboard huruf supaya bisa ketik "4,5jt" / "450rb"; singkatan langsung diubah jadi angka.
+  const RP_SEL = 'input[data-rp], #fHarga, #fModal, #fCoret, #cJasa, #cTransport, #cDiskon, #sJasa, #nDiskon, #nBayar, #nQrisFee, #nBiayaBonus, #pdModal, #pdJual, #eModal, #eJual, #eMin, #cBiaya, #bmVal, .pv-row input[data-k=modal], .pv-row input[data-k=jual], .rab-row input[data-k=modal], .rab-row input[data-k=jual], #nItems input[data-k=harga]';
+  const isRp = (t) => t && t.tagName === 'INPUT' && t.id !== 'cTarget' && t.matches(RP_SEL);
+  const siapkanRp = (e) => { const t = e.target; if (isRp(t) && t.inputMode !== 'text') { t.inputMode = 'text'; t.autocomplete = 'off'; t.spellcheck = false; } };
+  document.addEventListener('pointerdown', siapkanRp, true);
+  document.addEventListener('focusin', siapkanRp, true);
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!isRp(t) || t.dataset.rp) return; // kolom bindRupiahInput mengurus sendiri
+    const h = hargaSingkat(t.value);
+    if (h != null) { t.value = fmtAngka(h); return; }
+    if (lagiKetik(t.value)) e.stopPropagation(); // tunggu sampai selesai diketik
+  }, true);
+  document.addEventListener('focusout', (e) => {
+    const t = e.target; if (!isRp(t) || t.dataset.rp || !/[a-z,]|\.$/i.test(t.value)) return;
+    t.value = fmtAngka(harga(t.value)) || (t.value.trim() ? '0' : '');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
 
   // ---------- toast & loading ----------
   let toastT;
-  /** toast(msg) biasa; toast(msg, fnUrungkan) = tampil lebih lama + tombol "Urungkan" */
-  function toast(msg, undo) {
+  /** toast(msg) biasa; toast(msg, fnUrungkan) = tampil lebih lama + tombol "Urungkan";
+   *  toast(msg, fnUrungkan|null, { teks, fn }) = tambah satu tombol aksi (mis. "Buat Nota") */
+  function toast(msg, undo, aksi) {
     const t = $('#toast'); clearTimeout(toastT);
     t.textContent = msg;
-    t.classList.toggle('undo', !!undo);
-    if (undo) {
+    const tombol = !!(undo || aksi);
+    t.classList.toggle('undo', tombol);
+    const tutup = () => { t.classList.remove('show', 'undo'); clearTimeout(toastT); };
+    const btn = (teks, fn, cls) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Urungkan';
-      b.addEventListener('click', () => { t.classList.remove('show', 'undo'); clearTimeout(toastT); undo(); }, { once: true });
-      t.append(' ', b);
-    }
+      b.type = 'button'; b.className = 'toast-undo' + (cls ? ' ' + cls : ''); b.textContent = teks;
+      b.addEventListener('click', () => { tutup(); fn(); }, { once: true });
+      return b;
+    };
+    if (aksi) t.append(' ', btn(aksi.teks, aksi.fn, 'aksi'));
+    if (undo) t.append(' ', btn('Urungkan', undo));
     t.classList.add('show');
-    toastT = setTimeout(() => t.classList.remove('show', 'undo'), undo ? 6000 : 2600);
+    toastT = setTimeout(() => t.classList.remove('show', 'undo'), aksi ? 8000 : undo ? 6000 : 2600);
   }
   function loading(on, text) {
     $('#loading').hidden = !on;
@@ -326,6 +373,115 @@
     b.querySelector('.ni').innerHTML = NAV_IC[b.dataset.tab];
     b.addEventListener('click', () => show(b.dataset.tab));
   });
+  /** angka kecil di ikon menu bawah (0 = sembunyi) */
+  function navBadge(tab, n, judul) {
+    const b = $(`.nav-btn[data-tab="${tab}"]`); if (!b) return;
+    let el = b.querySelector('.nav-badge');
+    if (!n) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('span'); el.className = 'nav-badge'; b.querySelector('.ni').appendChild(el); }
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.title = judul || '';
+  }
+  // tinggi bar atas → dipakai baris cari yang menempel (Stok)
+  const tbH = () => document.documentElement.style.setProperty('--tb-h', ($('.topbar').offsetHeight || 56) + 'px');
+  tbH(); window.addEventListener('resize', tbH);
+
+  // ---------- lihat layar penuh + zoom (pratinjau poster) ----------
+  let penuh = null;
+  /** tampilkan salinan elemen (lebar asli W px) di layar penuh: cubit / ketuk 2x / tombol untuk zoom */
+  function lihatPenuh(src, W) {
+    if (!src) return;
+    tutupPenuh();
+    W = W || src.offsetWidth || 1080;
+    const H = src.offsetHeight || W;
+    const salin = src.cloneNode(true);
+    salin.removeAttribute('id'); salin.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+    salin.style.width = W + 'px';
+    const ov = document.createElement('div');
+    ov.className = 'penuh'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Pratinjau layar penuh');
+    ov.innerHTML = `<div class="penuh-area"><div class="penuh-box"><div class="penuh-skala"></div></div></div>
+      <div class="penuh-bar"><button type="button" data-z="-" aria-label="Perkecil">−</button><button type="button" data-z="pas" class="pz">Pas</button><button type="button" data-z="+" aria-label="Perbesar">+</button><button type="button" data-z="x" aria-label="Tutup">✕</button></div>`;
+    const area = ov.querySelector('.penuh-area'), box = ov.querySelector('.penuh-box'), sk = ov.querySelector('.penuh-skala');
+    sk.appendChild(salin);
+    document.body.appendChild(ov);
+    document.body.classList.add('penuh-buka');
+    const pas = () => Math.min(area.clientWidth / W, area.clientHeight / H) || 0.3;
+    let k = pas();
+    /** ubah skala, titik (cx, cy) di layar tetap di tempat */
+    const setK = (nk, cx, cy) => {
+      const lo = pas() * 0.9, hi = 3;
+      nk = Math.max(lo, Math.min(hi, nk));
+      const r = area.getBoundingClientRect();
+      cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top;
+      const px = (area.scrollLeft + cx - box.offsetLeft) / k, py = (area.scrollTop + cy - box.offsetTop) / k;
+      k = nk;
+      sk.style.transform = `scale(${k})`;
+      box.style.width = Math.round(W * k) + 'px'; box.style.height = Math.round(H * k) + 'px';
+      area.scrollLeft = px * k + box.offsetLeft - cx; area.scrollTop = py * k + box.offsetTop - cy;
+      ov.querySelector('.pz').textContent = Math.abs(k - pas()) < 0.01 ? 'Pas' : Math.round(k * 100 / pas()) + '%';
+    };
+    setK(k);
+    ov.querySelector('.penuh-bar').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-z]'); if (!b) return;
+      const z = b.dataset.z;
+      if (z === 'x') tutupPenuh(); else if (z === 'pas') setK(pas()); else setK(k * (z === '+' ? 1.5 : 1 / 1.5));
+    });
+    // ketuk 2x: perbesar di titik itu / kembali pas layar
+    let tAkhir = 0;
+    area.addEventListener('click', (e) => {
+      const now = Date.now();
+      if (now - tAkhir < 320) { setK(k > pas() * 1.2 ? pas() : pas() * 2.5, e.clientX, e.clientY); tAkhir = 0; } else tAkhir = now;
+    });
+    // cubit 2 jari
+    let cubit = null;
+    const jarak = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    area.addEventListener('touchstart', (e) => { if (e.touches.length === 2) cubit = { d: jarak(e.touches), k }; }, { passive: true });
+    area.addEventListener('touchmove', (e) => {
+      if (!cubit || e.touches.length !== 2) return;
+      e.preventDefault();
+      setK(cubit.k * jarak(e.touches) / cubit.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+    }, { passive: false });
+    area.addEventListener('touchend', (e) => { if (e.touches.length < 2) cubit = null; });
+    area.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); setK(k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+    penuh = ov;
+    ov.querySelector('[data-z="x"]').focus();
+  }
+  function tutupPenuh() {
+    if (!penuh) return false;
+    penuh.remove(); penuh = null; document.body.classList.remove('penuh-buka');
+    return true;
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupPenuh(); });
+
+  // ---------- geser layar kiri / kanan untuk pindah tab (HP) ----------
+  const URUTAN = ['poster', 'stok', 'cctv', 'nota', 'setelan'];
+  (function geserTab() {
+    let x0 = 0, y0 = 0, t0 = 0, aktif = false;
+    const bisaGeserSendiri = (el) => {
+      for (; el && el !== document.body; el = el.parentElement) {
+        if (el.matches('input, textarea, select, [contenteditable], .no-swipe, .preview-wrap, canvas')) return true;
+        if (el.scrollWidth > el.clientWidth + 4) { const o = getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return true; }
+      }
+      return false;
+    };
+    const main = $('#main');
+    main.addEventListener('touchstart', (e) => {
+      aktif = e.touches.length === 1 && !document.body.classList.contains('noscroll') && !bisaGeserSendiri(e.target);
+      if (!aktif) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    main.addEventListener('touchend', (e) => {
+      if (!aktif) return; aktif = false;
+      const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 700 || Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2.2) return;
+      if (Store.LS.get('dev_geser_tab', true) === false) return;
+      const i = URUTAN.indexOf(current) + (dx < 0 ? 1 : -1);
+      if (i < 0 || i >= URUTAN.length) return;
+      const ke = URUTAN[i];
+      show(ke);
+      const m = $('#main'); m.classList.remove('geser-kiri', 'geser-kanan'); void m.offsetWidth; m.classList.add(dx < 0 ? 'geser-kiri' : 'geser-kanan');
+    }, { passive: true });
+  })();
   $('#tbLogo').innerHTML = ICONS.LOGO_LB;
 
   // ---------- tombol Kembali Android ----------
@@ -334,6 +490,7 @@
   // false = tidak ada modal → Android menerapkan "tekan 2x untuk keluar". Tab TIDAK pernah ditelusuri mundur.
   const backHandlers = [];
   function onBack(fn) { backHandlers.unshift(fn); }
+  onBack(() => tutupPenuh());
   window.handleAndroidBack = function () {
     for (const fn of backHandlers) { try { if (fn()) return true; } catch (e) { console.error(e); } }
     if (!$('#loading').hidden) return true; // sedang memproses: jangan keluar
@@ -466,8 +623,8 @@
   }
 
   window.App = {
-    $, $$, esc, num, rp, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
-    fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, TOKO, isApp,
+    $, $$, esc, num, rp, harga, hargaSingkat, fmtAngka, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
+    fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, navBadge, lihatPenuh, tutupPenuh, TOKO, isApp,
     onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting,
     get currentTab() { return current; },
   };

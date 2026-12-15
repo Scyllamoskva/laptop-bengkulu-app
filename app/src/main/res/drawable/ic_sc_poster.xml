@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ikon pintasan (tekan lama ikon aplikasi) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#0A2472" android:pathData="M24,0a24,24 0 1,0 0.01,0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M14,13h20a2,2 0,0 1,2 2v18a2,2 0,0 1,-2 2H14a2,2 0,0 1,-2 -2V15a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#0A2472" android:pathData="M15,32l6,-8 4,5 3,-3 5,6z M30,18.5a2.5,2.5 0,1 0,0.01 0z" />
+</vector>

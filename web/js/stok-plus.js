@@ -246,6 +246,111 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
     return Math.ceil(raw / 50000) * 50000;
   }
 
-  App.StokPlus = { skorPerforma, mergeSpecs, spekDariNama, spekDariFoto, rapikanFoto, autoRapikan, snHistory, riwayatSheet, pemasokSheet, namaPemasok, buktiBeliText, hargaSaran, SPEC_ORDER };
+  // ---------- putar & potong foto produk (layar penuh, tanpa internet) ----------
+  let editBuka = null;
+  /** buka editor; hasil: dataURL baru, atau null bila dibatalkan */
+  function editFoto(dataUrl) {
+    return new Promise(async (selesai) => {
+      let img;
+      try { img = await loadImg(dataUrl); } catch (e) { toast('Foto tidak bisa dibuka'); selesai(null); return; }
+      const MAX = 1600;
+      let rot = 0, src = null, W = 0, H = 0, rasio = 0, r = null, s = 1;
+      const ov = document.createElement('div');
+      ov.className = 'penuh foto-edit'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Putar dan potong foto');
+      ov.innerHTML = `<div class="fe-head"><button type="button" class="btn small ghost" data-a="batal">Batal</button><b>Putar &amp; Potong</b><button type="button" class="btn small green" data-a="pakai">Pakai</button></div>
+        <div class="fe-stage"><div class="fe-wrap"><canvas></canvas><div class="fe-crop"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+        <div class="fe-bar">
+          <div class="seg mini fe-rasio"><button type="button" data-r="0" class="active">Bebas</button><button type="button" data-r="1.3333">4:3</button><button type="button" data-r="1">1:1</button><button type="button" data-r="0.75">3:4</button></div>
+          <div class="fe-putar"><button type="button" class="btn small ghost" data-a="kiri">⟲ Putar Kiri</button><button type="button" class="btn small ghost" data-a="kanan">⟳ Putar Kanan</button><button type="button" class="btn small ghost" data-a="reset">Ulang</button></div>
+        </div>`;
+      document.body.appendChild(ov); document.body.classList.add('penuh-buka');
+      const cv = ov.querySelector('canvas'), wrap = ov.querySelector('.fe-wrap'), stage = ov.querySelector('.fe-stage'), crop = ov.querySelector('.fe-crop');
+      function bangun() {
+        const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        const iw = Math.round(img.naturalWidth * k), ih = Math.round(img.naturalHeight * k);
+        const tegak = rot % 180 !== 0;
+        W = tegak ? ih : iw; H = tegak ? iw : ih;
+        src = document.createElement('canvas'); src.width = W; src.height = H;
+        const g = src.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.translate(W / 2, H / 2); g.rotate(rot * Math.PI / 180); g.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+        cv.width = W; cv.height = H; cv.getContext('2d').drawImage(src, 0, 0);
+        ukur(); pasRasio();
+      }
+      function ukur() {
+        s = Math.min((stage.clientWidth - 24) / W, (stage.clientHeight - 24) / H) || 0.2;
+        wrap.style.width = Math.round(W * s) + 'px'; wrap.style.height = Math.round(H * s) + 'px';
+        cv.style.width = '100%'; cv.style.height = '100%';
+      }
+      function pasRasio() {
+        if (!rasio) r = { x: 0, y: 0, w: W, h: H };
+        else { let w = W, h = w / rasio; if (h > H) { h = H; w = h * rasio; } r = { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
+        gambar();
+      }
+      function gambar() {
+        Object.assign(crop.style, { left: r.x * s + 'px', top: r.y * s + 'px', width: r.w * s + 'px', height: r.h * s + 'px' });
+      }
+      // geser kotak / tarik sudut
+      let tarik = null;
+      crop.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); crop.setPointerCapture(e.pointerId);
+        tarik = { h: e.target.dataset.h || 'move', x: e.clientX, y: e.clientY, r: Object.assign({}, r) };
+      });
+      crop.addEventListener('pointermove', (e) => {
+        if (!tarik) return;
+        const dx = (e.clientX - tarik.x) / s, dy = (e.clientY - tarik.y) / s, a = tarik.r, MIN = Math.max(40, Math.min(W, H) * 0.08);
+        let { x, y, w, h } = a;
+        if (tarik.h === 'move') { x = Math.min(Math.max(0, a.x + dx), W - a.w); y = Math.min(Math.max(0, a.y + dy), H - a.h); }
+        else {
+          const kiri = tarik.h.includes('w'), atas = tarik.h.includes('n');
+          const ax = kiri ? a.x + a.w : a.x, ay = atas ? a.y + a.h : a.y; // sudut yang diam
+          let nx = (kiri ? a.x : a.x + a.w) + dx, ny = (atas ? a.y : a.y + a.h) + dy;
+          nx = Math.min(Math.max(0, nx), W); ny = Math.min(Math.max(0, ny), H);
+          w = Math.max(MIN, Math.abs(nx - ax)); h = Math.max(MIN, Math.abs(ny - ay));
+          if (rasio) {
+            if (w / h > rasio) w = h * rasio; else h = w / rasio;
+            const maxW = kiri ? ax : W - ax, maxH = atas ? ay : H - ay;
+            if (w > maxW) { w = maxW; h = w / rasio; } if (h > maxH) { h = maxH; w = h * rasio; }
+          } else { w = Math.min(w, kiri ? ax : W - ax); h = Math.min(h, atas ? ay : H - ay); }
+          x = kiri ? ax - w : ax; y = atas ? ay - h : ay;
+        }
+        r = { x, y, w, h }; gambar();
+      });
+      const lepas = () => { tarik = null; };
+      crop.addEventListener('pointerup', lepas); crop.addEventListener('pointercancel', lepas);
+      ov.querySelector('.fe-rasio').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-r]'); if (!b) return;
+        ov.querySelectorAll('.fe-rasio button').forEach((x) => x.classList.toggle('active', x === b));
+        rasio = Number(b.dataset.r) || 0; pasRasio();
+      });
+      function tutup(hasil) {
+        if (editBuka !== tutup) return;
+        editBuka = null; window.removeEventListener('resize', onResize);
+        ov.remove(); document.body.classList.remove('penuh-buka'); selesai(hasil);
+      }
+      ov.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        const a = b.dataset.a;
+        if (a === 'kiri' || a === 'kanan') { rot = (rot + (a === 'kanan' ? 90 : 270)) % 360; bangun(); }
+        else if (a === 'reset') { rot = 0; rasio = 0; ov.querySelectorAll('.fe-rasio button').forEach((x, i) => x.classList.toggle('active', i === 0)); bangun(); }
+        else if (a === 'batal') tutup(null);
+        else if (a === 'pakai') {
+          const out = document.createElement('canvas');
+          out.width = Math.max(1, Math.round(r.w)); out.height = Math.max(1, Math.round(r.h));
+          const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+          g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
+          let d = out.toDataURL('image/webp', 0.88);
+          if (!/^data:image\/webp/.test(d)) d = out.toDataURL('image/png');
+          tutup(d);
+        }
+      });
+      const onResize = () => { if (!src) return; const rel = { x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H }; ukur(); r = { x: rel.x * W, y: rel.y * H, w: rel.w * W, h: rel.h * H }; gambar(); };
+      window.addEventListener('resize', onResize);
+      editBuka = tutup;
+      bangun();
+    });
+  }
+  App.onBack(() => { if (!editBuka) return false; editBuka(null); return true; });
+
+  App.StokPlus = { editFoto, skorPerforma, mergeSpecs, spekDariNama, spekDariFoto, rapikanFoto, autoRapikan, snHistory, riwayatSheet, pemasokSheet, namaPemasok, buktiBeliText, hargaSaran, SPEC_ORDER };
   const pmBtn = $('#btnPemasok'); if (pmBtn) pmBtn.addEventListener('click', pemasokSheet);
 })();
