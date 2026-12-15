@@ -547,8 +547,9 @@
           for (let i = 0; i < items.length; i++) {
             if (videoJob.cancel) break;
             setP(i / items.length * 0.3, `Membuat poster ${i + 1}/${items.length}...`);
-            const st = PT.posterStateOf(items[i]);
-            urls.push(await PT.finalize(await Poster.exportPNG(st, await App.Stok.photo(items[i]), 1)));
+            const st = PT.posterStateOf(items[i]), ph = await App.Stok.photo(items[i]);
+            PT.pakaiTema(items[i]);
+            try { urls.push(await PT.finalize(await Poster.exportPNG(st, ph, 1))); } finally { PT.pakaiTema(PT.mode === 'satuan' ? PT.state : null); }
           }
           if (videoJob.cancel) { toast('Dibatalkan'); return; }
           const v = await makeVideo(urls, { detik: Number(root.querySelector('#vdDet').value) || 3, onProgress: (p) => setP(0.3 + p * 0.7, `Merekam video ${Math.round(p * 100)}%`) });
