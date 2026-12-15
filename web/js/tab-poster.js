@@ -22,18 +22,71 @@
 
   // ---------- PR 12: opsi tampilan poster (tema, font, teks, watermark) + ukuran gambar ----------
   const OPT_KEY = 'lb_poster_opt', RASIO_KEY = 'dev_poster_rasio';
-  Poster.setOpt(Store.LS.get(OPT_KEY, {}));
+  // tema bawaan (berlaku untuk semua poster) + tema khusus per unit (it.temaPoster, mis. Neon untuk laptop gaming)
+  let optBawaan = Object.assign({}, Store.LS.get(OPT_KEY, {}));
+  Poster.setOpt(optBawaan);
+  optBawaan = Poster.getOpt();
+  const namaTema = (k) => (Poster.TEMA[k] || Poster.TEMA.standar).nama.replace(/\s*\(.*\)$/, '');
+  // laptop dengan kartu grafis gaming (RTX / GTX / Radeon RX) otomatis pakai Neon (bisa dimatikan)
+  const GPU_KEY = 'lb_gpu_neon';
+  const gaming = (it) => !!it && /\brtx\b|\bgtx\b|radeon\s*rx/i.test(App.specVal(it, 'grafis') + ' ' + (it.nama || ''));
+  /** tema yang dipakai unit tanpa tema khusus */
+  const temaAuto = (it) => (Store.LS.get(GPU_KEY, true) && gaming(it) && Poster.TEMA.neon ? 'neon' : optBawaan.tema);
+  /** opsi tampilan untuk 1 unit: tema khususnya (bila ada), lalu otomatis Neon untuk laptop gaming, sisanya ikut bawaan */
+  const optFor = (it) => Object.assign({}, optBawaan, it ? { tema: it.temaPoster && Poster.TEMA[it.temaPoster] ? it.temaPoster : temaAuto(it) } : {});
+  /** pasang opsi tampilan sebelum render / ekspor (it kosong = bawaan) */
+  const pakaiTema = (it) => Poster.setOpt(optFor(it));
   $('#fTema').innerHTML = Object.entries(Poster.TEMA).map(([k, t]) => `<option value="${k}">${esc(t.nama)}</option>`).join('');
   function fillOpt() {
-    const o = Poster.getOpt();
+    const m = (() => { try { return mode; } catch (e) { return 'satuan'; } })(); // dipanggil juga sebelum mode dideklarasikan
+    const o = m === 'satuan' ? optFor(state) : optBawaan;
     $('#fTema').value = o.tema; $('#fFont').value = o.font; $('#fTeks').value = o.teks; $('#fWm').checked = !!o.wm;
     $('#fRasio').value = Store.LS.get(RASIO_KEY, 'asli');
+    const auto = temaAuto(state);
+    const khusus = m === 'satuan' && !!state.temaPoster && state.temaPoster !== auto;
+    $('#temaInfo').hidden = m !== 'satuan';
+    $('#temaInfoTx').textContent = khusus
+      ? `Tema ${namaTema(state.temaPoster)} tersimpan khusus untuk unit ini. Unit lain tetap pakai ${namaTema(optBawaan.tema)}.`
+      : auto !== optBawaan.tema ? `Laptop gaming (RTX / GTX): otomatis pakai ${namaTema(auto)}. Ganti di sini kalau mau tema lain.`
+        : `Ganti tema di sini hanya berlaku untuk unit ini. Tema bawaan: ${namaTema(optBawaan.tema)}.`;
+    $('#temaBawaan').hidden = !khusus || state.temaPoster === optBawaan.tema;
+    $('#fGpuNeon').checked = Store.LS.get(GPU_KEY, true);
   }
-  fillOpt();
-  ['#fTema', '#fFont', '#fTeks', '#fWm'].forEach((sel) => $(sel).addEventListener('change', () => {
-    const o = { tema: $('#fTema').value, font: $('#fFont').value, teks: $('#fTeks').value, wm: $('#fWm').checked };
-    Store.LS.set(OPT_KEY, o); Poster.setOpt(o); refresh(true);
+  /** simpan tema khusus ke unit stok yang sedang diedit (tanpa masuk riwayat) */
+  function simpanTemaUnit() {
+    const it = state.editingId && App.Stok.get(state.editingId);
+    if (!it) return;
+    if (state.temaPoster) it.temaPoster = state.temaPoster; else delete it.temaPoster;
+    App.Stok.upsert(it, { silent: true });
+  }
+  $('#fTema').addEventListener('change', () => {
+    const v = $('#fTema').value;
+    if (mode === 'satuan') {
+      // satuan: tema hanya untuk unit ini; sama dengan tema otomatisnya = tidak perlu tema khusus
+      if (v === temaAuto(state)) delete state.temaPoster; else state.temaPoster = v;
+      simpanTemaUnit(); saveDraft();
+      if (state.temaPoster) toast(`Tema ${namaTema(v)} disimpan untuk unit ini`);
+    } else {
+      optBawaan = Object.assign({}, optBawaan, { tema: v }); Store.LS.set(OPT_KEY, optBawaan);
+    }
+    fillOpt(); refresh(true);
+  });
+  ['#fFont', '#fTeks', '#fWm'].forEach((sel) => $(sel).addEventListener('change', () => {
+    optBawaan = Object.assign({}, optBawaan, { font: $('#fFont').value, teks: $('#fTeks').value, wm: $('#fWm').checked });
+    Store.LS.set(OPT_KEY, optBawaan); refresh(true);
   }));
+  $('#fGpuNeon').addEventListener('change', () => {
+    Store.LS.set(GPU_KEY, $('#fGpuNeon').checked);
+    toast($('#fGpuNeon').checked ? 'Laptop RTX / GTX otomatis pakai Neon' : 'Laptop gaming ikut tema bawaan');
+    fillOpt(); refresh(true);
+  });
+  $('#temaBawaan').addEventListener('click', () => {
+    // tema unit ini dijadikan tema bawaan untuk semua poster
+    optBawaan = Object.assign({}, optBawaan, { tema: state.temaPoster }); Store.LS.set(OPT_KEY, optBawaan);
+    delete state.temaPoster; simpanTemaUnit(); saveDraft();
+    toast(`${namaTema(optBawaan.tema)} sekarang jadi tema bawaan`);
+    fillOpt(); refresh(true);
+  });
   $('#fRasio').addEventListener('change', () => { Store.LS.set(RASIO_KEY, $('#fRasio').value); if (mode === 'grid') refresh(true); });
   /** ubah poster ke ukuran pilihan (4:5 / 1:1 / 9:16); 3:4 asli dikembalikan apa adanya */
   const finalize = (url) => Poster.compose(url, $('#fRasio').value, Number(F.scale.value) || 2);
@@ -64,6 +117,7 @@
   function refresh(immediate) {
     clearTimeout(rT);
     const run = () => {
+      pakaiTema(mode === 'satuan' ? state : null);
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
       if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
@@ -108,6 +162,7 @@
     if (state.editingId && App.Stok.get(state.editingId)) { chip.hidden = false; chip.textContent = 'Mengedit stok'; }
     else { chip.hidden = true; state.editingId = null; }
     updPostMark();
+    fillOpt();
   }
   // ---------- tanda "sudah diposting" (poster satuan) ----------
   function updPostMark() {
@@ -270,6 +325,7 @@
     if (mode === 'grid' && (gridSel.length < 2 || gridSel.length > 9)) throw new Error('Pilih 2 sampai 9 unit untuk katalog grid');
     if (mode === 'banding' && bandingSel.length !== 2) throw new Error('Pilih 2 unit untuk dibandingkan');
     loading(true, 'Membuat poster HD...');
+    pakaiTema(mode === 'satuan' ? state : null);
     try {
       const sc = Number(F.scale.value) || 2;
       let url;
@@ -361,7 +417,9 @@
       zoom: state.zoom, geserY: state.geserY, tampilSkor: state.tampilSkor ? true : undefined,
       hargaCoret: Number(state.hargaCoret) > Number(state.harga) ? Number(state.hargaCoret) : 0, promoLabel: String(state.promoLabel || '').trim(), promoSampai: state.promoSampai || '',
       specs: state.specs.filter((s) => (s.value || '').trim() || (s.label || '').trim()),
+      temaPoster: state.temaPoster || undefined,
     });
+    if (!item.temaPoster) delete item.temaPoster;
     await App.Stok.setPhoto(item, photo);
     if (photo && state.fotoReferensi) item.fotoReferensi = true; else delete item.fotoReferensi;
     const mirip = !old && !String(item.sn || '').trim() ? App.stokMirip(item, item.id) : null;
@@ -381,8 +439,12 @@
   // ---------- MODE: satuan / grid ----------
   let mode = 'satuan';
   let gridSel = Store.LS.get('lb_grid_sel', []);
+  const PM_HINT = { satuan: '1 poster untuk 1 laptop.', grid: 'Beberapa unit dalam 1 gambar katalog.', batch: 'Banyak poster satuan sekali jalan.',
+    banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.' };
   function setMode(m) {
     mode = m;
+    $('#pmHintTx').textContent = PM_HINT[m] || '';
+    Promise.resolve().then(renderHariIni);
     document.querySelectorAll('#posterMode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
     $('#singlePanel').hidden = m !== 'satuan';
     $('#gridPanel').hidden = m !== 'grid';
@@ -396,6 +458,7 @@
     if (m === 'batch') renderBatchList();
     if (m === 'banding') renderBandingList();
     if (m === 'testi') fillTesti();
+    fillOpt();
     refresh(true);
   }
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -455,6 +518,9 @@
   /** daftar pemilih unit berbentuk kartu (grid 2 kolom di HP, 3–4 di desktop). Ketuk kartu = pilih/batal. */
   async function renderPicker(box, list, sel, opt) {
     const simpan = opt && opt.simpan;
+    const cari = document.querySelector(`.pk-cari[data-for="${box.id}"]`);
+    const q = cari ? cari.value.trim().toLowerCase() : '';
+    if (q) list = list.filter((it) => { const t = [it.nama, it.kondisi, it.sn, App.brandOf(it), App.spekPendek(it)].join(' ').toLowerCase(); return q.split(/\s+/).every((k) => t.includes(k)); });
     box.innerHTML = list.map((it) => {
       const n = sel.indexOf(it.id);
       const sp = App.spekPendek(it);
@@ -468,7 +534,7 @@
         ${simpan ? `<span class="pk-sv ${it.posterSimpan ? 'on' : ''}">${it.posterSimpan ? '💾 Disimpan ' + App.simpanLabel(it) : '⬜ Belum disimpan'}</span>` : ''}
         ${it.status === 'terjual' ? '' : `<span class="pk-ps ${it.diposting ? 'on' : ''}">${it.diposting ? '✅ Diposting ' + App.postLabel(it) : '📢 Belum diposting'}</span>`}
       </button>`;
-    }).join('') || '<p class="hint">Belum ada stok laptop.</p>';
+    }).join('') || `<p class="hint">${q ? `Tidak ada unit yang cocok dengan "${esc(q)}".` : 'Belum ada stok laptop.'}</p>`;
     for (const el of box.querySelectorAll('[data-pt]')) {
       const p = await App.Stok.photo(App.Stok.get(el.dataset.pt));
       if (p) { el.style.backgroundImage = `url('${p}')`; el.textContent = ''; }
@@ -518,6 +584,25 @@
   });
   /** unit ready: yang belum pernah diposting dulu (stok terlama dulu), lalu yang paling lama tidak diposting */
   const urutBelumPost = () => readyStok().sort((a, b) => (a.diposting || 0) - (b.diposting || 0) || (a.created || 0) - (b.created || 0));
+  // ---------- "Posting hari ini": 3 unit ready yang paling lama tidak diposting (tampil di mode Satuan) ----------
+  const HI_KEY = 'dev_hari_ini_tutup';
+  const hariStr = () => new Date().toDateString();
+  function renderHariIni() {
+    const box = $('#hariIni'); if (!box) return;
+    const list = mode === 'satuan' && Store.LS.get(HI_KEY, '') !== hariStr()
+      ? urutBelumPost().filter((x) => !x.diposting || Date.now() - x.diposting >= 3 * DAY).slice(0, 3) : [];
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? `<div class="hi-h">📢 Posting hari ini <button type="button" class="linkbtn" data-hi="x">Tutup</button></div>
+      <div class="hi-list">${list.map((it) => `<button type="button" class="hi-it" data-id="${esc(it.id)}"><b>${esc(it.nama)}</b>
+        <small>${it.diposting ? 'terakhir diposting ' + App.postLabel(it) : 'belum pernah diposting'}</small></button>`).join('')}</div>` : '';
+  }
+  $('#hariIni').addEventListener('click', (e) => {
+    if (e.target.closest('[data-hi="x"]')) { Store.LS.set(HI_KEY, hariStr()); renderHariIni(); toast('Muncul lagi besok'); return; }
+    const b = e.target.closest('.hi-it'); if (!b) return;
+    const it = App.Stok.get(b.dataset.id); if (!it) return;
+    load(it).then(() => { toast('Unit dimuat • simpan posternya, lalu tandai sudah diposting'); window.scrollTo(0, 0); });
+  });
+  document.addEventListener('stokchange', () => renderHariIni());
   $('#gBelum').addEventListener('click', () => {
     const l = urutBelumPost();
     if (l.length < 2) { toast('Unit ready kurang dari 2 (grid butuh minimal 2)'); return; }
@@ -655,6 +740,22 @@
     renderBatchList(); refresh(true);
     toast(batchSel.length ? `${batchSel.length} unit terjual 7 hari terakhir dipilih (poster dengan stempel SOLD OUT)` : 'Belum ada unit terjual 7 hari terakhir');
   });
+  /** caption medsos untuk tiap unit, siap disalin satu per satu (FB / IG / Marketplace) */
+  function captionSheet(items) {
+    items = items.filter(Boolean);
+    if (!items.length) { toast('Pilih unit dulu'); return; }
+    App.sheet('📝 Caption tiap unit', `<p class="hint">Salin satu per satu buat FB, IG, atau Marketplace. Boleh diedit dulu.</p>
+      <div class="cap-list">${items.map((it, i) => `<div class="cap-it"><b>${i + 1}. ${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</b>
+        <textarea rows="6" data-i="${i}">${esc(App.Promo.captionText(it))}</textarea>
+        <button type="button" class="btn small navy" data-c="${i}">📋 Salin</button></div>`).join('')}</div>`, (root) => {
+      root.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-c]'); if (!b) return;
+        const ta = root.querySelector(`textarea[data-i="${b.dataset.c}"]`);
+        try { await navigator.clipboard.writeText(ta.value); b.textContent = '✓ Tersalin'; } catch (err) { ta.select(); toast('Tekan lama teksnya untuk menyalin'); }
+      });
+    });
+  }
+  $('#bCaption').addEventListener('click', () => captionSheet(batchSel.map((id) => App.Stok.get(id))));
   $('#bClear').addEventListener('click', () => { batchSel = []; renderBatchList(); refresh(true); });
   /** pratinjau batch = poster satuan unit pertama yang dipilih */
   async function renderBatchPreview() {
@@ -665,7 +766,8 @@
       preview.innerHTML = '<div style="padding:200px 80px;text-align:center;font:600 44px Barlow,sans-serif;color:#8A9AC8">Ketuk unit di daftar bawah (maks. 10). Pratinjau menampilkan unit pertama.</div>';
       return;
     }
-    Poster.render(preview, posterStateOf(it), await App.Stok.photo(it));
+    const ph = await App.Stok.photo(it);
+    pakaiTema(it); Poster.render(preview, posterStateOf(it), ph);
   }
   /** state Poster Satuan dari 1 unit stok (tanpa mengubah form Poster Satuan) */
   const posterStateOf = (it) => {
@@ -697,7 +799,9 @@
         $('#batchText').textContent = `Membuat ${i + 1}/${items.length} — ${[it.nama, it.kondisi].filter(Boolean).join(' ')}`;
         await new Promise((r) => setTimeout(r, 250)); // jeda agar WebView HP tidak macet
         if (batchJob.cancel) break;
-        const url = await finalize(await Poster.exportPNG(posterStateOf(it), await App.Stok.photo(it), Number(F.scale.value) || 2));
+        const ph = await App.Stok.photo(it);
+        pakaiTema(it); // tiap unit pakai tema khususnya sendiri
+        const url = await finalize(await Poster.exportPNG(posterStateOf(it), ph, Number(F.scale.value) || 2));
         const name = batchName(it);
         if (kind === 'save') { await App.saveImage(url, name); out.push({ name, it }); }
         else out.push({ dataUrl: url, name, it });
@@ -711,7 +815,8 @@
       }
       // catat unit yang posternya sudah disimpan / dikirim, supaya lain kali tidak perlu cek satu per satu
       if (out.length && (kind === 'save' || !batal)) App.tandaiSimpan(out.map((x) => x.it.id), true);
-      toast(batal ? `Dibatalkan • ${out.length} poster sudah ${kind === 'save' ? 'tersimpan' : 'dibuat'}` : kind === 'save' ? `${out.length} poster tersimpan` : `${out.length} poster siap dikirim`);
+      toast(batal ? `Dibatalkan • ${out.length} poster sudah ${kind === 'save' ? 'tersimpan' : 'dibuat'}` : kind === 'save' ? `${out.length} poster tersimpan` : `${out.length} poster siap dikirim`,
+        null, out.length ? { teks: 'Caption', fn: () => captionSheet(out.map((x) => App.Stok.get(x.it.id) || x.it)) } : null);
     } catch (e) { toast('Gagal membuat poster: ' + e.message); }
     finally {
       prog.hidden = true; batchJob = null;
@@ -729,6 +834,10 @@
     $('#bandingCount').textContent = `${bandingSel.length}/2 dipilih`;
     $('#bandingCount').style.background = bandingSel.length === 2 ? '#DDF5E5' : '#FFF1D6';
   }
+  document.querySelectorAll('.pk-cari').forEach((inp) => inp.addEventListener('input', () => {
+    const f = inp.dataset.for;
+    if (f === 'gridList') renderGridList(); else if (f === 'batchList') renderBatchList(); else renderBandingList();
+  }));
   function renderBandingList() { saveBandingSel(); return renderPicker($('#bandingList'), gridStok(), bandingSel); }
   async function bandingItems() {
     const out = [];
@@ -810,6 +919,15 @@
   });
   $('#tHapusFoto').addEventListener('click', async () => { testiPhoto = null; await Store.LaptopPhotos.put('testi', null); fillTesti(); refresh(true); });
 
+  /** dari Riwayat Nota: isi poster testimoni dengan pembeli & unit nota itu (+ balasan pelanggan bila ada) */
+  function testiDariNota(n, teks) {
+    App.show('poster');
+    if (mode !== 'testi') setMode('testi');
+    const i0 = (n.items || [])[0] || {};
+    testi.nama = n.nama || ''; testi.unit = i0.nama || ''; testi.unitId = i0.stokId && App.Stok.get(i0.stokId) ? i0.stokId : '';
+    if (teks && teks.trim()) testi.teks = teks.trim();
+    saveTesti(); fillTesti(); refresh(true); window.scrollTo(0, 0);
+  }
   /** Dipanggil dari tab Stok: muat unit ke form poster */
   async function load(item, asNew) {
     if (mode !== 'satuan') setMode('satuan');
@@ -888,6 +1006,7 @@
     get mode() { return mode; },
     get state() { return state; },
     /** unit pilihan mode aktif (untuk video / teks jualan) */
+    pakaiTema, optFor, testiDariNota, captionSheet,
     selectedIds() { return mode === 'grid' ? gridSel.slice() : mode === 'batch' ? batchSel.slice() : mode === 'banding' ? bandingSel.slice() : (state.editingId ? [state.editingId] : []); },
     posterStateOf,
   };

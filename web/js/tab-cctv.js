@@ -306,13 +306,14 @@
     const hole = (tipe, label, qty, satuan) => rows.push({ tipe, nama: `⚠️ Pilih manual: ${label}`, qty, satuan: satuan || 'unit', modal: 0, jual: 0, placeholder: true });
     const chNeed = n <= 4 ? 4 : 8;
     const ip = jalur === 'ip';
-    // kamera
+    // 14: konsumen beli kamera & DVR/NVR sendiri → toko hanya jasa pasang + hardisk & perlengkapan pasang
+    const jasaSaja = $('#pJasaSaja').checked;
     const cams = all.filter((x) => isCam(x) && (ip ? isIPCam(x) : !isIPCam(x)));
-    const cam = pick(cams, [merek]);
-    if (cam) add(cam, n); else hole('Kamera', ip ? 'IP Camera (PoE)' : 'Kamera analog (bukan IP CAM)', n);
+    const cam = jasaSaja ? null : pick(cams, [merek]);
+    if (jasaSaja) { /* kamera dari konsumen */ } else if (cam) add(cam, n); else hole('Kamera', ip ? 'IP Camera (PoE)' : 'Kamera analog (bukan IP CAM)', n);
     const pref = [cam && cam.merek, merek];
     const smallestCh = (a, b) => chOf(a) - chOf(b) || (Number(a.jual) || 0) - (Number(b.jual) || 0);
-    if (!ip) {
+    if (jasaSaja) { /* DVR/NVR & switch dari konsumen */ } else if (!ip) {
       const recs = all.filter((x) => (x.tipe === 'DVR' || /\b(DVR|XVR)\b|DVR|XVR/.test(txt(x))) && !/NVR/.test(txt(x)) && chOf(x) >= chNeed);
       const rec = pick(recs, pref, smallestCh);
       if (rec) add(rec, 1); else hole('DVR', `DVR/XVR ≥ ${chNeed} channel`, 1);
@@ -356,11 +357,12 @@
     const n = +b.dataset.preset;
     if (!parseInt($('#pKabel').value, 10)) $('#pKabel').value = 20;
     R.rows = buildPaket(n);
-    R.titikManual = false;
+    if ($('#pJasaSaja').checked) { R.jasaSaja = true; R.titikManual = true; R.titik = n; }
+    else { delete R.jasaSaja; R.titikManual = false; }
     if (!num(R.jasa)) { R.jasa = 150000; el.jasa.value = fmt(R.jasa); }
     renderRows(); render();
     const miss = R.rows.filter((r) => r.placeholder).length;
-    toast(`Paket ${n} Kamera ${jalur === 'ip' ? 'IP / PoE' : 'Analog'} siap` + (miss ? ` • ${miss} komponen belum ada di database (baris ⚠️)` : '. Merek & harga bisa diubah.'));
+    toast(`Paket ${n} Kamera ${jalur === 'ip' ? 'IP / PoE' : 'Analog'}${R.jasaSaja ? ' (jasa pasang aja)' : ''} siap` + (miss ? ` • ${miss} komponen belum ada di database (baris ⚠️)` : '. Merek & harga bisa diubah.'));
     $('#cRows').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
@@ -398,7 +400,7 @@
           <tr class="grand"><td colspan="3">TOTAL BIAYA</td><td class="r">${rp(h.total)}</td></tr>
         </tfoot>
       </table>
-      <div class="rab-note">• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>• Garansi unit sesuai garansi distributor, garansi instalasi 1 bulan.</div>
+      <div class="rab-note">${R.jasaSaja ? '• Kamera &amp; DVR/NVR disediakan pelanggan.<br>' : ''}• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>• Garansi unit sesuai garansi distributor, garansi instalasi 1 bulan.</div>
       <div class="rab-foot"><span>📞 ${App.TOKO.wa}</span><span>TikTok/IG @${App.TOKO.tiktok}</span></div>
     </div>`;
     Store.LS.set(RAB_KEY, R);
@@ -415,7 +417,9 @@
     h.lines.forEach((x, i) => L.push(`${i + 1}. ${x.nama}\n    ${x.qty} ${x.sat} x ${rp(x.harga)} = *${rp(x.total)}*`));
     L.push('', `Subtotal: ${rp(h.subtotal)}`);
     if (h.diskon) L.push(`Diskon: - ${rp(h.diskon)}`);
-    L.push(`*TOTAL: ${rp(h.total)}*`, '', '_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._', `📞 Info & order: ${App.TOKO.wa}`);
+    L.push(`*TOTAL: ${rp(h.total)}*`, '');
+    if (R.jasaSaja) L.push('_Kamera & DVR/NVR disediakan pelanggan._');
+    L.push('_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._', `📞 Info & order: ${App.TOKO.wa}`);
     return L.join('\n');
   }
 
@@ -513,6 +517,7 @@
     el.nama.value = R.nama || ''; el.wa.value = R.wa || ''; el.lokasi.value = R.lokasi || '';
     el.jasa.value = fmt(R.jasa); el.transport.value = fmt(R.transport); el.diskon.value = fmt(R.diskon);
     el.titik.value = R.titikManual ? R.titik : '';
+    $('#pJasaSaja').checked = !!R.jasaSaja;
     renderRows(); render();
   }
   document.addEventListener('syncapplied', () => { renderDb(); fillPickers(); });

@@ -21,6 +21,7 @@
       ...(it.specs || []).map((s) => `${s.label || ''} ${s.value || ''}`)].join(' '), ks));
     out.push({ judul: 'Stok', jenis: 'stok', n: stok.length, rows: stok.slice(0, MAKS).map((it) => ({ id: it.id,
       t: it.nama || '(tanpa nama)', s: [App.KATEGORI[App.kat(it)], it.status === 'terjual' ? 'Terjual' : 'Ready', it.sn ? 'SN ' + it.sn : '', num(it.harga) ? rp(it.harga) : ''].filter(Boolean).join(' • ') })) });
+    if (App.modePosting && App.modePosting()) return out.filter((g) => g.n); // Mode Posting: hanya Stok
     // Nota & Servis
     const hist = Store.LS.get('lb_nota_riwayat', []);
     const teksNota = App.NotaTab && App.NotaTab.teksCari;
@@ -80,7 +81,8 @@
     }
     let ke = '';
     try { ke = br.takeShortcut() || ''; } catch (e) { ke = ''; }
-    if (ke === 'nota' && App.NotaTab) App.NotaTab.baru();
+    if (ke === 'nota' && App.modePosting && App.modePosting()) App.show('nota'); // ditolak dengan pesan
+    else if (ke === 'nota' && App.NotaTab) App.NotaTab.baru();
     else if (ke === 'poster' && App.PosterTab) App.PosterTab.baru();
     else if (ke === 'stok' && App.StokTab) App.StokTab.scan();
   }

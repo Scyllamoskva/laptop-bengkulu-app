@@ -40,13 +40,15 @@
     <!-- ======================= TAB POSTER ======================= -->
     <section class="tab active dk-split" id="tab-poster">
       <div class="dk-left">
-      <div class="seg" id="posterMode">
-        <button type="button" class="active" data-mode="satuan">Poster Satuan</button>
-        <button type="button" data-mode="grid">Katalog Grid</button>
-        <button type="button" data-mode="batch">Batch Satuan</button>
-        <button type="button" data-mode="banding">Banding 2</button>
-        <button type="button" data-mode="testi">Testimoni</button>
+      <div class="seg pm-seg" id="posterMode">
+        <button type="button" class="active" data-mode="satuan" aria-label="Poster 1 unit">🖼️ Satuan</button>
+        <button type="button" data-mode="grid" aria-label="Katalog beberapa unit dalam 1 gambar">🗂️ Katalog</button>
+        <button type="button" data-mode="batch" aria-label="Banyak poster satuan sekaligus">📚 Sekaligus</button>
+        <button type="button" data-mode="banding" aria-label="Bandingkan 2 unit">⚖️ Banding</button>
+        <button type="button" data-mode="testi" aria-label="Poster testimoni pelanggan">⭐ Testimoni</button>
       </div>
+      <p class="pm-hint" id="pmHint"><span id="pmHintTx">1 poster untuk 1 laptop.</span> <button type="button" class="tanya" data-tanya="poster" aria-label="Penjelasan mode poster">?</button></p>
+      <div class="card hari-ini" id="hariIni" hidden></div>
       <div class="card preview-card">
         <div class="preview-wrap" id="previewWrap">
           <div class="preview-scaler" id="previewScaler"><div class="poster" id="posterPreview"></div></div>
@@ -68,14 +70,14 @@
       </div>
       <div class="dk-right">
       <div class="card form res-card">
-        <label>Resolusi Gambar</label>
-        <select id="fScale">
-          <option value="2">Tajam (2160 x 2880)</option>
-          <option value="3">Sangat Tajam (3240 x 4320)</option>
-          <option value="1.5">Ringan (1620 x 2160)</option>
-        </select>
         <details class="pz-opt" id="posterOpt">
-          <summary>🎨 Ukuran, Tema &amp; Tampilan Poster</summary>
+          <summary>🎨 Tampilan Poster <small>resolusi, ukuran, tema</small></summary>
+          <label>Resolusi Gambar</label>
+          <select id="fScale">
+            <option value="2">Tajam (2160 x 2880)</option>
+            <option value="3">Sangat Tajam (3240 x 4320)</option>
+            <option value="1.5">Ringan (1620 x 2160)</option>
+          </select>
           <div class="grid2">
             <div><label>Ukuran gambar</label><select id="fRasio">
               <option value="asli">Asli 3:4 (katalog)</option>
@@ -85,6 +87,8 @@
             </select></div>
             <div><label>Tema</label><select id="fTema"></select></div>
           </div>
+          <div class="tema-info" id="temaInfo" hidden><span id="temaInfoTx"></span> <button type="button" class="linkbtn" id="temaBawaan" hidden>Jadikan tema bawaan</button></div>
+          <label class="check"><input type="checkbox" id="fGpuNeon"> 🎮 Laptop RTX / GTX otomatis pakai tema Neon</label>
           <div class="grid2">
             <div><label>Font judul</label><select id="fFont">
               <option value="condensed">Barlow Condensed (standar)</option>
@@ -112,7 +116,7 @@
       </div>
 
       <div class="card form" id="gridPanel" hidden>
-        <div class="form-head"><h3>Pilih Unit (2–9)</h3><span class="chip" id="gridCount">0 dipilih</span></div>
+        <div class="form-head"><h3>Katalog <small>2–9 unit</small> <button type="button" class="tanya" data-tanya="grid" aria-label="Penjelasan Katalog">?</button></h3><span class="chip" id="gridCount">0 dipilih</span></div>
         <label>Budget Konsumen</label>
         <div class="chips gbud" id="gBudget" role="group" aria-label="Pilih budget">
           <button type="button" class="chip-btn active" data-b="">Semua</button>
@@ -132,42 +136,46 @@
         <div class="gbud-info" id="gBudInfo" hidden><span id="gBudTxt"></span><button type="button" class="btn ghost small" id="gBudNext" hidden>9 berikutnya ›</button></div>
         <label>Judul Katalog</label>
         <input id="gJudul" type="text" value="KATALOG LAPTOP READY STOK">
-        <p class="hint">Ketuk kartu unit untuk memilih. Urutan di poster mengikuti nomor di pojok kartu; geser urutannya dengan tombol ‹ › di bawah.</p>
-        <div class="action-row">
-          <button type="button" class="btn ghost small" id="gBelum">📢 Belum Diposting</button>
-          <button type="button" class="btn ghost small" id="gAuto">Pilih 6 Terbaru</button>
-          <button type="button" class="btn ghost small" id="gSold">✅ Terjual 7 Hari</button>
+        <p class="hint batch-hint">Ketuk unit untuk memilih. Atur urutan dengan ‹ › di bawah.</p>
+        <div class="batch-act act4">
+          <button type="button" class="btn ghost small" id="gBelum" aria-label="Pilih yang belum diposting">📢 Belum post</button>
+          <button type="button" class="btn ghost small" id="gAuto" aria-label="Pilih 6 terbaru">6 terbaru</button>
+          <button type="button" class="btn ghost small" id="gSold" aria-label="Terjual 7 hari terakhir">✅ Terjual</button>
           <button type="button" class="btn ghost small" id="gClear">Kosongkan</button>
         </div>
         <div class="grid-order" id="gridOrder" hidden></div>
+        <input type="search" class="pk-cari" data-for="gridList" placeholder="Cari unit, mis. thinkpad i5" aria-label="Cari unit">
         <div id="gridList" class="pick-grid"></div>
       </div>
 
       <div class="card form batch-card" id="batchPanel" hidden>
-        <div class="form-head"><h3>Batch Poster <small>maks. 10</small></h3><span class="chip" id="batchCount">0 dipilih</span></div>
+        <div class="form-head"><h3>Sekaligus <small>maks. 10</small> <button type="button" class="tanya" data-tanya="batch" aria-label="Penjelasan Sekaligus">?</button></h3><span class="chip" id="batchCount">0 dipilih</span></div>
         <p class="hint batch-hint">Pilih unit, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit jadi 1 poster satuan.</p>
         <div class="bpick" id="bPick" role="group" aria-label="Pilih menurut tanda disimpan">
           <button type="button" data-f="belum" id="bBelum">⬜ Belum disimpan <b>0</b></button>
           <button type="button" data-f="sudah" id="bSudah">💾 Sudah disimpan <b>0</b></button>
         </div>
-        <div class="batch-act">
+        <div class="batch-act act4">
           <button type="button" class="btn ghost small" id="bReady" aria-label="Pilih READY (maks. 10)">Ready</button>
-          <button type="button" class="btn ghost small" id="bSold" aria-label="Terjual 7 hari terakhir">✅ Terjual 7 hr</button>
+          <button type="button" class="btn ghost small" id="bSold" aria-label="Terjual 7 hari terakhir">✅ Terjual</button>
+          <button type="button" class="btn ghost small" id="bCaption" aria-label="Caption tiap unit">📝 Caption</button>
           <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
         </div>
         <button type="button" class="btn ghost small bmark" id="bMark" hidden>💾 Tandai dipilih sudah disimpan</button>
+        <input type="search" class="pk-cari" data-for="batchList" placeholder="Cari unit, mis. thinkpad i5" aria-label="Cari unit">
         <div id="batchList" class="pick-grid"></div>
       </div>
 
       <div class="card form" id="bandingPanel" hidden>
-        <div class="form-head"><h3>Banding 2 Laptop</h3><span class="chip" id="bandingCount">0 dipilih</span></div>
-        <p class="hint">Ketuk 2 unit. Poster menampilkan foto, harga, dan spek berdampingan (A vs B) + skor performa bila prosesor dikenali. Cocok untuk calon pembeli yang ragu memilih.</p>
+        <div class="form-head"><h3>Banding <small>2 unit</small> <button type="button" class="tanya" data-tanya="banding" aria-label="Penjelasan Banding">?</button></h3><span class="chip" id="bandingCount">0 dipilih</span></div>
+        <p class="hint batch-hint">Ketuk 2 unit. Cocok buat pembeli yang ragu milih.</p>
         <div class="action-row"><button type="button" class="btn ghost small" id="bdSwap">⇄ Tukar A/B</button><button type="button" class="btn ghost small" id="bdClear">Kosongkan</button></div>
+        <input type="search" class="pk-cari" data-for="bandingList" placeholder="Cari unit, mis. thinkpad i5" aria-label="Cari unit">
         <div id="bandingList" class="pick-grid"></div>
       </div>
 
       <div class="card form" id="testiPanel" hidden>
-        <div class="form-head"><h3>Poster Testimoni</h3><button type="button" class="btn ghost small" id="tBaru">＋ Testimoni Baru</button></div>
+        <div class="form-head"><h3>Testimoni <button type="button" class="tanya" data-tanya="testi" aria-label="Penjelasan Testimoni">?</button></h3><button type="button" class="btn ghost small" id="tBaru">＋ Baru</button></div>
         <label>Ambil dari nota (opsional)</label>
         <select id="tNota"><option value="">— pilih pembeli dari riwayat nota —</option></select>
         <label>Foto pelanggan / serah terima</label>
@@ -182,9 +190,9 @@
           <div><label>Nama pelanggan</label><input id="tNama" type="text" placeholder="Budi"></div>
           <div><label>Kota (opsional)</label><input id="tKota" type="text" placeholder="Bengkulu"></div>
         </div>
-        <label>Unit yang dibeli (pilih dari stok biar poster laptopnya ikut tampil)</label>
+        <label>Unit yang dibeli</label>
         <select id="tUnitPick"><option value="">— tanpa poster unit —</option></select>
-        <label>Nama unit (kalau tidak ada di stok)</label>
+        <label>Atau tulis nama unit</label>
         <input id="tUnit" type="text" placeholder="Lenovo ThinkPad T480">
         <label>Kata-kata pelanggan</label>
         <textarea id="tTeks" rows="3" placeholder="Laptopnya mulus, performa kencang, pelayanannya ramah. Recommended!"></textarea>
@@ -373,6 +381,7 @@
         </div>
       </div>
       <div id="stokImport" hidden></div>
+      <div id="calonBanner" hidden></div>
       <div id="stokList"></div>
       <button type="button" class="ke-atas" id="stokKeAtas" aria-label="Kembali ke atas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </section>
@@ -409,6 +418,7 @@
             <div><label>Kabel per Titik (m)</label><input id="pKabel" type="number" min="0" value="20"></div>
             <div class="p-hint-cell"><p class="hint" id="pJalurHint"></p></div>
           </div>
+          <label class="check"><input type="checkbox" id="pJasaSaja"> Konsumen beli kamera &amp; DVR/NVR sendiri (jasa pasang + harddisk aja)</label>
           <div class="preset-row">
             <button type="button" class="btn navy" data-preset="2">Paket<br><b>2 Kamera</b></button>
             <button type="button" class="btn navy" data-preset="4">Paket<br><b>4 Kamera</b></button>
@@ -484,8 +494,6 @@
           <div class="saran-wrap"><label id="nNamaLbl">Nama Pembeli</label><input id="nNama" type="text" placeholder="Nama" autocomplete="off"><div class="saran-box" id="nNamaSaran" hidden></div></div>
           <div><label>No. WA</label><input id="nWa" type="tel" placeholder="08xxxxxxxxxx"></div>
         </div>
-        <label>Alamat (opsional)</label>
-        <input id="nAlamat" type="text">
 
         <div id="nServis" hidden>
           <div class="grid2">
@@ -539,8 +547,6 @@
           <p class="hint" id="nQrisHint"></p>
           <label class="check" id="nShowQrisRow"><input type="checkbox" id="nShowQris"> Tampilkan QRIS di nota (hanya saat BELUM / DP)</label>
         </div>
-        <label>Catatan Garansi (opsional)</label>
-        <input id="nCatGaransi" type="text" placeholder="kosong = teks garansi bawaan">
         <div id="nBonusBox" class="sub-box" hidden>
           <label>Kelengkapan</label>
           <div class="chips" id="nKelChips"><button type="button" class="chip-btn" data-v="Charger">Charger</button></div>
@@ -551,8 +557,16 @@
           <label>Biaya Bonus (Rp) <small class="muted">internal, mengurangi laba</small></label>
           <input id="nBiayaBonus" type="text" inputmode="numeric" value="0">
         </div>
-        <label>Catatan</label>
-        <textarea id="nCatatan" rows="2" placeholder="catatan tambahan (opsional)"></textarea>
+        <details class="n-lain" id="nLain">
+          <summary>Detail lainnya <small>alamat, catatan garansi, catatan</small></summary>
+          <label>Alamat (opsional)</label>
+          <input id="nAlamat" type="text">
+          <label>Catatan Garansi (opsional)</label>
+          <input id="nCatGaransi" type="text" placeholder="kosong = teks garansi bawaan">
+          <label>Catatan</label>
+          <textarea id="nCatatan" rows="2" placeholder="catatan tambahan (opsional)"></textarea>
+        </details>
+        <div class="n-bar" id="nBar"><span>Total <b id="nBarTot">Rp 0</b></span><button type="button" class="btn navy small" id="nBarSimpan">💾 Simpan</button></div>
       </div>
 
       </div>
@@ -571,6 +585,7 @@
 
       </div>
       </div>
+      <div class="card rekap-card" id="rekapCard"></div>
       <div class="card owner-card owner-only" id="finCard">
         <div class="form-head"><h3>📊 Ringkasan Keuangan</h3>
           <div class="fin-filter"><select id="finBulan"></select><select id="finTahun"></select></div>
@@ -602,52 +617,18 @@
     <section class="tab" id="tab-setelan">
       <p class="hint opsi-tip">Ketuk judul untuk membuka atau menutup bagian.</p>
 
-      <details class="card form opsi-g" open>
-        <summary><h3>💾 Penyimpanan Data di HP</h3><span class="chev" aria-hidden="true">›</span></summary>
-        <div id="storageInfo" class="storage-info">Menghitung...</div>
-        <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
-        <div class="bk-info" id="backupInfo"></div>
-        <div class="action-row">
-          <button class="btn green" id="btnBackupShare" type="button">☁️ Backup ke Google Drive</button>
-          <button class="btn navy" id="btnBackup">⬆ Simpan Backup di HP</button>
-          <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
+      <h4 class="opsi-grp pos-ok">Pemakaian</h4>
+      <details class="card form opsi-g pos-ok" data-o="mode" id="modeCard">
+        <summary><h3>👥 Mode &amp; Panduan</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-m="lengkap">Lengkap</button>
+          <button type="button" data-m="posting">📢 Mode Posting</button>
         </div>
-        <p class="hint"><b>Backup ke Google Drive</b> membuka menu Bagikan: pilih <b>Drive</b> (Simpan ke Drive), lalu pilih folder. Bisa juga ke Gmail / WA sendiri.</p>
-        <label class="switch-row"><span><b>Pengingat backup mingguan</b><small>Muncul saat aplikasi dibuka bila sudah 7 hari belum backup (perangkat ini saja)</small></span>
-          <input type="checkbox" id="setBackupRemind" class="tgl" checked></label>
+        <p class="hint" id="modeInfo"></p>
+        <div class="action-row"><button type="button" class="btn ghost small" id="btnTur">❓ Lihat panduan singkat</button></div>
       </details>
 
-      <details class="card form opsi-g">
-        <summary><h3>🗑️ Tempat Sampah</h3><span class="chev" aria-hidden="true">›</span></summary>
-        <div id="trashInfo" class="hint">Menghitung...</div>
-        <p class="hint">Barang stok & produk CCTV yang dihapus disimpan di sini <b>30 hari</b> (foto ikut tersimpan), lalu terhapus permanen otomatis. Nota tidak pernah dihapus, hanya bisa dibatalkan (VOID).</p>
-        <div class="action-row"><button class="btn ghost" id="btnTrash" type="button">Buka Tempat Sampah</button></div>
-      </details>
-
-      <details class="card form opsi-g" id="syncCard">
-        <summary><h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3><span class="chev" aria-hidden="true">›</span></summary>
-        <p class="hint">Tanpa server/cloud: perubahan stok, database CCTV, dan nota dikemas jadi file <b>.lbupdate.json</b> lalu dikirim lewat WhatsApp. Di perangkat lain, impor file itu, tinjau, lalu terapkan. API Key AI, model Groq, dan akun login <b>tidak pernah ikut</b>.</p>
-        <div class="grid2">
-          <div><label>Nama perangkat ini</label><input id="syLabel" type="text" placeholder="HP-Pemilik / PC-Toko" maxlength="30"></div>
-          <div><label>Kode nota (2–6 huruf)</label><input id="syCode" type="text" placeholder="HP" maxlength="6" autocapitalize="characters"></div>
-        </div>
-        <p class="hint">Nomor nota perangkat ini: LB-YYMMDD-<b>KODE</b>-001. Beri kode berbeda di tiap perangkat.</p>
-        <div class="action-row"><button class="btn small ghost" id="sySaveDev" type="button">Simpan Nama &amp; Kode</button></div>
-        <div class="sy-pending" id="syPending"></div>
-        <label class="switch-row"><span><b>Paket Penuh</b><small>Kirim semua data (untuk perangkat baru / ada paket terlewat)</small></span>
-          <input type="checkbox" id="syFull" class="tgl"></label>
-        <label class="switch-row"><span><b>Sertakan Harga Modal</b><small>Default mati. Nyalakan hanya untuk perangkat milik sendiri</small></span>
-          <input type="checkbox" id="syModal" class="tgl"></label>
-        <div class="action-row mt">
-          <button class="btn green" id="syExport" type="button">📤 Kirim Update</button>
-          <button class="btn ghost" id="syResend" type="button" hidden>↻ Kirim Ulang Paket Terakhir</button>
-          <label class="btn navy file-btn">📥 Impor Paket Update<input id="syImport" type="file" accept=".json,application/json,application/octet-stream,text/plain" hidden></label>
-        </div>
-        <h3 class="mt">Riwayat Paket</h3>
-        <div id="syLog"></div>
-      </details>
-
-      <details class="card form opsi-g">
+      <details class="card form opsi-g pos-ok" data-o="tampilan">
         <summary><h3>🌗 Tampilan</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div class="seg theme-seg" id="themeSeg">
           <button type="button" data-t="light">☀️ Terang</button>
@@ -667,25 +648,8 @@
           <input type="checkbox" id="setGeserTab" class="tgl" checked></label>
       </details>
 
-      <details class="card form opsi-g">
-        <summary><h3>🔐 Akun &amp; Keamanan</h3><span class="chev" aria-hidden="true">›</span></summary>
-        <div class="acc-row" id="accInfo"></div>
-        <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
-          <input type="checkbox" id="setBio" class="tgl"></label>
-        <label class="switch-row"><span><b>Kunci saat keluar aplikasi</b><small>Terkunci bila aplikasi ditinggal di latar belakang lebih dari 5 menit</small></span>
-          <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
-        <label class="switch-row"><span><b>Kunci saat layar didiamkan</b><small>Aplikasi masih terbuka tapi tidak disentuh selama waktu yang dipilih (perangkat ini saja)</small></span>
-          <select id="setIdleLock" class="idle-sel">
-            <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
-            <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
-          </select></label>
-        <div class="action-row mt">
-          <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
-          <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
-        </div>
-      </details>
-
-      <details class="card form opsi-g">
+      <h4 class="opsi-grp">Toko</h4>
+      <details class="card form opsi-g" data-o="rekening">
         <summary><h3>🏦 Info Rekening &amp; QRIS (untuk Nota)</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Tampil di nota hanya bila metode <b>Transfer</b> (atau <b>QRIS</b> + toggle) dan status <b>BELUM / DP</b>. Disembunyikan saat LUNAS. Disimpan lokal di perangkat ini, tidak ikut backup &amp; paket .lbupdate.json.</p>
         <div class="grid2">
@@ -704,8 +668,75 @@
         <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
       </details>
 
-      <details class="card form opsi-g">
+      <details class="card form opsi-g" data-o="akun">
+        <summary><h3>🔐 Akun &amp; Keamanan</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="acc-row" id="accInfo"></div>
+        <label class="switch-row"><span><b>Login Biometrik</b><small id="bioInfo">Sidik jari / wajah</small></span>
+          <input type="checkbox" id="setBio" class="tgl"></label>
+        <label class="switch-row"><span><b>Kunci saat keluar aplikasi</b><small>Terkunci bila aplikasi ditinggal di latar belakang lebih dari 5 menit</small></span>
+          <input type="checkbox" id="setAutoLock" class="tgl" checked></label>
+        <label class="switch-row"><span><b>Kunci saat layar didiamkan</b><small>Aplikasi masih terbuka tapi tidak disentuh selama waktu yang dipilih (perangkat ini saja)</small></span>
+          <select id="setIdleLock" class="idle-sel">
+            <option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option>
+            <option value="10">10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option>
+          </select></label>
+        <div class="action-row mt">
+          <button class="btn ghost" id="btnUbahSandi" type="button">🔑 Ubah Kata Sandi</button>
+          <button class="btn red" id="btnKunci" type="button">🔒 Kunci / Logout</button>
+        </div>
+      </details>
+
+      <h4 class="opsi-grp pos-ok">Data &amp; Sinkron</h4>
+      <details class="card form opsi-g" data-o="simpan" open>
+        <summary><h3>💾 Penyimpanan Data di HP</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div id="storageInfo" class="storage-info">Menghitung...</div>
+        <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
+        <div class="bk-info" id="backupInfo"></div>
+        <div class="action-row">
+          <button class="btn green" id="btnBackupShare" type="button">☁️ Backup ke Google Drive</button>
+          <button class="btn navy" id="btnBackup">⬆ Simpan Backup di HP</button>
+          <label class="btn ghost file-btn">⬇ Restore Data<input id="fRestore" type="file" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="hint"><b>Backup ke Google Drive</b> membuka menu Bagikan: pilih <b>Drive</b> (Simpan ke Drive), lalu pilih folder. Bisa juga ke Gmail / WA sendiri.</p>
+        <label class="switch-row"><span><b>Pengingat backup mingguan</b><small>Muncul saat aplikasi dibuka bila sudah 7 hari belum backup (perangkat ini saja)</small></span>
+          <input type="checkbox" id="setBackupRemind" class="tgl" checked></label>
+      </details>
+
+      <details class="card form opsi-g" data-o="sampah">
+        <summary><h3>🗑️ Tempat Sampah</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <div id="trashInfo" class="hint">Menghitung...</div>
+        <p class="hint">Barang stok & produk CCTV yang dihapus disimpan di sini <b>30 hari</b> (foto ikut tersimpan), lalu terhapus permanen otomatis. Nota tidak pernah dihapus, hanya bisa dibatalkan (VOID).</p>
+        <div class="action-row"><button class="btn ghost" id="btnTrash" type="button">Buka Tempat Sampah</button></div>
+      </details>
+
+      <details class="card form opsi-g pos-ok" data-o="sinkron" id="syncCard">
+        <summary><h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="tanya-row"><button type="button" class="linkbtn" data-tanya="sinkron">❓ Cara pakai sinkron</button></p>
+        <p class="hint">Tanpa server/cloud: perubahan stok, database CCTV, dan nota dikemas jadi file <b>.lbupdate.json</b> lalu dikirim lewat WhatsApp. Di perangkat lain, impor file itu, tinjau, lalu terapkan. API Key AI, model Groq, dan akun login <b>tidak pernah ikut</b>.</p>
+        <div class="grid2 pos-no">
+          <div><label>Nama perangkat ini</label><input id="syLabel" type="text" placeholder="HP-Pemilik / PC-Toko" maxlength="30"></div>
+          <div><label>Kode nota (2–6 huruf)</label><input id="syCode" type="text" placeholder="HP" maxlength="6" autocapitalize="characters"></div>
+        </div>
+        <p class="hint pos-no">Nomor nota perangkat ini: LB-YYMMDD-<b>KODE</b>-001. Beri kode berbeda di tiap perangkat.</p>
+        <div class="action-row pos-no"><button class="btn small ghost" id="sySaveDev" type="button">Simpan Nama &amp; Kode</button></div>
+        <div class="sy-pending" id="syPending"></div>
+        <label class="switch-row"><span><b>Paket Penuh</b><small>Kirim semua data (untuk perangkat baru / ada paket terlewat)</small></span>
+          <input type="checkbox" id="syFull" class="tgl"></label>
+        <label class="switch-row pos-no"><span><b>Sertakan Harga Modal</b><small>Default mati. Nyalakan hanya untuk perangkat milik sendiri</small></span>
+          <input type="checkbox" id="syModal" class="tgl"></label>
+        <div class="action-row mt">
+          <button class="btn green" id="syExport" type="button">📤 Kirim Update</button>
+          <button class="btn ghost" id="syResend" type="button" hidden>↻ Kirim Ulang Paket Terakhir</button>
+          <label class="btn navy file-btn">📥 Impor Paket Update<input id="syImport" type="file" accept=".json,application/json,application/octet-stream,text/plain" hidden></label>
+        </div>
+        <h3 class="mt">Riwayat Paket</h3>
+        <div id="syLog"></div>
+      </details>
+
+      <h4 class="opsi-grp">Fitur AI</h4>
+      <details class="card form opsi-g" data-o="ai">
         <summary><h3>🤖 Impor via Foto (AI)</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="tanya-row"><button type="button" class="linkbtn" data-tanya="ai">❓ Ini buat apa?</button></p>
         <p class="hint">Urutan otomatis: <b>Gemini</b> dulu, jika gagal/kuota habis lanjut ke <b>Groq</b>. Kunci hanya disimpan di HP ini, terpisah dari data toko, dan <b>tidak pernah ikut</b> file Export Backup.</p>
         <label>Gemini API Key (utama)</label>
         <div class="key-row"><input id="keyGemini" type="password" placeholder="AQ.... atau AIza..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGemini"></span></div>
@@ -730,7 +761,7 @@
         </details>
       </details>
 
-      <details class="card form opsi-g">
+      <details class="card form opsi-g" data-o="gambar">
         <summary><h3>🔎 Cari Foto Produk (API Gambar)</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Dipakai tombol <b>Cari Foto Produk</b> di Stok &amp; Poster (hanya saat diklik). Disimpan lokal di perangkat ini, <b>tidak ikut</b> Export Backup maupun paket .lbupdate.json. Kosongkan untuk memakai cara cadangan (buka pencarian gambar di browser lalu unggah dari galeri).</p>
         <label>Penyedia</label>
@@ -740,7 +771,8 @@
         <div class="action-row"><button class="btn small navy" id="imgSave" type="button">💾 Simpan API Gambar</button><button class="btn small danger" id="imgDel" type="button">Hapus</button></div>
       </details>
 
-      <details class="card form danger-card opsi-g">
+      <h4 class="opsi-grp bahaya">Zona Bahaya</h4>
+      <details class="card form danger-card opsi-g" data-o="kosong">
         <summary><h3>🧹 Kosongkan Semua Data Toko</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="hint">Menghapus stok (laptop, printer, part) + foto, database CCTV, RAB, nota &amp; servis, serta riwayat paket di perangkat ini. <b>Tetap disimpan:</b> akun login, API Key Gemini/Groq, tema, nama &amp; kode perangkat. Lakukan Export Backup dulu bila perlu.</p>
         <div class="action-row"><button class="btn danger" id="btnKosongkan" type="button">Kosongkan Semua Data Toko…</button></div>

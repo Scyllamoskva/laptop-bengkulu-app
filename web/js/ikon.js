@@ -44,6 +44,29 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
     warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4.5M12 17.5h.01"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.2"/>',
+    stack: '<rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/>',
+    scale: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+    star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    note: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    tag: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    idcard: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 16a3 3 0 0 1 6 0M14 10h5M14 14h4"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.3-1.6-1.3-2.8 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+    box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/>',
+    mega: '<path d="M3 10v4h3l7 4V6L6 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    tools: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12h18M10 12v2h4v-2"/>',
+    drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    game: '<path d="M6 8h12a4 4 0 0 1 4 4.5l-.7 4a2.5 2.5 0 0 1-4.3 1.2L15 15.5H9l-2 2.2a2.5 2.5 0 0 1-4.3-1.2l-.7-4A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/>',
+    hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5h.01"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+    square: '<rect x="4" y="4" width="16" height="16" rx="2.5"/>',
   };
   // emoji di depan teks → nama ikon (variation selector U+FE0F diabaikan)
   const MAP = {
@@ -53,8 +76,11 @@
     '📥': 'inbox', '🧹': 'erase', '🤖': 'bot', '🏦': 'bank', '👁': 'eye', '✅': 'ok', '✓': 'check', '☑': 'checkbox',
     '🌐': 'globe', '🖼': 'image', '✨': 'spark', '🧮': 'calc', '➕': 'plus', '💻': 'laptop', '📹': 'video', '🗄': 'db',
     'ℹ': 'info', '⚠': 'warn', '+': 'plus',
+    '🗂': 'grid', '📚': 'stack', '⚖': 'scale', '⭐': 'star', '📝': 'note', '🏷': 'tag', '🪪': 'idcard', '🎬': 'film', '🎨': 'palette',
+    '📦': 'box', '📢': 'mega', '🔔': 'bell', '🧰': 'tools', '💧': 'drop', '🎮': 'game', '🛡': 'shield', '⏳': 'hourglass', '📅': 'calendar',
+    '👤': 'user', '❓': 'help', '📋': 'copy', '💬': 'chat', '⬜': 'square',
   };
-  const SEL = 'h3, .btn, .seg button, summary, .sheet-head b, .st-grid > span, .st-line, .tabs button';
+  const SEL = 'h3, .btn, .seg button, summary, .sheet-head b, .st-grid > span, .st-line, .tabs button, .alat-b .ai, .alat-h, .bpick button, .linkbtn, label.check, .opsi-grp, .hi-h';
   const SKIP = '#exportStage, #notaPreview, #rabSheet, .nota, .poster, [data-noicon]';
   const svg = (n) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
