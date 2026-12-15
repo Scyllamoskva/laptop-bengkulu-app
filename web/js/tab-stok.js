@@ -961,6 +961,19 @@
       img.src = dataUrl;
     });
   }
+  /** SOLD ⇄ READY. lakuDi: 'sendiri' (lu yang jual) atau 'bos' (laku di toko bos, tidak dihitung penjualan sendiri) */
+  function tandaiLaku(id, lakuDi) {
+    const it = App.Stok.get(id); if (!it) return;
+    const lama = JSON.parse(JSON.stringify(it));
+    it.status = it.status === 'terjual' ? 'ready' : 'terjual';
+    if (it.status === 'terjual') it.lakuDi = lakuDi || 'sendiri';
+    App.Stok.upsert(it); render();
+    const sendiri = it.status === 'terjual' && it.lakuDi !== 'bos';
+    toast(it.status === 'terjual' ? (sendiri ? 'Ditandai TERJUAL (SOLD)' : 'Ditandai laku di toko bos') : 'Kembali READY', () => {
+      App.Stok.upsert(lama); render(); document.dispatchEvent(new CustomEvent('stokchange')); toast('Dibatalkan');
+    }, sendiri ? { teks: 'Buat Nota', fn: () => { App.NotaTab.dariStok(App.Stok.get(id) || it); App.show('nota'); } } : null);
+    document.dispatchEvent(new CustomEvent('stokchange'));
+  }
   async function act(a, id) {
     const it = App.Stok.get(id); if (!it) return;
     // barang di toko bos yang lama tidak dicek: ingatkan dulu sebelum dikirim / diposting
@@ -974,13 +987,18 @@
       case 'wa': App.openWA(App.stokWAText(it)); break;
       case 'nota': App.NotaTab.dariStok(it); App.show('nota'); break;
       case 'status': {
-        const lama = JSON.parse(JSON.stringify(it));
-        it.status = it.status === 'terjual' ? 'ready' : 'terjual';
-        App.Stok.upsert(it); render();
-        toast(it.status === 'terjual' ? 'Ditandai TERJUAL (SOLD)' : 'Kembali READY', () => {
-          App.Stok.upsert(lama); render(); document.dispatchEvent(new CustomEvent('stokchange')); toast('Dibatalkan');
-        }, it.status === 'terjual' ? { teks: 'Buat Nota', fn: () => { App.NotaTab.dariStok(App.Stok.get(id) || it); App.show('nota'); } } : null);
-        document.dispatchEvent(new CustomEvent('stokchange')); break;
+        // unit di toko bos: tanya dulu siapa yang jual, karena yang laku di toko bos bukan penjualan sendiri
+        if (it.status !== 'terjual' && it.lokasi === 'bos') {
+          App.sheet(`${it.nama} laku`, `<p>Siapa yang jual unit ini?</p>
+            <div class="action-row"><button type="button" class="btn navy" data-lk="sendiri">Gue yang jual</button>
+            <button type="button" class="btn ghost" data-lk="bos">Laku di toko bos</button></div>
+            <p class="hint">Yang laku di toko bos tidak dihitung di rekap penjualan lu.</p>`, (root, close) => {
+            root.addEventListener('click', (e) => { const b = e.target.closest('[data-lk]'); if (b) { close(); tandaiLaku(it.id, b.dataset.lk); } });
+          });
+          break;
+        }
+        tandaiLaku(id, 'sendiri');
+        break;
       }
       case 'riwayat': App.StokPlus.riwayatSheet(it); break;
       case 'teks': App.Promo.teksSheet([it]); break;

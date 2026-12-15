@@ -554,7 +554,7 @@
       root.querySelector('#tjNo').addEventListener('click', close);
       root.querySelector('#tjYa').addEventListener('click', () => {
         let c = 0, q = 0;
-        root.querySelectorAll('input[data-sold]:checked').forEach((cb) => { const it = App.Stok.get(cb.dataset.sold); if (it) { it.status = 'terjual'; App.Stok.upsert(it); c++; } });
+        root.querySelectorAll('input[data-sold]:checked').forEach((cb) => { const it = App.Stok.get(cb.dataset.sold); if (it) { it.status = 'terjual'; it.lakuDi = 'sendiri'; App.Stok.upsert(it); c++; } });
         root.querySelectorAll('input[data-qty]:checked').forEach((cb) => { const it = App.Stok.get(cb.dataset.qty); if (it) { it.qty = Math.max(0, (Number(it.qty) || 0) - (Number(cb.dataset.n) || 1)); App.Stok.upsert(it); q++; } });
         close(); toast([c && `${c} unit ditandai TERJUAL`, q && `${q} stok dikurangi`].filter(Boolean).join(' • ') || 'Stok tidak diubah');
         document.dispatchEvent(new CustomEvent('stokchange'));
@@ -753,7 +753,12 @@
     const tgl0 = d0.toISOString().slice(0, 10);
     const stok = Store.Laptops.all().filter((x) => !x.deletedAt);
     const masuk = stok.filter((x) => (x.created || 0) >= batas).length;
-    const laku = stok.filter((x) => App.kat(x) === 'laptop' && x.status === 'terjual' && (x.terjualAt || 0) >= batas).length;
+    // laku di toko bos bukan penjualan sendiri. Data lama tanpa tanda: unit di toko bos yang tidak punya nota = laku di toko bos
+    const adaNota = new Set();
+    Store.LS.get(HIST_KEY, []).forEach((x) => { if (!notaVoid(x)) (x.items || []).forEach((i) => { if (i.stokId) adaNota.add(i.stokId); }); });
+    const diBos = (x) => (x.lakuDi ? x.lakuDi === 'bos' : x.lokasi === 'bos' && !adaNota.has(x.id));
+    const lakuAll = stok.filter((x) => App.kat(x) === 'laptop' && x.status === 'terjual' && (x.terjualAt || 0) >= batas);
+    const laku = lakuAll.filter((x) => !diBos(x)).length, lakuBos = lakuAll.length - laku;
     const hist = Store.LS.get(HIST_KEY, []).filter((x) => !notaVoid(x) && String(x.tanggal || '') >= tgl0);
     const jual = hist.filter((x) => !isServis(x)), sv = hist.filter(isServis);
     const fin = hitungFin(hist.filter(notaLunas));
@@ -761,7 +766,7 @@
     const poster = stok.filter((x) => (x.posterSimpan || 0) >= batas).length;
     const posting = stok.filter((x) => (x.diposting || 0) >= batas).length;
     const calon = (Store.LS.get('lb_calon', []) || []).filter((c) => (c.dibuat || 0) >= batas).length;
-    return { masuk, laku, nota: jual.length, omzet, laba: labaDari(fin), svMasuk: sv.filter((x) => (x.saved || 0) >= batas).length,
+    return { masuk, laku, lakuBos, nota: jual.length, omzet, laba: labaDari(fin), svMasuk: sv.filter((x) => (x.saved || 0) >= batas).length,
       svSelesai: sv.filter((x) => x.statusKerja === 'SELESAI' || x.statusKerja === 'DIAMBIL').length, poster, posting, calon };
   }
   function renderRekap() {
@@ -774,13 +779,14 @@
         ${it('🧾', 'Nota jual', r.nota)}${it('💰', 'Omzet lunas', rp(r.omzet))}
         ${it('📈', 'Laba', rp(r.laba), 'owner-only')}${it('🔧', 'Servis masuk', r.svMasuk)}
         ${it('🖼', 'Poster disimpan', r.poster)}${it('📢', 'Diposting', r.posting)}
-        ${it('👤', 'Calon pembeli', r.calon)}
-      </div>`;
+        ${it('👤', 'Calon pembeli', r.calon)}${r.lakuBos ? it('🏬', 'Laku di toko bos', r.lakuBos) : ''}
+      </div>
+      ${r.lakuBos ? '<p class="hint">Laku di toko bos tidak dihitung sebagai laptop laku lu.</p>' : ''}`;
   }
   $('#rekapCard').addEventListener('click', async (e) => {
     if (!e.target.closest('#rekapSalin')) return;
     const r = rekap7();
-    const L = [`*Rekap 7 hari ${App.TOKO.nama}*`, `📦 Unit masuk: ${r.masuk}`, `✅ Laptop laku: ${r.laku}`, `🧾 Nota jual: ${r.nota} • omzet lunas ${rp(r.omzet)}`];
+    const L = [`*Rekap 7 hari ${App.TOKO.nama}*`, `📦 Unit masuk: ${r.masuk}`, `✅ Laptop laku: ${r.laku}${r.lakuBos ? ` (laku di toko bos: ${r.lakuBos})` : ''}`, `🧾 Nota jual: ${r.nota} • omzet lunas ${rp(r.omzet)}`];
     if (!document.body.classList.contains('hide-modal') && !App.modePosting()) L.push(`📈 Laba: ${rp(r.laba)}`);
     L.push(`🔧 Servis masuk: ${r.svMasuk} • selesai ${r.svSelesai}`, `🖼 Poster disimpan: ${r.poster} • diposting ${r.posting}`, `👤 Calon pembeli dicatat: ${r.calon}`);
     try { await navigator.clipboard.writeText(L.join('\n')); toast('Rekap disalin'); } catch (err) { toast('Gagal menyalin'); }
