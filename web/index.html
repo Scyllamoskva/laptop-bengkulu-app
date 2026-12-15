@@ -143,13 +143,13 @@
         <div id="gridList" class="pick-grid"></div>
       </div>
 
-      <div class="card form" id="batchPanel" hidden>
-        <div class="form-head"><h3>Batch Poster Satuan (maks. 10)</h3><span class="chip" id="batchCount">0 dipilih</span></div>
-        <p class="hint">Pilih beberapa unit laptop, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit dibuat sebagai Poster Satuan (1 harga, garansi dinamis, stempel SOLD OUT bila terjual) satu per satu, lalu disimpan / dibagikan sekaligus. Unit yang posternya sudah disimpan dapat tanda <b>💾 Disimpan</b>.</p>
-        <div class="action-row">
-          <button type="button" class="btn small bt-belum" id="bBelum">⬜ Pilih yang belum disimpan</button>
-          <button type="button" class="btn ghost small" id="bReady">Pilih READY (maks. 10)</button>
-          <button type="button" class="btn ghost small" id="bSold">✅ Terjual 7 Hari</button>
+      <div class="card form batch-card" id="batchPanel" hidden>
+        <div class="form-head"><h3>Batch Poster <small>maks. 10</small></h3><span class="chip" id="batchCount">0 dipilih</span></div>
+        <p class="hint batch-hint">Pilih unit, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit jadi 1 poster satuan.</p>
+        <button type="button" class="btn small bt-belum" id="bBelum">⬜ Pilih yang belum disimpan</button>
+        <div class="batch-act">
+          <button type="button" class="btn ghost small" id="bReady" aria-label="Pilih READY (maks. 10)">Ready</button>
+          <button type="button" class="btn ghost small" id="bSold" aria-label="Terjual 7 hari terakhir">✅ Terjual 7 hr</button>
           <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
         </div>
         <div class="bfilter" id="bFilter" role="group" aria-label="Saring daftar">
