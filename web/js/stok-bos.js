@@ -125,7 +125,7 @@
         items.forEach((it0) => {
           const it = App.Stok.get(it0.id); if (!it) return;
           if (App.kat(it) === 'laptop') {
-            if (laku.has(it.id)) { it.status = 'terjual'; nLaku++; } else nAda++;
+            if (laku.has(it.id)) { it.status = 'terjual'; it.lakuDi = 'bos'; nLaku++; } else nAda++; // laku di toko bos: bukan penjualan sendiri
           } else {
             const inp = q(`.cb-row[data-id="${it.id}"] [data-sisa]`);
             const sisa = Math.max(0, parseInt(inp && inp.value, 10) || 0);

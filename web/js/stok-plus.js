@@ -192,7 +192,7 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
         ev.push({ t: n.saved || Date.parse(n.tanggal) || 0, ic: '🧾', tx: `Nota <b>${esc(n.no || '-')}</b>${n.nama ? ' • ' + esc(n.nama) : ''} • ${rp(x.harga)}${n.voidedAt ? ' <span class="badge sold">VOID</span>' : ''}` });
       });
     });
-    if (it.status === 'terjual' && it.terjualAt) ev.push({ t: it.terjualAt, ic: '✅', tx: 'Ditandai TERJUAL' });
+    if (it.status === 'terjual' && it.terjualAt) ev.push({ t: it.terjualAt, ic: '✅', tx: it.lakuDi === 'bos' ? 'Laku di toko bos' : 'Ditandai TERJUAL' });
     ev.sort((a, b) => a.t - b.t);
     App.sheet('Riwayat: ' + it.nama, `
       <p class="hint">Perubahan yang tercatat di perangkat ini + nota yang memuat unit / SN ini.</p>
