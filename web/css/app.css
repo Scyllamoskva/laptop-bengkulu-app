@@ -1259,3 +1259,64 @@ body.penuh-buka { overflow: hidden; }
 /* pintasan Scan Stok: tombol Baca dari Foto berkedip sebentar */
 @keyframes kedip { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,4,41,0); } 50% { box-shadow: 0 0 0 4px rgba(217,4,41,.45); } }
 .kedip { animation: kedip .8s ease-in-out 3; }
+
+/* ===== 1.16.1: bagian atas Stok dirapikan supaya daftar barang langsung kelihatan ===== */
+.stok-head { padding: 12px 12px 12px; }
+.stok-summary { margin: 0 0 10px; }
+.sum-mini { border-radius: 14px; background: linear-gradient(135deg, var(--navy) 0%, #1C46B8 100%); color: #fff; }
+.sum-mini > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
+.sum-mini > summary::-webkit-details-marker { display: none; }
+.sum-mini small { display: block; font-size: calc(12px * var(--fz, 1)); opacity: .82; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-mini .sm-l { flex: 1 1 auto; min-width: 0; }
+.sum-mini .sm-l b { display: block; font-size: calc(20px * var(--fz, 1)); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-mini .sm-r { flex: none; text-align: right; }
+.sum-mini .sm-r b { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: calc(15px * var(--fz, 1)); font-weight: 800; color: #86EFAC; white-space: nowrap; }
+.sum-mini .sm-r svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sum-mini .chev { width: 18px; height: 18px; flex: none; opacity: .75; transition: transform .2s; fill: none; stroke: currentColor; stroke-width: 2; }
+.sum-mini[open] .chev { transform: rotate(90deg); }
+.sum-mini .sm-det { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px 10px; border-top: 1px solid rgba(255,255,255,.18); font-size: calc(13px * var(--fz, 1)); opacity: .92; }
+.sum-note { margin-top: 6px; font-size: calc(12.5px * var(--fz, 1)); }
+
+.kat-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; margin: 0 0 8px; }
+.kat-chips::-webkit-scrollbar { display: none; }
+.kat-chips .chip-btn { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; }
+.kat-chips .chip-btn small { font-weight: 700; opacity: .7; margin-left: 3px; }
+
+.stok-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.sb-btn { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 38px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--ink); font-weight: 700; font-size: calc(13.5px * var(--fz, 1)); cursor: pointer; }
+.sb-btn .i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sb-btn.on, .sb-btn.buka { border-color: #1D4ED8; color: #1D4ED8; background: #EEF3FF; }
+.sb-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #1D4ED8; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.sb-sort { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 8px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--muted); }
+.sb-sort .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sb-sort select { flex: 1 1 auto; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); font-weight: 700; font-size: calc(13px * var(--fz, 1)); padding: 0; margin: 0; min-height: 34px; box-shadow: none; text-overflow: ellipsis; }
+.sb-view button { min-height: 32px; padding: 4px 8px; display: flex; align-items: center; }
+.sb-view .i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.stok-adv { margin: 0 0 8px; }
+.stok-adv > summary.adv-sum { display: none; }
+.stok-adv[open] { padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; }
+
+.stok-head .cta-main { width: 100%; min-height: 46px; font-size: calc(15.5px * var(--fz, 1)); border-radius: 13px; background: #1D4ED8; box-shadow: 0 4px 12px rgba(10,36,114,.22); }
+.quick-row { display: flex; gap: 6px; margin-top: 8px; }
+.quick-row .qb { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 2px; border-radius: 12px; border: 1px solid var(--line); background: #F4F7FD; color: var(--ink); font-weight: 700; font-size: calc(11.5px * var(--fz, 1)); line-height: 1.15; cursor: pointer; box-shadow: none; }
+.quick-row .qb .i { width: 20px; height: 20px; color: #1D4ED8; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quick-row .qb span { max-width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-row .qb.on { border-color: #1D4ED8; background: #EEF3FF; }
+#stokImport:not([hidden]) { margin-top: 10px; }
+
+/* chip filter atas: pudar di kanan, tanda masih bisa digeser */
+#stokFChips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+
+html[data-theme=dark] .sb-btn, html[data-theme=dark] .sb-sort { background: #162033; border-color: #2B3A52; color: #E2E8F0; }
+html[data-theme=dark] .sb-sort select { color: #F1F5F9; }
+html[data-theme=dark] .sb-btn.on, html[data-theme=dark] .sb-btn.buka, html[data-theme=dark] .quick-row .qb.on { background: #1D3157; border-color: #3B82F6; color: #BFDBFE; }
+html[data-theme=dark] .quick-row .qb { background: #162033; border-color: #2B3A52; color: #E2E8F0; }
+html[data-theme=dark] .quick-row .qb .i { color: #93C5FD; }
+html[data-theme=dark] .sum-mini { background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%); }
+html[data-theme=dark] .stok-head .cta-main { background: #2563EB; box-shadow: 0 4px 14px rgba(37,99,235,.3); }
+html[data-theme=dark] .stok-adv[open] { border-color: #2B3A52; }
+@media (max-width: 360px) {
+  .sb-btn > span:not(.sb-n) { display: none; }
+  .sum-mini .sm-l b { font-size: calc(18px * var(--fz, 1)); }
+}
