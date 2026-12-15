@@ -986,7 +986,7 @@
         break;
       case 'dup': {
         // foto memakai key yang sama (hash isi foto), jadi tidak disalin ulang
-        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit; delete copy.diposting;
+        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit; delete copy.diposting; delete copy.posterSimpan;
         if (App.kat(copy) === 'laptop') copy.status = 'ready';
         App.Stok.upsert(copy);
         render(); toast('Barang diduplikat'); break;

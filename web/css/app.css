@@ -1346,3 +1346,23 @@ html[data-theme=dark] .stok-adv[open] { border-color: #2B3A52; }
 .gbud-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #EEF3FF; color: #1E3A8A; font-weight: 700; font-size: calc(13px * var(--fz, 1)); }
 .gbud-info .btn { margin: 0; flex: none; }
 html[data-theme=dark] .gbud-info { background: #1D3157; color: #BFDBFE; }
+
+/* 1.17.1: batch poster, tanda poster sudah disimpan */
+.chip.ok { background: #DDF5E5; color: #137A3C; }
+html[data-theme=dark] .chip.ok { background: #14532D; color: #BBF7D0; }
+.bt-belum { background: var(--navy); color: #fff; border: 0; }
+.bfilter { display: flex; gap: 6px; overflow-x: auto; margin: 2px 0 10px; scrollbar-width: none; }
+.bfilter::-webkit-scrollbar { display: none; }
+.bfilter button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--card, #fff); color: var(--text); font: inherit; font-size: calc(13px * var(--fz, 1)); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bfilter button b { min-width: 20px; padding: 1px 6px; border-radius: 10px; background: rgba(10,36,114,.08); font-size: calc(12px * var(--fz, 1)); text-align: center; }
+.bfilter button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.bfilter button.on b { background: rgba(255,255,255,.22); }
+.bmark { width: 100%; margin: 0 0 10px; }
+.pk-sv { display: block; font-size: calc(11px * var(--fz, 1)); font-weight: 700; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-sv.on { color: #1D4ED8; }
+.pk.saved:not(.on) { border-style: dashed; }
+html[data-theme=dark] .bfilter button { background: #172036; border-color: #2B3A5C; }
+html[data-theme=dark] .bfilter button b { background: rgba(255,255,255,.1); }
+html[data-theme=dark] .bfilter button.on { background: #3B82F6; border-color: #3B82F6; }
+html[data-theme=dark] .bt-belum { background: #3B82F6; }
+html[data-theme=dark] .pk-sv.on { color: #93C5FD; }

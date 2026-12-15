@@ -132,6 +132,7 @@
   });
   /** sesudah poster disimpan/dikirim: sorot tombol tanda bila unitnya belum ditandai hari ini */
   function nudgePosted() {
+    if (mode === 'satuan' && state.editingId) App.tandaiSimpan([state.editingId], true);
     if (mode === 'satuan') {
       const it = state.editingId && App.Stok.get(state.editingId);
       if (it && App.postLabel(it) !== 'hari ini') $('#postMark').classList.add('nudge');
@@ -452,17 +453,19 @@
     $('#gPostRow').hidden = mode !== 'grid' || !gridSel.length; $('#gPostRow').classList.remove('nudge');
   }
   /** daftar pemilih unit berbentuk kartu (grid 2 kolom di HP, 3–4 di desktop). Ketuk kartu = pilih/batal. */
-  async function renderPicker(box, list, sel) {
+  async function renderPicker(box, list, sel, opt) {
+    const simpan = opt && opt.simpan;
     box.innerHTML = list.map((it) => {
       const n = sel.indexOf(it.id);
       const sp = App.spekPendek(it);
-      return `<button type="button" class="pk ${n >= 0 ? 'on' : ''} ${it.status === 'terjual' ? 'sold' : ''}" data-id="${it.id}" aria-pressed="${n >= 0}">
+      return `<button type="button" class="pk ${n >= 0 ? 'on' : ''} ${it.status === 'terjual' ? 'sold' : ''} ${simpan && it.posterSimpan ? 'saved' : ''}" data-id="${it.id}" aria-pressed="${n >= 0}">
         ${n >= 0 ? `<span class="pk-no">${n + 1}</span>` : ''}
         <span class="pk-t" data-pt="${it.id}">💻</span>
         <span class="pk-nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>
         ${sp ? `<span class="pk-sp">${esc(sp)}</span>` : ''}
         <span class="pk-pr">${App.rp(it.harga)}</span>
         <span class="pk-g">${it.garansi === 'non' ? 'Non Garansi' : `Garansi ${it.garansi === '3' ? 3 : 1} Bln`}${it.status === 'terjual' ? ' • <b>SOLD</b>' : ''}</span>
+        ${simpan ? `<span class="pk-sv ${it.posterSimpan ? 'on' : ''}">${it.posterSimpan ? '💾 Disimpan ' + App.simpanLabel(it) : '⬜ Belum disimpan'}</span>` : ''}
         ${it.status === 'terjual' ? '' : `<span class="pk-ps ${it.diposting ? 'on' : ''}">${it.diposting ? '✅ Diposting ' + App.postLabel(it) : '📢 Belum diposting'}</span>`}
       </button>`;
     }).join('') || '<p class="hint">Belum ada stok laptop.</p>';
@@ -581,13 +584,53 @@
   // ---------- MODE: BATCH POSTER SATUAN (maks. 10 unit per proses) ----------
   const BATCH_MAX = 10;
   let batchSel = (Store.LS.get('dev_batch_sel', []) || []).filter((id) => App.Stok.get(id));
+  // saringan daftar batch: semua | belum (poster belum disimpan) | sudah
+  let batchF = Store.LS.get('dev_batch_f', 'semua');
+  // daftar batch tidak ikut saringan budget katalog grid: unit ready dulu, lalu yang terjual
+  const batchStok = () => { const all = laptops(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
+  const batchReady = () => laptops().filter((x) => (x.status || 'ready') === 'ready');
   function saveBatchSel() {
     batchSel = batchSel.filter((id) => App.Stok.get(id)).slice(0, BATCH_MAX);
     Store.LS.set('dev_batch_sel', batchSel);
     $('#batchCount').textContent = `${batchSel.length} dipilih`;
-    $('#batchCount').style.background = batchSel.length ? '#DDF5E5' : '#FFF1D6';
+    $('#batchCount').classList.toggle('ok', batchSel.length > 0);
+    const sel = batchSel.map((id) => App.Stok.get(id)), semua = sel.length > 0 && sel.every((x) => x.posterSimpan);
+    $('#bMark').hidden = !sel.length;
+    $('#bMark').textContent = semua ? '✖ Hapus tanda disimpan' : `💾 Tandai ${sel.length} dipilih sudah disimpan`;
+    $('#bMark').dataset.on = semua ? '0' : '1';
   }
-  function renderBatchList() { saveBatchSel(); return renderPicker($('#batchList'), gridStok(), batchSel); }
+  function renderBatchList() {
+    saveBatchSel();
+    const all = batchStok(), nSudah = all.filter((x) => x.posterSimpan).length;
+    const cnt = { semua: all.length, belum: all.length - nSudah, sudah: nSudah };
+    document.querySelectorAll('#bFilter button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.f === batchF);
+      b.setAttribute('aria-pressed', b.dataset.f === batchF);
+      b.querySelector('b').textContent = cnt[b.dataset.f];
+    });
+    const list = batchF === 'semua' ? all : all.filter((x) => (batchF === 'sudah') === !!x.posterSimpan);
+    if (!list.length) {
+      $('#batchList').innerHTML = `<p class="hint">${batchF === 'belum' ? '🎉 Semua poster unit laptop sudah pernah disimpan.' : 'Belum ada poster yang tercatat disimpan.'}</p>`;
+      return Promise.resolve();
+    }
+    return renderPicker($('#batchList'), list, batchSel, { simpan: true });
+  }
+  $('#bFilter').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]'); if (!b) return;
+    batchF = b.dataset.f; Store.LS.set('dev_batch_f', batchF); renderBatchList();
+  });
+  $('#bBelum').addEventListener('click', () => {
+    // unit ready yang posternya belum pernah disimpan, stok terlama dulu
+    const l = batchReady().filter((x) => !x.posterSimpan).sort((a, b) => (a.created || 0) - (b.created || 0));
+    batchSel = l.slice(0, BATCH_MAX).map((x) => x.id);
+    renderBatchList(); refresh(true);
+    toast(!l.length ? 'Semua unit READY sudah pernah disimpan posternya' : l.length > BATCH_MAX ? `${BATCH_MAX} dipilih • masih ada ${l.length - BATCH_MAX} lagi yang belum disimpan` : `${l.length} unit yang belum disimpan dipilih`);
+  });
+  $('#bMark').addEventListener('click', () => {
+    const on = $('#bMark').dataset.on === '1';
+    const n = App.tandaiSimpan(batchSel, on);
+    toast(on ? `${n} unit ditandai sudah disimpan` : `Tanda disimpan dihapus dari ${n} unit`);
+  });
   $('#batchList').addEventListener('click', (e) => {
     const b = e.target.closest('.pk'); if (!b) return;
     const id = b.dataset.id;
@@ -596,7 +639,7 @@
     renderBatchList(); refresh();
   });
   $('#bReady').addEventListener('click', () => {
-    batchSel = readyStok().slice(0, BATCH_MAX).map((x) => x.id);
+    batchSel = batchReady().slice(0, BATCH_MAX).map((x) => x.id);
     renderBatchList(); refresh(true);
     if (!batchSel.length) toast('Belum ada unit READY');
   });
@@ -649,7 +692,7 @@
         if (batchJob.cancel) break;
         const url = await finalize(await Poster.exportPNG(posterStateOf(it), await App.Stok.photo(it), Number(F.scale.value) || 2));
         const name = batchName(it);
-        if (kind === 'save') { await App.saveImage(url, name); out.push({ name }); }
+        if (kind === 'save') { await App.saveImage(url, name); out.push({ name, it }); }
         else out.push({ dataUrl: url, name, it });
       }
       const batal = batchJob.cancel;
@@ -659,6 +702,8 @@
           .concat(['', `📞 Info & order: ${App.TOKO.wa}`]).join('\n');
         await App.shareImages(out, text);
       }
+      // catat unit yang posternya sudah disimpan / dikirim, supaya lain kali tidak perlu cek satu per satu
+      if (out.length && (kind === 'save' || !batal)) App.tandaiSimpan(out.map((x) => x.it.id), true);
       toast(batal ? `Dibatalkan • ${out.length} poster sudah ${kind === 'save' ? 'tersimpan' : 'dibuat'}` : kind === 'save' ? `${out.length} poster tersimpan` : `${out.length} poster siap dikirim`);
     } catch (e) { toast('Gagal membuat poster: ' + e.message); }
     finally {
