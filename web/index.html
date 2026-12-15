@@ -101,13 +101,13 @@
         </details>
       </div>
 
-      <div class="card form" id="alatCard">
-        <div class="form-head"><h3>🧰 Alat Promosi</h3></div>
+      <div class="card form alat-card" id="alatCard">
+        <div class="alat-h">🧰 Alat Promosi</div>
         <div class="alat-grid">
-          <button type="button" class="btn ghost small" id="btnTeksJual">📝 Teks Jualan</button>
-          <button type="button" class="btn ghost small" id="btnLabelQR">🏷️ Label Harga QR</button>
-          <button type="button" class="btn ghost small" id="btnKartuNama">🪪 Kartu Nama QR</button>
-          <button type="button" class="btn ghost small" id="btnVideo">🎬 Video Poster</button>
+          <button type="button" class="alat-b" id="btnTeksJual" aria-label="Teks Jualan"><span class="ai">📝</span><span>Teks Jualan</span></button>
+          <button type="button" class="alat-b" id="btnLabelQR" aria-label="Label Harga QR"><span class="ai">🏷️</span><span>Label QR</span></button>
+          <button type="button" class="alat-b" id="btnKartuNama" aria-label="Kartu Nama QR"><span class="ai">🪪</span><span>Kartu Nama</span></button>
+          <button type="button" class="alat-b" id="btnVideo" aria-label="Video Poster"><span class="ai">🎬</span><span>Video</span></button>
         </div>
       </div>
 
@@ -143,14 +143,19 @@
         <div id="gridList" class="pick-grid"></div>
       </div>
 
-      <div class="card form" id="batchPanel" hidden>
-        <div class="form-head"><h3>Batch Poster Satuan (maks. 10)</h3><span class="chip" id="batchCount">0 dipilih</span></div>
-        <p class="hint">Pilih beberapa unit laptop, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit dibuat sebagai Poster Satuan (1 harga, garansi dinamis, stempel SOLD OUT bila terjual) satu per satu, lalu disimpan / dibagikan sekaligus.</p>
-        <div class="action-row">
-          <button type="button" class="btn ghost small" id="bReady">Pilih READY (maks. 10)</button>
-          <button type="button" class="btn ghost small" id="bSold">✅ Terjual 7 Hari</button>
+      <div class="card form batch-card" id="batchPanel" hidden>
+        <div class="form-head"><h3>Batch Poster <small>maks. 10</small></h3><span class="chip" id="batchCount">0 dipilih</span></div>
+        <p class="hint batch-hint">Pilih unit, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit jadi 1 poster satuan.</p>
+        <div class="bpick" id="bPick" role="group" aria-label="Pilih menurut tanda disimpan">
+          <button type="button" data-f="belum" id="bBelum">⬜ Belum disimpan <b>0</b></button>
+          <button type="button" data-f="sudah" id="bSudah">💾 Sudah disimpan <b>0</b></button>
+        </div>
+        <div class="batch-act">
+          <button type="button" class="btn ghost small" id="bReady" aria-label="Pilih READY (maks. 10)">Ready</button>
+          <button type="button" class="btn ghost small" id="bSold" aria-label="Terjual 7 hari terakhir">✅ Terjual 7 hr</button>
           <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
         </div>
+        <button type="button" class="btn ghost small bmark" id="bMark" hidden>💾 Tandai dipilih sudah disimpan</button>
         <div id="batchList" class="pick-grid"></div>
       </div>
 

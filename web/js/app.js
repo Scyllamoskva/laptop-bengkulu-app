@@ -614,6 +614,23 @@
     return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu`;
   }
   const postTgl = (it) => { if (!it || !it.diposting) return ''; const d = new Date(it.diposting); return `${d.getDate()} ${BULAN[d.getMonth()]}`; };
+  /** tanda "poster sudah disimpan/dikirim" (it.posterSimpan = waktu terakhir) */
+  function simpanLabel(it) {
+    if (!it || !it.posterSimpan) return '';
+    const n = hariLalu(it.posterSimpan);
+    return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu`;
+  }
+  /** tandai (on=true) atau hapus tanda poster disimpan untuk banyak unit sekaligus (tanpa masuk riwayat) */
+  function tandaiSimpan(ids, on) {
+    let n = 0;
+    ids.forEach((id) => {
+      const it = Stok.get(id); if (!it) return;
+      if (on) it.posterSimpan = Date.now(); else if (it.posterSimpan) delete it.posterSimpan; else return;
+      Stok.upsert(it, { silent: true }); n++;
+    });
+    if (n) document.dispatchEvent(new CustomEvent('stokchange'));
+    return n;
+  }
   /** tandai (on=true) atau batalkan tanda diposting untuk banyak unit sekaligus */
   function tandaiPosting(ids, on) {
     let n = 0;
@@ -629,7 +646,7 @@
   window.App = {
     $, $$, esc, num, rp, harga, hargaSingkat, fmtAngka, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, navBadge, lihatPenuh, tutupPenuh, TOKO, isApp,
-    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting,
+    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting, simpanLabel, tandaiSimpan,
     get currentTab() { return current; },
   };
 })();

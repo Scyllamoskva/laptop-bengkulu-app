@@ -1346,3 +1346,39 @@ html[data-theme=dark] .stok-adv[open] { border-color: #2B3A52; }
 .gbud-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #EEF3FF; color: #1E3A8A; font-weight: 700; font-size: calc(13px * var(--fz, 1)); }
 .gbud-info .btn { margin: 0; flex: none; }
 html[data-theme=dark] .gbud-info { background: #1D3157; color: #BFDBFE; }
+
+/* 1.17.1: batch poster, tanda poster sudah disimpan */
+.chip.ok { background: #DDF5E5; color: #137A3C; }
+html[data-theme=dark] .chip.ok { background: #14532D; color: #BBF7D0; }
+.bmark { width: 100%; margin: 0 0 10px; }
+.pk-sv { display: block; font-size: calc(11px * var(--fz, 1)); font-weight: 700; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-sv.on { color: #1D4ED8; }
+.pk.saved:not(.on) { border-style: dashed; }
+html[data-theme=dark] .pk-sv.on { color: #93C5FD; }
+
+/* 1.17.1: Alat Promosi ringkas, 1 baris 4 tombol */
+.alat-card { padding: 10px 12px; }
+.alat-h { font-size: calc(12.5px * var(--fz, 1)); font-weight: 700; color: var(--muted); margin: 0 0 6px 2px; }
+.alat-card .alat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.alat-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: calc(11.5px * var(--fz, 1)); font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
+.alat-b .ai { font-size: 20px; line-height: 1; }
+.alat-b:active { background: rgba(10,36,114,.08); }
+html[data-theme=dark] .alat-b { border-color: #2B3A5C; }
+
+/* 1.17.1: Batch Poster ringkas */
+.batch-card { padding: 12px; }
+.batch-card .form-head h3 small { font-size: calc(12px * var(--fz, 1)); font-weight: 600; color: var(--muted); margin-left: 4px; }
+.batch-hint { margin: 2px 0 8px; font-size: calc(12.5px * var(--fz, 1)); }
+.batch-act { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.batch-act .btn { min-height: 38px; padding: 6px 4px; font-size: calc(12.5px * var(--fz, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.batch-card .bmark { margin-bottom: 8px; }
+
+/* 1.17.1: tombol Belum / Sudah disimpan berdampingan */
+.bpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.bpick button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 8px; border-radius: 11px; border: 1.5px solid var(--navy); background: transparent; color: var(--text); font: inherit; font-size: calc(13px * var(--fz, 1)); font-weight: 700; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.bpick button b { min-width: 22px; padding: 1px 6px; border-radius: 10px; background: rgba(10,36,114,.1); font-size: calc(12px * var(--fz, 1)); text-align: center; }
+.bpick button.on { background: var(--navy); color: #fff; }
+.bpick button.on b { background: rgba(255,255,255,.22); }
+html[data-theme=dark] .bpick button { border-color: #3B82F6; }
+html[data-theme=dark] .bpick button b { background: rgba(255,255,255,.1); }
+html[data-theme=dark] .bpick button.on { background: #3B82F6; }
