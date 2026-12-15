@@ -8,6 +8,7 @@
   const VIEW_KEY = 'dev_stok_view', KAT_KEY = 'dev_stok_kat', SORT_KEY = 'dev_stok_sort', GROUP_KEY = 'dev_stok_group';
   const VIEWS = ['detail', 'grid', 'list'];
   const SORTS = { baru: 'Baru ditambahkan', masuk: 'Tanggal masuk (terbaru)', lama: 'Paling lama di stok', brand: 'Brand (A–Z)', murah: 'Harga termurah', mahal: 'Harga termahal' };
+  const SORT_PENDEK = { baru: 'Terbaru', masuk: 'Tgl masuk', lama: 'Terlama', brand: 'Brand', murah: 'Termurah', mahal: 'Termahal' };
   const DAY = 864e5;
   const ARSIP_HARI = 14; // unit laptop terjual lebih dari 14 hari pindah ke "Arsip Terjual"
   const SF_KEY = 'dev_stok_f';
@@ -64,10 +65,11 @@
     list.classList.toggle('as-list', view === 'list');
     list.classList.toggle('as-grid', view === 'grid');
     $('#stokSort').value = sortBy;
+    $('#stokSortLbl').textContent = SORT_PENDEK[sortBy] || 'Urutkan';
     $('#stokGroup').checked = groupBrand;
   }
   $('#stokSort').innerHTML = Object.entries(SORTS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  $('#stokSort').addEventListener('change', (e) => { sortBy = e.target.value; Store.LS.set(SORT_KEY, sortBy); render(); });
+  $('#stokSort').addEventListener('change', (e) => { sortBy = e.target.value; Store.LS.set(SORT_KEY, sortBy); $('#stokSortLbl').textContent = SORT_PENDEK[sortBy] || 'Urutkan'; render(); });
   $('#stokGroup').addEventListener('change', (e) => { groupBrand = e.target.checked; Store.LS.set(GROUP_KEY, groupBrand); render(); });
   $('#stokKat').addEventListener('click', (e) => {
     const b = e.target.closest('.chip-btn'); if (!b) return;
@@ -75,7 +77,8 @@
   });
   $('#stokView').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
-    view = b.dataset.v; Store.LS.set(VIEW_KEY, view); syncControls(); render();
+    // satu tombol: ketuk tombol yang tampil untuk ganti ke tampilan berikutnya
+    view = b.dataset.v === view ? VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length] : b.dataset.v; Store.LS.set(VIEW_KEY, view); syncControls(); render();
   });
 
   function specSummary(it) {
@@ -155,7 +158,8 @@
     });
     $('#sfFav').checked = !!sf.fav;
     const n = advCount();
-    $('#sfCount').hidden = !n; $('#sfCount').textContent = n + ' aktif';
+    $('#sfCount').hidden = !n; $('#sfCount').textContent = n;
+    $('#stokFilterBtn').classList.toggle('on', !!n);
   }
   function onRange() {
     const [lo, hi] = priceBounds();
@@ -164,6 +168,9 @@
     sf.min = a > lo ? a : null; sf.max = b < hi ? b : null;
     saveSf(); renderAdv(); render();
   }
+  const adv = $('#stokAdv');
+  $('#stokFilterBtn').addEventListener('click', () => { adv.open = !adv.open; });
+  adv.addEventListener('toggle', () => { $('#stokFilterBtn').setAttribute('aria-expanded', adv.open); $('#stokFilterBtn').classList.toggle('buka', adv.open); });
   $('#sfMin').addEventListener('input', onRange);
   $('#sfMax').addEventListener('input', onRange);
   $('#stokAdv').addEventListener('click', (e) => {
@@ -176,12 +183,13 @@
   $('#sfReset').addEventListener('click', () => { sf = sfBlank(); saveSf(); renderAdv(); render(); });
 
   // ---------- mode pilih: edit massal & kirim beberapa unit dalam 1 pesan WA ----------
+  let sumBuka = false; // ringkasan nilai stok dibuka?
   let selMode = false;
   const selIds = new Set();
   function setSelMode(on) {
     selMode = on; if (!on) selIds.clear();
     $('#stokPilih').classList.toggle('active', on);
-    $('#stokPilih').textContent = on ? '✓ Selesai' : '☑ Pilih';
+    $('#stokPilih').querySelector('span').textContent = on ? 'Selesai' : 'Pilih';
     render();
   }
   function renderBulk() {
@@ -402,13 +410,28 @@
     const nCek = all.filter(App.StokBos.perluCek).length;
     App.navBadge('stok', nCek, nCek ? `${nCek} unit di toko bos perlu dicek` : '');
     renderFChips(all);
-    const tile = (k, n, l) => `<div class="st-t"><span class="st-ic k-${k}">${icK(k)}</span><span class="st-v"><b>${n}</b><small>${l}</small></span></div>`;
     const notes = [nCek ? `🏪 ${nCek} di toko bos perlu dicek` : '', nArsip ? `${nArsip} di arsip terjual` : '', advCount() ? `${items.length} cocok filter` : ''].filter(Boolean).join(' • ');
-    $('#stokSummary').innerHTML = `<div class="sum-tiles">${tile('laptop', per.laptop, 'Laptop')}${tile('printer', per.printer, 'Printer')}${tile('part', per.part, 'Part')}</div>
-      <div class="sum-money">
-        <div class="sm-main"><small>Nilai jual stok tersedia</small><b>${rp(nilai)}</b></div>
-        <div class="sm-row owner-only"><div><small>Total modal</small><b>${rp(modal)}</b></div><div><small>Potensi laba</small><b class="up">${svgI('trend')}${rp(potensi)}</b></div></div>
-      </div>${notes ? `<div class="sum-note">${notes}</div>` : ''}`;
+    const nUnit = per.laptop + per.printer + per.part;
+    const rinci = [['laptop', 'Laptop'], ['printer', 'Printer'], ['part', 'Part']].filter(([k]) => per[k]).map(([k, l]) => `${per[k]} ${l}`).join(' • ') || 'belum ada';
+    // ringkas 1 baris; ketuk untuk lihat total modal & rincian
+    $('#stokSummary').innerHTML = `<details class="sum-mini"${sumBuka ? ' open' : ''}>
+        <summary><span class="sm-l"><small>Nilai jual ${nUnit} stok tersedia</small><b>${rp(nilai)}</b></span>
+          <span class="sm-r owner-only"><small>Potensi laba</small><b class="up">${svgI('trend')}${rp(potensi)}</b></span>
+          <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <div class="sm-det"><span>${rinci}</span><span class="owner-only">Total modal <b>${rp(modal)}</b></span></div>
+      </details>${notes ? `<div class="sum-note">${notes}</div>` : ''}`;
+    $('#stokSummary details').addEventListener('toggle', (e) => { sumBuka = e.target.open; });
+    // kategori: tampilkan jumlah; sembunyikan yang kosong, dan seluruh baris bila hanya 1 kategori yang ada
+    const perAll = { laptop: 0, printer: 0, part: 0 };
+    all.forEach((x) => { perAll[App.kat(x)]++; });
+    const adaKat = Object.keys(perAll).filter((k) => perAll[k]);
+    document.querySelectorAll('#stokKat .chip-btn').forEach((b) => {
+      const k = b.dataset.k;
+      b.hidden = !!k && !perAll[k] && katF !== k;
+      const l = b.dataset.l || (b.dataset.l = b.textContent.trim());
+      b.innerHTML = k ? `${l} <small>${perAll[k]}</small>` : l;
+    });
+    $('#stokKat').hidden = adaKat.length <= 1 && !katF;
 
     if (!items.length) {
       list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' || advCount() ? ' yang cocok' : ''}.<br>${advCount() ? 'Coba <b>Reset Filter</b>.' : 'Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.'}</div>`;
@@ -1010,6 +1033,17 @@
   });
   $('#stokImport').innerHTML = box.html;
   box.mount($('#stokImport'));
+  // Impor Cepat disembunyikan sampai tombol Impor ditekan, supaya daftar barang langsung kelihatan
+  const impWrap = $('#stokImport'), impBtn = $('#btnImporCepat');
+  function bukaImpor(on) {
+    const d = impWrap.querySelector('details');
+    impWrap.hidden = !on; if (d) d.open = on;
+    impBtn.classList.toggle('on', on); impBtn.setAttribute('aria-expanded', on);
+    if (on && impWrap.scrollIntoView) setTimeout(() => impWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+  impBtn.addEventListener('click', () => bukaImpor(impWrap.hidden));
+  const impD = impWrap.querySelector('details');
+  if (impD) impD.addEventListener('toggle', () => { if (!impD.open) bukaImpor(false); });
 
   document.addEventListener('tabshow', (e) => { if (e.detail === 'stok') render(); keAtasCek(); });
   // ---------- tombol kembali ke atas (daftar panjang) ----------
@@ -1030,8 +1064,7 @@
     scan() {
       App.show('stok');
       const d = $('#stokImport details') || $('#stokImport .import-box'); if (!d) return;
-      d.open = true;
-      setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      bukaImpor(true);
       const f = d.querySelector('.imp-foto'); const lbl = f && f.closest('label');
       if (lbl) { lbl.classList.add('kedip'); setTimeout(() => lbl.classList.remove('kedip'), 2400); }
       toast('Ketuk "Baca dari Foto" untuk scan daftar barang');
