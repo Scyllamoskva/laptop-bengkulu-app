@@ -256,7 +256,7 @@
       </div>
       <div class="action-row mt">
         <button type="button" class="btn navy" id="bmGo">💾 Terapkan ke ${items.length} barang</button>
-        <button type="button" class="btn danger" id="bmDel">Hapus ${items.length} barang</button>
+        <button type="button" class="btn danger pos-no" id="bmDel">Hapus ${items.length} barang</button>
       </div>`, (root, close) => {
       const q = (s) => root.querySelector(s);
       App.bindRupiahInput(q('#bmVal'), () => prev());
@@ -434,7 +434,10 @@
     $('#stokKat').hidden = adaKat.length <= 1 && !katF;
 
     if (!items.length) {
-      list.innerHTML = `<div class="card empty">Belum ada barang${q || katF || f !== 'semua' || advCount() ? ' yang cocok' : ''}.<br>${advCount() ? 'Coba <b>Reset Filter</b>.' : 'Tekan <b>+ Tambah Barang</b> atau gunakan Impor Cepat.'}</div>`;
+      const cocok = q || katF || f !== 'semua' || advCount();
+      list.innerHTML = `<div class="card empty">Belum ada barang${cocok ? ' yang cocok' : ''}.
+        <div class="empty-act">${advCount() ? '<button type="button" class="btn ghost small" data-e="reset">Reset Filter</button>'
+          : `<button type="button" class="btn navy small" data-e="tambah">＋ Tambah Barang</button><button type="button" class="btn ghost small" data-e="impor">Impor dari foto / teks</button>`}</div></div>`;
       renderBulk();
       return;
     }
@@ -532,6 +535,7 @@
     riwayat: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
     foto: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
     bukti: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"/><path d="M8 8h8M8 12h8"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     teks: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 19 5-5-2-2-5 5v2Z"/>',
@@ -557,7 +561,7 @@
     const k = App.kat(it);
     const row = (a, ic, t, c) => `<button type="button" class="mn-it ${c || ''}" data-a="${a}">${svgI(ic)}<span>${t}</span></button>`;
     App.sheet(it.nama, `<div class="mn-list">
-      ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota') : ''}
+      ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota', 'pos-no') : ''}
       ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
       ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
       ${k === 'laptop' && it.status !== 'terjual' ? row('posted', 'ready', it.diposting ? `Batalkan tanda diposting (${App.postTgl(it)})` : 'Tandai sudah diposting') : ''}
@@ -565,7 +569,8 @@
       ${row('teks', 'teks', 'Teks Jualan (WA / caption / marketplace)')}
       ${it.photoId || (it.photoIds || []).length ? row('foto', 'foto', 'Kirim Foto') : ''}
       ${it.sumber && it.sumber.jenis === 'konsumen' ? row('bukti', 'bukti', 'Bukti Beli', 'owner-only') : ''}
-      ${row('del', 'del', 'Hapus', 'danger')}
+      ${row('calon', 'user', 'Catat yang nanya unit ini')}
+      ${row('del', 'del', 'Hapus', 'danger pos-no')}
     </div>`, (root, close) => {
       root.querySelector('.mn-list').addEventListener('click', (e) => { const x = e.target.closest('button[data-a]'); if (x) { close(); act(x.dataset.a, it.id); } });
     });
@@ -615,10 +620,10 @@
         <div class="k-qty"><label>Stok (Qty)</label><input id="eQty" type="number" min="0" value="${Number(it.qty) || 0}"></div>
       </div>
       <div class="grid2">
-        <div><label>Harga Modal (Rp)</label><input id="eModal" type="text" inputmode="numeric" value="${f(it.hargaModal)}"></div>
+        <div class="pos-no"><label>Harga Modal (Rp)</label><input id="eModal" type="text" inputmode="numeric" value="${f(it.hargaModal)}"></div>
         <div><label>Harga Jual (Rp)</label><input id="eJual" type="text" inputmode="numeric" value="${f(it.harga)}"></div>
       </div>
-      <div class="hint" id="eMargin"></div>
+      <div class="hint pos-no" id="eMargin"></div>
       <div class="owner-only int-box">
         <div class="grid2">
           <div><label>Harga Terendah (nego)</label><input id="eMin" type="text" inputmode="numeric" value="${f(it.hargaMin)}" placeholder="opsional"></div>
@@ -892,6 +897,7 @@
             return;
           }
         }
+        const hargaLama = Number(it.harga) || 0, statusLama = it.status;
         Object.assign(it, {
           nama, kondisi: root.querySelector('#eKondisi').value.trim(), garansi: root.querySelector('#eGaransi').value,
           sn,
@@ -928,7 +934,19 @@
         App.Stok.upsert(it);
         if (k === 'part' || photoChanged || extrasChanged) Store.LaptopPhotos.gc();
         close(); render();
-        toast(mirip ? `Disimpan sebagai unit terpisah • Mirip dengan "${mirip.nama}" (spek sama, tanpa SN)` : isNew ? 'Barang ditambahkan' : 'Perubahan disimpan');
+        const pesan = mirip ? `Disimpan sebagai unit terpisah • Mirip dengan "${mirip.nama}" (spek sama, tanpa SN)` : isNew ? 'Barang ditambahkan' : 'Perubahan disimpan';
+        const turun = !isNew && k === 'laptop' && it.status !== 'terjual' && statusLama !== 'terjual' && hargaLama && it.harga && it.harga < hargaLama && !it.hargaCoret;
+        if (turun) {
+          // harga turun: tawarkan harga lama jadi harga coret + label di poster
+          toast(`${pesan} • Harga turun ${rp(hargaLama - it.harga)}`, null, { teks: 'Coret harga lama', fn: () => {
+            const x = App.Stok.get(it.id); if (!x) return;
+            x.hargaCoret = hargaLama; if (!x.promoLabel) x.promoLabel = 'TURUN HARGA';
+            App.Stok.upsert(x); render(); document.dispatchEvent(new CustomEvent('stokchange'));
+            toast(`Di poster: ${rp(hargaLama)} dicoret + label "${x.promoLabel}"`);
+          } });
+        } else if (isNew && k === 'laptop' && it.status !== 'terjual') {
+          toast(pesan, null, { teks: 'Bikin poster', fn: () => { const x = App.Stok.get(it.id); if (x) { App.show('poster'); App.PosterTab.load(x); } } });
+        } else toast(pesan);
         document.dispatchEvent(new CustomEvent('stokchange'));
       });
     });
@@ -947,7 +965,9 @@
     const it = App.Stok.get(id); if (!it) return;
     // barang di toko bos yang lama tidak dicek: ingatkan dulu sebelum dikirim / diposting
     if (['wa', 'teks', 'foto'].includes(a) && !(await App.StokBos.pastikan([id]))) return;
+    if (App.modePosting() && ['nota', 'del', 'bukti'].includes(a)) { toast('Bagian ini tertutup di Mode Posting'); return; }
     switch (a) {
+      case 'calon': App.Calon.form(it); break;
       case 'edit': editSheet(it); break;
       case 'more': moreSheet(it); break;
       case 'poster': if (App.kat(it) === 'laptop') App.PosterTab.load(it); break;
@@ -1000,6 +1020,8 @@
     }
   }
   list.addEventListener('click', (e) => {
+    const eb = e.target.closest('[data-e]');
+    if (eb) { const t = { tambah: '#btnTambahStok', impor: '#btnImporCepat', reset: '#sfReset' }[eb.dataset.e]; if (t) $(t).click(); return; }
     if (selMode) { const el = e.target.closest('[data-id]'); if (el) toggleSel(el.dataset.id); return; }
     const row = e.target.closest('.srow');
     if (row) { const it = App.Stok.get(row.dataset.id); if (it) itemSheet(it); return; }

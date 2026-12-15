@@ -354,8 +354,16 @@
   // Android tidak menelusuri riwayat tab (lihat handleAndroidBack).
   let current = 'poster';
   const TAB_KEY = 'lb_tab_terakhir';
+  // ---------- Mode Posting (per perangkat): untuk yang bantu posting ke medsos, Nota & CCTV disembunyikan ----------
+  const MODE_KEY = 'dev_mode_app';
+  const TAB_POSTING = ['poster', 'stok', 'setelan'];
+  const modePosting = () => Store.LS.get(MODE_KEY, 'lengkap') === 'posting';
+  document.body.classList.toggle('mode-posting', modePosting());
+  /** tab boleh dibuka di mode sekarang? */
+  const bolehTab = (tab) => !modePosting() || TAB_POSTING.includes(tab);
   function show(tab) {
     if (tab === current || !TITLES[tab]) return;
+    if (!bolehTab(tab)) { toast('Bagian ini tertutup di Mode Posting'); return; }
     current = tab;
     Store.LS.set(TAB_KEY, tab);
     $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + tab));
@@ -371,7 +379,7 @@
   /** dipanggil boot.js setelah semua modul siap: buka lagi tab yang terakhir dipakai */
   function restoreTab() {
     const t = Store.LS.get(TAB_KEY, 'poster');
-    if (current === 'poster' && t && t !== 'poster' && TITLES[t]) show(t);
+    if (current === 'poster' && t && t !== 'poster' && TITLES[t] && bolehTab(t)) show(t);
   }
   $$('.nav-btn').forEach((b) => {
     b.querySelector('.ni').innerHTML = NAV_IC[b.dataset.tab];
@@ -479,9 +487,10 @@
       const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = t.clientY - y0;
       if (Date.now() - t0 > 700 || Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2.2) return;
       if (Store.LS.get('dev_geser_tab', true) === false) return;
-      const i = URUTAN.indexOf(current) + (dx < 0 ? 1 : -1);
-      if (i < 0 || i >= URUTAN.length) return;
-      const ke = URUTAN[i];
+      const urut = URUTAN.filter(bolehTab);
+      const i = urut.indexOf(current) + (dx < 0 ? 1 : -1);
+      if (i < 0 || i >= urut.length) return;
+      const ke = urut[i];
       show(ke);
       const m = $('#main'); m.classList.remove('geser-kiri', 'geser-kanan'); void m.offsetWidth; m.classList.add(dx < 0 ? 'geser-kiri' : 'geser-kanan');
     }, { passive: true });
@@ -646,7 +655,7 @@
   window.App = {
     $, $$, esc, num, rp, harga, hargaSingkat, fmtAngka, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, navBadge, lihatPenuh, tutupPenuh, TOKO, isApp,
-    onBack, brandOf, detectBrand, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting, simpanLabel, tandaiSimpan,
+    onBack, brandOf, detectBrand, modePosting, bolehTab, MODE_KEY, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting, simpanLabel, tandaiSimpan,
     get currentTab() { return current; },
   };
 })();

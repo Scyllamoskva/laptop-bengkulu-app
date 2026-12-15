@@ -71,7 +71,7 @@
   }
   let remindShown = false;
   function maybeRemind() {
-    if (remindShown || !remindOn() || !adaData() || !(App.Auth && App.Auth.unlocked)) return;
+    if (remindShown || !remindOn() || !adaData() || !(App.Auth && App.Auth.unlocked) || (App.modePosting && App.modePosting())) return;
     if (Date.now() < Number(Store.LS.get(K.snooze, 0))) return;
     if (document.querySelector('.sheet-wrap')) return; // jangan menimpa form yang sedang dibuka
     const hari = hariTanpaBackup();

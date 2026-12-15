@@ -25,9 +25,10 @@
   // ---------- tab Opsi: ingat bagian mana yang terbuka (default: Backup & Penyimpanan) ----------
   const OPSI_KEY = 'lb_opsi_buka';
   const opsiG = [...document.querySelectorAll('#tab-setelan details.opsi-g')];
+  // disimpan per nama bagian (data-o); simpanan lama berupa nomor urut diabaikan karena urutan Opsi sudah berubah
   const buka = Store.LS.get(OPSI_KEY, null);
-  if (Array.isArray(buka)) opsiG.forEach((d, i) => { d.open = buka.includes(i); });
-  opsiG.forEach((d) => d.addEventListener('toggle', () => Store.LS.set(OPSI_KEY, opsiG.map((x, i) => (x.open ? i : -1)).filter((i) => i >= 0))));
+  if (Array.isArray(buka) && buka.every((x) => typeof x === 'string')) opsiG.forEach((d) => { d.open = buka.includes(d.dataset.o); });
+  opsiG.forEach((d) => d.addEventListener('toggle', () => Store.LS.set(OPSI_KEY, opsiG.filter((x) => x.open).map((x) => x.dataset.o))));
 
   // ---------- akun & keamanan ----------
   function renderAkun() {
