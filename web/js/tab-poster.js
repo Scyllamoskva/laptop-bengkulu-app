@@ -603,7 +603,7 @@
     saveBatchSel();
     const all = batchStok(), nSudah = all.filter((x) => x.posterSimpan).length;
     const cnt = { semua: all.length, belum: all.length - nSudah, sudah: nSudah };
-    document.querySelectorAll('#bFilter button').forEach((b) => {
+    document.querySelectorAll('#bPick button[data-f]').forEach((b) => {
       b.classList.toggle('on', b.dataset.f === batchF);
       b.setAttribute('aria-pressed', b.dataset.f === batchF);
       b.querySelector('b').textContent = cnt[b.dataset.f];
@@ -615,16 +615,23 @@
     }
     return renderPicker($('#batchList'), list, batchSel, { simpan: true });
   }
-  $('#bFilter').addEventListener('click', (e) => {
+  /** tombol Belum / Sudah disimpan: saring daftar + pilih maks. 10 unit kelompok itu.
+   *  Ketuk lagi tombol yang aktif = tampilkan semua (pilihan tetap). */
+  $('#bPick').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-f]'); if (!b) return;
-    batchF = b.dataset.f; Store.LS.set('dev_batch_f', batchF); renderBatchList();
-  });
-  $('#bBelum').addEventListener('click', () => {
-    // unit ready yang posternya belum pernah disimpan, stok terlama dulu
-    const l = batchReady().filter((x) => !x.posterSimpan).sort((a, b) => (a.created || 0) - (b.created || 0));
-    batchSel = l.slice(0, BATCH_MAX).map((x) => x.id);
+    const f = b.dataset.f;
+    if (batchF === f) { batchF = 'semua'; Store.LS.set('dev_batch_f', batchF); renderBatchList(); return; }
+    batchF = f; Store.LS.set('dev_batch_f', batchF);
+    const l = f === 'belum'
+      // unit ready yang posternya belum pernah disimpan, stok terlama dulu
+      ? batchReady().filter((x) => !x.posterSimpan).sort((a, b) => (a.created || 0) - (b.created || 0))
+      // unit yang posternya sudah disimpan, ready dulu, yang paling lama disimpan dulu
+      : batchStok().filter((x) => x.posterSimpan).sort((a, b) => (a.status === 'terjual') - (b.status === 'terjual') || a.posterSimpan - b.posterSimpan);
+    if (l.length) batchSel = l.slice(0, BATCH_MAX).map((x) => x.id);
     renderBatchList(); refresh(true);
-    toast(!l.length ? 'Semua unit READY sudah pernah disimpan posternya' : l.length > BATCH_MAX ? `${BATCH_MAX} dipilih • masih ada ${l.length - BATCH_MAX} lagi yang belum disimpan` : `${l.length} unit yang belum disimpan dipilih`);
+    const nm = f === 'belum' ? 'belum disimpan' : 'sudah disimpan';
+    toast(!l.length ? (f === 'belum' ? 'Semua unit READY sudah pernah disimpan posternya' : 'Belum ada poster yang tercatat disimpan')
+      : l.length > BATCH_MAX ? `${BATCH_MAX} unit ${nm} dipilih • masih ada ${l.length - BATCH_MAX} lagi` : `${l.length} unit ${nm} dipilih`);
   });
   $('#bMark').addEventListener('click', () => {
     const on = $('#bMark').dataset.on === '1';

@@ -146,16 +146,14 @@
       <div class="card form batch-card" id="batchPanel" hidden>
         <div class="form-head"><h3>Batch Poster <small>maks. 10</small></h3><span class="chip" id="batchCount">0 dipilih</span></div>
         <p class="hint batch-hint">Pilih unit, lalu tekan <b>Simpan</b> atau <b>Kirim ke WA</b> di atas. Tiap unit jadi 1 poster satuan.</p>
-        <button type="button" class="btn small bt-belum" id="bBelum">⬜ Pilih yang belum disimpan</button>
+        <div class="bpick" id="bPick" role="group" aria-label="Pilih menurut tanda disimpan">
+          <button type="button" data-f="belum" id="bBelum">⬜ Belum disimpan <b>0</b></button>
+          <button type="button" data-f="sudah" id="bSudah">💾 Sudah disimpan <b>0</b></button>
+        </div>
         <div class="batch-act">
           <button type="button" class="btn ghost small" id="bReady" aria-label="Pilih READY (maks. 10)">Ready</button>
           <button type="button" class="btn ghost small" id="bSold" aria-label="Terjual 7 hari terakhir">✅ Terjual 7 hr</button>
           <button type="button" class="btn ghost small" id="bClear">Kosongkan</button>
-        </div>
-        <div class="bfilter" id="bFilter" role="group" aria-label="Saring daftar">
-          <button type="button" data-f="semua">Semua <b>0</b></button>
-          <button type="button" data-f="belum">⬜ Belum disimpan <b>0</b></button>
-          <button type="button" data-f="sudah">💾 Sudah disimpan <b>0</b></button>
         </div>
         <button type="button" class="btn ghost small bmark" id="bMark" hidden>💾 Tandai dipilih sudah disimpan</button>
         <div id="batchList" class="pick-grid"></div>
