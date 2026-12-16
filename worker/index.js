@@ -1,0 +1,157 @@
+/* Katalog Online Laptop Bengkulu (Cloudflare Worker)
+ *  - File aplikasi (folder web/) tetap dilayani sebagai static assets.
+ *  - /k            : halaman katalog publik (link di bio IG/TikTok)
+ *  - /u/<kode>     : link satu unit (pratinjau WA/IG pakai foto unit)
+ *  - /img/<id>     : foto unit
+ *  - /api/katalog  : GET data publik; POST terbitkan dari aplikasi (butuh kunci)
+ *  - /api/katalog/img[/<id>] : daftar foto (GET) / unggah foto (PUT), butuh kunci
+ * Kunci: secret KATALOG_KUNCI bila diisi di Cloudflare; kalau tidak, kunci dari terbitan pertama disimpan (hash) di KV. */
+import PAGE from './katalog.html';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Katalog-Kunci',
+  'Access-Control-Max-Age': '86400',
+};
+const MAX_JSON = 2 * 1024 * 1024, MAX_IMG = 3 * 1024 * 1024;
+const IMG_ID = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
+
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
+  status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS, extra),
+});
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function sha256(text) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** cek kunci dari aplikasi. Kunci pertama yang dipakai menerbitkan disimpan sebagai pemilik. */
+async function cekKunci(req, env, bolehKlaim) {
+  const k = req.headers.get('X-Katalog-Kunci') || '';
+  if (k.length < 24 || k.length > 128) return false;
+  if (env.KATALOG_KUNCI) return k === env.KATALOG_KUNCI;
+  const h = await sha256(k);
+  const ada = await env.KATALOG.get('kunci');
+  if (ada) return ada === h;
+  if (!bolehKlaim) return false;
+  await env.KATALOG.put('kunci', h);
+  return true;
+}
+
+function bersihkan(d) {
+  // simpan hanya kolom publik yang dikenal (data dari aplikasi tidak boleh membawa modal)
+  const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const angka = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : 0);
+  const unit = (u) => {
+    const st = ['ready', 'dipesan', 'sold'].includes(u.status) ? u.status : 'ready';
+    const o = {
+      kode: s(u.kode, 20).toLowerCase(), nama: s(u.nama, 120), spek: s(u.spek, 160), brand: s(u.brand, 40),
+      specs: (Array.isArray(u.specs) ? u.specs : []).slice(0, 12).map((x) => ({ label: s(x && x.label, 40), value: s(x && x.value, 120) })).filter((x) => x.value),
+      garansi: s(u.garansi, 40), deskripsi: s(u.deskripsi, 1200), status: st,
+      imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_ID.test(x)).slice(0, 5),
+      mirip: (Array.isArray(u.mirip) ? u.mirip : []).map((x) => s(x, 20)).slice(0, 3),
+    };
+    if (st !== 'sold') { o.harga = angka(u.harga); if (angka(u.hargaCoret) > o.harga) o.hargaCoret = angka(u.hargaCoret); if (u.promo) o.promo = s(u.promo, 30); }
+    if (st === 'sold' && u.soldAt) o.soldAt = s(u.soldAt, 30);
+    return o;
+  };
+  const units = (Array.isArray(d.units) ? d.units : []).slice(0, 500).map(unit).filter((u) => KODE.test(u.kode) && u.nama);
+  const arsip = (Array.isArray(d.arsip) ? d.arsip : []).slice(0, 500).map((a) => ({
+    kode: s(a.kode, 20).toLowerCase(), nama: s(a.nama, 120), mirip: (Array.isArray(a.mirip) ? a.mirip : []).map((x) => s(x, 20)).slice(0, 3),
+  })).filter((a) => KODE.test(a.kode));
+  const t = d.toko || {};
+  return {
+    toko: { nama: s(t.nama, 60) || 'Laptop Bengkulu', wa: s(t.wa, 20).replace(/\D/g, ''), waTampil: s(t.waTampil, 30), ig: s(t.ig, 40), tiktok: s(t.tiktok, 40), alamat: s(t.alamat, 160) },
+    units, arsip, at: new Date().toISOString(),
+  };
+}
+
+async function bacaData(env) { return (await env.KATALOG.get('data', 'json')) || null; }
+
+function halaman(data, origin, kode) {
+  const d = data || { toko: { nama: 'Laptop Bengkulu' }, units: [], arsip: [] };
+  const u = kode ? d.units.find((x) => x.kode === kode) : null;
+  const a = kode && !u ? d.arsip.find((x) => x.kode === kode) : null;
+  const toko = d.toko.nama || 'Laptop Bengkulu';
+  const nReady = d.units.filter((x) => x.status !== 'sold').length;
+  let title = `Katalog ${toko}`, desc = `${nReady} unit laptop ready. Pilih unitnya, langsung tanya via WhatsApp.`, img = `${origin}/img/logo-full.png`;
+  if (u) {
+    title = `${u.status === 'sold' ? 'SOLD • ' : ''}${u.nama} | ${toko}`;
+    desc = [u.spek, u.status === 'sold' ? 'Unit ini udah laku, lihat unit mirip yang masih ada.' : u.harga ? 'Rp ' + u.harga.toLocaleString('id-ID') : ''].filter(Boolean).join(' • ');
+    if (u.imgs[0]) img = `${origin}/img/${u.imgs[0]}`;
+  } else if (a) { title = `${a.nama} (udah laku) | ${toko}`; desc = 'Unit ini udah laku. Lihat unit mirip yang masih ada.'; }
+  const url = `${origin}${kode ? '/u/' + kode : '/k'}`;
+  const og = `<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">`;
+  const boot = JSON.stringify({ data: d, fokus: kode || '' }).replace(/</g, '\\u003c');
+  return PAGE.replace('<!--OG-->', () => og).replace('/*BOOT*/null', () => boot);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    const api = p === '/api/katalog' || p.startsWith('/api/katalog/');
+    if (api && req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const siap = !!env.KATALOG;
+
+    // ---------- halaman publik ----------
+    if (p === '/k' || p === '/k/' || p === '/katalog' || p === '/katalog/' || p.startsWith('/u/')) {
+      const kode = p.startsWith('/u/') ? decodeURIComponent(p.slice(3)).replace(/\/$/, '').toLowerCase() : '';
+      if (kode && !KODE.test(kode)) return Response.redirect(`${url.origin}/k`, 302);
+      const data = siap ? await bacaData(env) : null;
+      return new Response(halaman(data, url.origin, kode), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+    }
+    if (p.startsWith('/img/ph_')) {
+      const id = p.slice(5);
+      if (!siap || !IMG_ID.test(id)) return new Response('Tidak ada', { status: 404 });
+      const { value, metadata } = await env.KATALOG.getWithMetadata('img:' + id, 'arrayBuffer');
+      if (!value) return new Response('Tidak ada', { status: 404 });
+      return new Response(value, { headers: { 'Content-Type': (metadata && metadata.type) || 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
+
+    // ---------- API ----------
+    if (api) {
+      if (!siap) return json({ error: 'Katalog belum disetel di Cloudflare (KV KATALOG belum ada).' }, 503);
+      if (p === '/api/katalog' && req.method === 'GET') return json((await bacaData(env)) || { units: [], arsip: [] }, 200, { 'Cache-Control': 'public, max-age=30' });
+      if (p === '/api/katalog' && req.method === 'POST') {
+        if (!(await cekKunci(req, env, true))) return json({ error: 'Kunci katalog salah.' }, 403);
+        const txt = await req.text();
+        if (txt.length > MAX_JSON) return json({ error: 'Data terlalu besar.' }, 413);
+        let d; try { d = JSON.parse(txt); } catch (e) { return json({ error: 'Data tidak valid.' }, 400); }
+        const data = bersihkan(d);
+        await env.KATALOG.put('data', JSON.stringify(data));
+        // foto yang tidak dipakai lagi dihapus
+        const pakai = new Set();
+        data.units.forEach((u) => u.imgs.forEach((x) => pakai.add(x)));
+        let hapus = 0;
+        const list = await env.KATALOG.list({ prefix: 'img:' });
+        for (const k of list.keys) { if (!pakai.has(k.name.slice(4))) { await env.KATALOG.delete(k.name); hapus++; } }
+        return json({ ok: true, at: data.at, units: data.units.length, hapusFoto: hapus });
+      }
+      if (p === '/api/katalog/img' && req.method === 'GET') {
+        if (!(await cekKunci(req, env, false))) return json({ error: 'Kunci katalog salah.' }, 403);
+        const ada = []; let cursor;
+        do { const r = await env.KATALOG.list({ prefix: 'img:', cursor }); r.keys.forEach((k) => ada.push(k.name.slice(4))); cursor = r.list_complete ? null : r.cursor; } while (cursor);
+        return json({ ada });
+      }
+      if (p.startsWith('/api/katalog/img/') && req.method === 'PUT') {
+        const id = p.slice('/api/katalog/img/'.length);
+        if (!IMG_ID.test(id)) return json({ error: 'ID foto tidak valid.' }, 400);
+        if (!(await cekKunci(req, env, true))) return json({ error: 'Kunci katalog salah.' }, 403);
+        const type = (req.headers.get('Content-Type') || '').split(';')[0];
+        if (!/^image\/(webp|jpeg|png)$/.test(type)) return json({ error: 'Format foto tidak didukung.' }, 415);
+        const buf = await req.arrayBuffer();
+        if (!buf.byteLength || buf.byteLength > MAX_IMG) return json({ error: 'Ukuran foto tidak valid.' }, 413);
+        await env.KATALOG.put('img:' + id, buf, { metadata: { type } });
+        return json({ ok: true });
+      }
+      return json({ error: 'Tidak ditemukan.' }, 404);
+    }
+    return env.ASSETS.fetch(req);
+  },
+};
