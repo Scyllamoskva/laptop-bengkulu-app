@@ -152,6 +152,22 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
 .bph{margin:18px 0 8px;font-size:15px;font-weight:700}
 .bpk{color:var(--muted);font-size:14.5px;line-height:1.45;padding:12px 14px;border-radius:12px;background:var(--soft)}
 .bpk button{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.bdb{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:12px 0 2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--navy);font-weight:700;font-size:14.5px;cursor:pointer}
+.bdb:active{transform:scale(.99)}
+.bd2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.bdu{min-width:0;text-align:center}
+.bdu .ph{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer}
+.bdu .ph img{width:100%;height:100%;object-fit:contain;display:block}
+.bdu b{display:block;margin-top:6px;font-size:14px;line-height:1.25}
+.bdu .harga{font-size:19px;margin-top:3px}
+.bdu .lih{border:0;background:none;color:var(--navy2);font-weight:600;font-size:13px;padding:4px;cursor:pointer}
+.bdpil{display:block;margin:12px 0 4px;font-size:13.5px;color:var(--muted)}
+.bdpil select{display:block;width:100%;margin-top:4px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:14.5px}
+.bdt{table-layout:fixed;margin-top:10px}
+.bdt td,.bdt td:first-child{width:50%;color:inherit;background:transparent}
+.bdt tr.v td+td{border-left:1px solid var(--line)}
+.bdt tr.lb td{background:#F8FAFD;color:var(--muted);font-size:12.5px;font-weight:600;padding:5px 10px}
+.bdt tr.beda td{font-weight:600}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15183A;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 /* ---------- tema gelap ---------- */
@@ -173,6 +189,11 @@ html.gelap .bantu .em{background:#1F2B52}
 html.gelap .ulas{background:#18213B;border-left-color:#4E6BD9}
 html.gelap td:first-child{background:#18203A}
 html.gelap .harga{color:#FF5468}
+html.gelap .bdb,html.gelap .bdu .lih{color:var(--navy-tx)}
+html.gelap .bdu .ph{background:#222D4A}
+html.gelap .bdt td,html.gelap .bdt td:first-child{background:transparent}
+html.gelap .bdt tr.lb td{background:#18203A}
+html.gelap .bdpil select{background:var(--card)}
 html.gelap .tag.dp,html.gelap .dpinfo{background:#3D2A10;color:#FFCB85}
 html.gelap .tag.sold,html.gelap .laku{background:#421320;color:#FFB3C0}
 html.gelap .sheet{background:rgba(0,0,0,.6)}
@@ -445,7 +466,10 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   };
   var aksi = function (html) { $('aksi').innerHTML = html; };
   var kodeBuka = '';
-  $('aksi').addEventListener('click', function (e) { if (e.target.closest('a.btn.wa')) Stat.wa(kodeBuka); });
+  $('aksi').addEventListener('click', function (e) {
+    var a = e.target.closest('a.btn.wa'); if (!a) return;
+    Stat.wa(kodeBuka); if (a.getAttribute('data-k2')) Stat.wa(a.getAttribute('data-k2'));
+  });
   var tombolBagi = '<button class="btn sec" id="bagi" aria-label="Bagikan">' + I_BAGI + '</button>';
   var buka = function (kode, push) {
     var u = byKode[kode];
@@ -464,6 +488,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       h += '<h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '');
       if (!sold && u.harga) h += '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>';
       if (sold) h += '<div class="laku">Unit ini udah laku. Cek unit mirip di bawah, atau minta dicariin yang serupa.</div>';
+      if (!sold && bisaBanding()) h += '<button class="bdb" id="bdBuka" type="button">⚖️ Bandingin sama unit lain</button>';
       if (u.status === 'dipesan') h += '<div class="dpinfo">Unit ini lagi dipesan orang (sudah DP). Kalau batal, bisa jadi milik kamu. Tanya dulu via WhatsApp.</div>';
       var ck = cocokDari(u);
       if (ck.length) {
@@ -493,6 +518,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       var ds = $('dots').children;
       for (var j = 0; j < ds.length; j++) ds[j].className = j === i ? 'on' : '';
     });
+    var bdb = $('bdBuka'); if (bdb) bdb.onclick = function () { bukaBanding(kode, ''); };
     var bg = $('bagi');
     if (bg) bg.onclick = function () {
       var url = location.origin + '/u/' + kode;
@@ -500,6 +526,62 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link disalin'); });
       else prompt('Salin link:', url);
     };
+  };
+
+  // ---------- bandingin 2 unit (spek sebelahan + tanya dua-duanya via WA) ----------
+  var siapBanding = function () { return units.filter(function (u) { return u.status !== 'sold'; }); };
+  var bisaBanding = function () { return siapBanding().length > 1; };
+  /** unit kedua bawaan: unit mirip yang masih ada, kalau gak ada yang harganya paling dekat */
+  var lawanBawaan = function (a) {
+    var m = (a.mirip || []).map(function (k) { return byKode[k]; }).filter(function (u) { return u && u.status !== 'sold' && u.kode !== a.kode; })[0];
+    return m || pilihanLawan(a)[0];
+  };
+  var pilihanLawan = function (a) {
+    return siapBanding().filter(function (u) { return u.kode !== a.kode; }).sort(function (x, y) {
+      if (!a.harga) return (x.harga || 0) - (y.harga || 0);
+      return ((!x.harga) - (!y.harga)) || (Math.abs((x.harga || 0) - a.harga) - Math.abs((y.harga || 0) - a.harga));
+    });
+  };
+  var nilaiBanding = function (u) {
+    var o = { 'Harga': u.harga ? rp(u.harga) : 'Tanya harga' };
+    if (u.status === 'dipesan') o['Status'] = 'Lagi dipesan (DP)';
+    var ck = cocokDari(u); if (ck.length) o['Cocok buat'] = KEB_URUT.filter(function (k) { return ck.indexOf(k) >= 0; }).map(function (k) { return KEB_PENDEK[k]; }).join(', ');
+    o['Garansi'] = u.garansi || '-';
+    (u.specs || []).forEach(function (sp) { if (sp.label && !o[sp.label]) o[sp.label] = sp.value; });
+    if (!(u.specs || []).length && u.spek) o['Spek'] = u.spek;
+    return o;
+  };
+  var bukaBanding = function (ka, kb) {
+    var a = byKode[ka]; if (!a) return;
+    var b = byKode[kb]; if (!b || b.status === 'sold' || b.kode === a.kode) b = lawanBawaan(a);
+    if (!b) return;
+    kodeBuka = a.kode;
+    var kolom = function (u) {
+      var ph = u.imgs && u.imgs[0] ? '<img src="' + img(u.imgs[0], u) + '"' + cadang + ' alt="' + esc(u.nama) + '">' : '💻';
+      return '<div class="bdu"><div class="ph" data-lihat="' + esc(u.kode) + '">' + ph + '</div><b>' + esc(u.nama) + '</b>' + (u.harga ? '<div class="harga">' + rp(u.harga) + '</div>' : '') + '<button class="lih" type="button" data-lihat="' + esc(u.kode) + '">Lihat detail</button></div>';
+    };
+    var na = nilaiBanding(a), nb = nilaiBanding(b), label = [];
+    // salah satu gak punya rincian spek → tampilin spek ringkas dua-duanya biar tetap bisa dibandingin
+    if (nb['Spek'] && !na['Spek'] && a.spek) na['Spek'] = a.spek;
+    if (na['Spek'] && !nb['Spek'] && b.spek) nb['Spek'] = b.spek;
+    Object.keys(na).concat(Object.keys(nb)).forEach(function (l) { if (label.indexOf(l) < 0) label.push(l); });
+    var h = '<div class="tutup"><button id="tutup" aria-label="Tutup">×</button></div><div class="pegang"></div><div class="isi bp"><h2>Bandingin 2 unit</h2>';
+    h += '<div class="bd2">' + kolom(a) + kolom(b) + '</div>';
+    h += '<label class="bdpil">Ganti unit kanan<select id="bdB">' + pilihanLawan(a).map(function (u) { return '<option value="' + esc(u.kode) + '"' + (u.kode === b.kode ? ' selected' : '') + '>' + esc(u.nama) + (u.harga ? ' · ' + rp(u.harga) : '') + '</option>'; }).join('') + '</select></label>';
+    h += '<table class="bdt">' + label.map(function (l) {
+      var x = na[l] || '-', y = nb[l] || '-';
+      return '<tr class="lb"><td colspan="2">' + esc(l) + '</td></tr><tr class="v' + (String(x).toLowerCase() !== String(y).toLowerCase() ? ' beda' : '') + '"><td>' + esc(x) + '</td><td>' + esc(y) + '</td></tr>';
+    }).join('') + '</table></div>';
+    $('box').innerHTML = h;
+    $('box').scrollTop = 0;
+    $('sheet').classList.add('on');
+    document.body.style.overflow = 'hidden';
+    var baris = function (u) { return u.nama + (u.spek ? ' (' + u.spek + ')' : '') + (u.harga ? ' ' + rp(u.harga) : '') + '\nKode: ' + u.kode + '\n' + link(u); };
+    var pesan = 'Halo ' + NAMA + ', saya lagi bandingin 2 unit ini:\n1. ' + baris(a) + '\n2. ' + baris(b) + '\nKira-kira mana yang lebih cocok buat saya?';
+    aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" data-k2="' + esc(b.kode) + '" href="' + waUrl(pesan) + '">' + I_WA + 'Tanya dua-duanya</a>' : '');
+    $('bdB').onchange = function () { bukaBanding(a.kode, this.value); };
+    var bx = $('box').querySelectorAll('[data-lihat]');
+    for (var i = 0; i < bx.length; i++) bx[i].onclick = function () { buka(this.getAttribute('data-lihat'), true); };
   };
 
   // ---------- bantu pilihin (kebutuhan + budget → unit yang pas + pesan WA) ----------

@@ -720,6 +720,16 @@ html[data-theme=dark] .rw-st.sv { background: #312E81; color: #E0E7FF; }
 .ks-meta { font-size: calc(12.5px * var(--fz, 1)); color: var(--muted); margin-top: 2px; }
 .ks-notas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ks-no { border: 1.5px solid var(--line); background: var(--input, #fff); color: var(--ink); border-radius: 8px; padding: 3px 8px; font: inherit; font-size: calc(12px * var(--fz, 1)); font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; }
+.ks-bt { display: flex; gap: 6px; flex: none; }
+.ks-beli { font-size: calc(12.5px * var(--fz, 1)); color: var(--ink); margin-top: 3px; }
+.tw-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.tw-it { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+.tw-it input { margin-top: 3px; flex: none; }
+.tw-it b { display: block; color: var(--ink); font-size: calc(14px * var(--fz, 1)); }
+.tw-it small { display: block; color: var(--muted); font-size: calc(12.5px * var(--fz, 1)); }
+.tw-it:has(input:checked) { border-color: var(--blue, #2D5BFF); }
+.tw-l { display: block; font-weight: 600; margin-bottom: 4px; }
+#twTeks { width: 100%; box-sizing: border-box; }
 .ks-no small { font-weight: 500; color: var(--muted); font-size: calc(11px * var(--fz, 1)); }
 #nKsPane .stok-tools { gap: 8px; }
 

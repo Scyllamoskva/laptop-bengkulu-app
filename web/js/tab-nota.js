@@ -1025,8 +1025,9 @@
     $('#ksList').innerHTML = list.length ? list.slice(0, 150).map((c) => `<div class="ks-item">
       <div class="ks-h"><div><b>${esc(c.nama)}</b>${c.wa ? `<div class="ks-wa">${esc(fmtWA(c.wa))}</div>` : '<div class="ks-wa muted">tanpa nomor WA</div>'}
         ${c.names.length ? `<div class="ks-alias">juga tercatat: ${esc(c.names.join(', '))}</div>` : ''}</div>
-        ${c.wa ? `<button type="button" class="btn green small" data-chat="${c.wa}">Chat WA</button>` : ''}</div>
-      <div class="ks-meta">${c.notas.length} transaksi • terakhir ${esc(tglText(c.last))}</div>
+        ${c.wa ? `<div class="ks-bt"><button type="button" class="btn ghost small" data-tawar="${c.wa}">🏷️ Tawarin stok</button><button type="button" class="btn green small" data-chat="${c.wa}">Chat WA</button></div>` : ''}</div>
+      <div class="ks-meta">${c.notas.length} transaksi • terakhir ${esc(tglText(c.last))}${tawarTx(c.wa)}</div>
+      ${beliApa(c) ? `<div class="ks-beli">${esc(beliApa(c))}</div>` : ''}
       <div class="ks-notas">${c.notas.slice(0, 12).map((x) => `<button type="button" class="ks-no" data-id="${esc(x.id)}">${esc(x.no)}<small>${rp(x.total)}</small></button>`).join('')}${c.notas.length > 12 ? `<span class="muted">+${c.notas.length - 12}</span>` : ''}</div>
     </div>`).join('') : `<p class="hint">${q ? 'Tidak ada konsumen yang cocok.' : 'Belum ada konsumen. Konsumen muncul otomatis dari nota & servis yang disimpan.'}</p>`;
   }
@@ -1036,8 +1037,82 @@
     fill(); window.scrollTo(0, 0);
     toast(isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
   }
+  // ---------- tawarin stok mirip ke pembeli lama (WA satu-satu, dari HP Aldi sendiri) ----------
+  const TAWAR_KEY = 'lb_ks_tawar';
+  const tawarTx = (wa) => {
+    const t = wa && (Store.LS.get(TAWAR_KEY, {}) || {})[wa]; if (!t) return '';
+    const h = Math.floor((Date.now() - t) / 864e5);
+    return ` • ditawarin ${h <= 0 ? 'hari ini' : h + ' hari lalu'}`;
+  };
+  /** barang yang dibeli di nota jual terakhir (atau unit servis) → teks singkat */
+  function beliApa(c) {
+    const x = c.notas.find((y) => !isServis(y) && (y.items || []).some((i) => String(i.nama || '').trim()));
+    if (x) {
+      const nm = x.items.map((i) => String(i.nama || '').trim()).filter(Boolean);
+      return `Beli: ${nm.slice(0, 2).join(', ')}${nm.length > 2 ? ` +${nm.length - 2}` : ''} (${tglText(x.tanggal)})`;
+    }
+    const s = c.notas.find((y) => isServis(y));
+    return s ? `Servis: ${[PERANGKAT[s.perangkat] || '', s.unit || ''].join(' ').trim() || 'perangkat'} (${tglText(s.tanggal)})` : '';
+  }
+  /** laptop ready yang mirip sama yang terakhir dia beli (prosesor, RAM, harga); gak ada patokan → stok terbaru */
+  function stokBuatKonsumen(c) {
+    const pool = App.Stok.all().filter((x) => App.kat(x) === 'laptop' && App.tersedia(x) && !x.dipesanAt && !x.deletedAt);
+    let dasar = null;
+    for (const x of c.notas) {
+      if (isServis(x)) continue;
+      const it = (x.items || []).find((i) => i.stokId && (i.kategori === 'laptop' || App.kat(App.Stok.get(i.stokId) || {}) === 'laptop'));
+      if (it) { dasar = Object.assign({}, App.Stok.get(it.stokId) || {}, { id: '_dasar', harga: Number(it.harga) || 0 }); break; }
+    }
+    const byId = (id) => pool.find((x) => String(x.id).toLowerCase() === id);
+    let pick = dasar && dasar.harga ? App.Katalog.mirip(dasar, pool).map(byId).filter(Boolean) : [];
+    const baru = (a, b) => (Number(b.created) || 0) - (Number(a.created) || 0);
+    const sisa = pool.filter((x) => !pick.includes(x)).sort(dasar && dasar.harga ? (a, b) => Math.abs((Number(a.harga) || 0) - dasar.harga) - Math.abs((Number(b.harga) || 0) - dasar.harga) : baru);
+    const centang = pick.length ? pick.length : Math.min(3, sisa.length);
+    const list = pick.concat(sisa).slice(0, 6);
+    return { list, centang, dasar: !!(dasar && dasar.harga) };
+  }
+  function teksTawar(c, units) {
+    const nm = c.nama && c.nama !== '(tanpa nama)' ? ' ' + c.nama.split(/\s+/)[0] : '';
+    const L = [`Halo kak${nm}, ini ${App.TOKO.nama} 🙏`, `Lagi ada stok laptop yang mungkin cocok buat kakak atau kenalan kakak:`, ''];
+    units.forEach((it) => {
+      const sp = App.spekPendek ? App.spekPendek(it) : '';
+      L.push(`💻 ${[it.nama, it.kondisi].filter(Boolean).join(' ')}${sp ? `\n   ${sp}` : ''}${Number(it.harga) ? `\n   ${App.rp(it.harga)}` : ''}`);
+      const ln = App.Katalog && App.Katalog.linkUnit(it); if (ln) L.push(`   ${ln}`);
+    });
+    L.push('', 'Kalau minat atau mau tanya-tanya, bales aja ya kak.');
+    return L.join('\n');
+  }
+  function bukaTawar(wa) {
+    const c = konsumenList().find((k) => k.wa === wa); if (!c) return;
+    const { list, centang, dasar } = stokBuatKonsumen(c);
+    if (!list.length) { toast('Belum ada laptop ready buat ditawarin'); return; }
+    const t = (Store.LS.get(TAWAR_KEY, {}) || {})[wa], hari = t ? Math.floor((Date.now() - t) / 864e5) : null;
+    App.sheet(`Tawarin stok ke ${c.nama}`, `
+      <p class="hint">${esc(beliApa(c) || '')}${beliApa(c) ? '. ' : ''}${dasar ? 'Yang dicentang paling mirip sama yang dia beli dulu.' : 'Belum ada laptop yang dia beli, jadi yang dicentang stok terbaru.'} Maksimal 3 biar pesannya gak kepanjangan.</p>
+      ${hari != null && hari < 14 ? `<p class="hint bad">Udah ditawarin ${hari <= 0 ? 'hari ini' : hari + ' hari lalu'}. Kasih jeda dulu biar gak kesannya nyepam.</p>` : ''}
+      <div class="tw-list">${list.map((it, i) => `<label class="tw-it"><input type="checkbox" value="${esc(it.id)}" ${i < centang && i < 3 ? 'checked' : ''}><span><b>${esc([it.nama, it.kondisi].filter(Boolean).join(' '))}</b><small>${esc(App.spekPendek ? App.spekPendek(it) : '')}${Number(it.harga) ? ' • ' + App.rp(it.harga) : ''}</small></span></label>`).join('')}</div>
+      <label class="tw-l">Pesan WA (bisa diubah)</label>
+      <textarea id="twTeks" rows="9"></textarea>
+      <button type="button" class="btn green" id="twKirim" style="width:100%;margin-top:10px">Kirim WA ke ${esc(fmtWA(c.wa))}</button>`, (root, close) => {
+      const ta = root.querySelector('#twTeks');
+      const dipilih = () => [...root.querySelectorAll('.tw-it input:checked')].map((x) => list.find((it) => String(it.id) === x.value)).filter(Boolean);
+      const isi = () => { ta.value = teksTawar(c, dipilih()); };
+      root.querySelector('.tw-list').addEventListener('change', (e) => {
+        if (e.target.checked && dipilih().length > 3) { e.target.checked = false; toast('Maksimal 3 unit sekali tawar'); return; }
+        isi();
+      });
+      isi();
+      root.querySelector('#twKirim').addEventListener('click', () => {
+        if (!dipilih().length) { toast('Centang minimal 1 unit'); return; }
+        App.openWA(ta.value, c.wa);
+        const m = Object.assign({}, Store.LS.get(TAWAR_KEY, {}) || {}); m[c.wa] = Date.now(); Store.LS.set(TAWAR_KEY, m);
+        close(); renderKonsumen();
+      });
+    });
+  }
   $('#ksCari').addEventListener('input', renderKonsumen);
   $('#ksList').addEventListener('click', (e) => {
+    const tw = e.target.closest('[data-tawar]'); if (tw) { bukaTawar(tw.dataset.tawar); return; }
     const c = e.target.closest('[data-chat]');
     if (c) { const url = 'https://wa.me/' + c.dataset.chat; if (App.isApp) window.AndroidBridge.openUrl(url); else window.open(url, '_blank', 'noopener'); return; }
     const b = e.target.closest('.ks-no'); if (!b) return;
