@@ -183,7 +183,7 @@
 
   // ---------- catatan perubahan (untuk paket update WhatsApp) ----------
   // Setiap tambah/ubah/hapus dicatat di "dev_changes" (khusus perangkat ini, tidak ikut backup).
-  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin', 'hargaCoret'];
+  const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'hargaMin', 'hargaCoret', 'hargaBos', 'potonganBos'];
   const IGNORE_FIELDS = ['id', 'created', 'updated', 'photoId', 'photoIds']; // photoIds = foto tambahan, hanya di perangkat ini
   const same = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
   const Changes = {

@@ -239,7 +239,7 @@
     status: 'Status', sn: 'SN', specs: 'Spesifikasi', deskripsi: 'Deskripsi', garansi: 'Garansi', part: 'Part Garansi', photoHash: 'Foto', deletedAt: 'Dihapus',
     merek: 'Merek', kode: 'Kode', tipe: 'Tipe', satuan: 'Satuan', no: 'No. Nota', tanggal: 'Tanggal', total: 'Total', sub: 'Subtotal', items: 'Item',
     voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', catatan: 'Catatan',
-    tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', lakuDi: 'Laku Di', lokasi: 'Lokasi Stok', cekAt: 'Terakhir Dicek', diposting: 'Diposting', brand: 'Brand', hargaCoret: 'Harga Coret', promoLabel: 'Label Promo', promoSampai: 'Promo s/d' };
+    tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', lakuDi: 'Laku Di', hargaBos: 'Harga Toko Bos', potonganBos: 'Potongan dari Bos', lokasi: 'Lokasi Stok', cekAt: 'Terakhir Dicek', diposting: 'Diposting', brand: 'Brand', hargaCoret: 'Harga Coret', promoLabel: 'Label Promo', promoSampai: 'Promo s/d' };
   const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId', 'updatedAt', 'stokDitawarkan'];
   const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS' };
   const ENT_IC = { laptop: '💻', cctv: '📹', nota: '🧾' };

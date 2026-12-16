@@ -3,6 +3,7 @@ package id.laptopbengkulu.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -484,6 +485,56 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Backup otomatis harian ke Download/LaptopBengkulu/AutoBackup. File hari yang sama ditimpa,
+     *  lalu hanya [keep] file AutoBackup_ terbaru (urut nama = urut tanggal) yang disimpan. Tanpa toast. */
+    private fun saveAutoBackupFile(bytes: ByteArray, fileName: String, keep: Int): String {
+        return try {
+            val name = safeName(fileName, "json")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val base = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                val rel = "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/$AUTO_DIR/"
+                val found = mutableListOf<Pair<Long, String>>()
+                contentResolver.query(
+                    base, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+                    arrayOf(rel, "AutoBackup_%"), null
+                )?.use { c ->
+                    while (c.moveToNext()) found.add(c.getLong(0) to (c.getString(1) ?: ""))
+                }
+                val same = found.firstOrNull { it.second == name }
+                val uri = if (same != null) ContentUris.withAppendedId(base, same.first) else {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, name)
+                        put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                        put(MediaStore.Downloads.RELATIVE_PATH, rel)
+                    }
+                    contentResolver.insert(base, values) ?: return "Gagal membuat file."
+                }
+                (contentResolver.openOutputStream(uri, "wt") ?: return "Gagal membuka file.").use { it.write(bytes) }
+                if (same == null) found.add(-1L to name)
+                found.sortedByDescending { it.second }.drop(keep.coerceAtLeast(1)).forEach { (id, _) ->
+                    if (id >= 0) try { contentResolver.delete(ContentUris.withAppendedId(base, id), null, null) } catch (_: Exception) {}
+                }
+            } else {
+                val granted = ContextCompat.checkSelfPermission(
+                    this, Manifest.permission.WRITE_EXTERNAL_STORAGE
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) return "Izin penyimpanan belum diberikan."
+                @Suppress("DEPRECATION")
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "$FOLDER/$AUTO_DIR"
+                ).apply { mkdirs() }
+                FileOutputStream(File(dir, name)).use { it.write(bytes) }
+                (dir.listFiles { f -> f.name.startsWith("AutoBackup_") } ?: emptyArray())
+                    .sortedByDescending { it.name }.drop(keep.coerceAtLeast(1)).forEach { it.delete() }
+            }
+            "OK"
+        } catch (e: Exception) {
+            "Gagal: ${e.message}"
+        }
+    }
+
     private fun mimeOf(name: String): String = when {
         name.endsWith(".pdf") -> "application/pdf"
         name.endsWith(".jpg") || name.endsWith(".jpeg") -> "image/jpeg"
@@ -692,6 +743,11 @@ class MainActivity : AppCompatActivity() {
             return msg
         }
 
+        /** Backup otomatis harian (diam-diam, tanpa toast); simpan [keep] file terakhir. */
+        @JavascriptInterface
+        fun saveAutoBackup(text: String, fileName: String, keep: Int): String =
+            saveAutoBackupFile(text.toByteArray(Charsets.UTF_8), fileName, keep)
+
         /** Simpan file biner (mis. PDF nota) dari base64 ke Download/LaptopBengkulu. */
         @JavascriptInterface
         fun saveFile(base64: String, fileName: String): String {
@@ -859,6 +915,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val FOLDER = "LaptopBengkulu"
+        private const val AUTO_DIR = "AutoBackup"
         private const val MAX_OPEN_BYTES = 80L * 1024 * 1024
         private const val ACTION_PINTASAN = "id.laptopbengkulu.app.PINTASAN"
     }

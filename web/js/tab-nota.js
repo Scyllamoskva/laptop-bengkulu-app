@@ -164,6 +164,7 @@
   function render() {
     const t = totals();
     $('#nBarTot').textContent = rp(t.total);
+    renderLabaWarn();
     const sv = isServis(n);
     const [stTxt, stCls] = stampOf(n, t);
     n.garansi = garansiText(n); // teks garansi tersimpan ikut dipakai riwayat & paket sinkron
@@ -264,6 +265,22 @@
       return l.length ? `<optgroup label="${App.KATEGORI[k]}">${l.map((x) => `<option value="${x.id}">${esc(x.nama)} ${esc(x.kondisi || '')}${x.sn ? ' • SN ' + esc(x.sn) : ''}${k !== 'laptop' ? ' • qty ' + (Number(x.qty) || 0) : ''} – ${rp(x.harga)}</option>`).join('')}</optgroup>` : '';
     }).join('');
   }
+  // peringatan harga di bawah modal / untung tipis per item (hanya pemilik)
+  function labaItems() {
+    if (!App.lihatModal()) return [];
+    return n.items.map((x) => {
+      const s = x.stokId ? App.Stok.get(x.stokId) : null;
+      const kat = x.kategori || (s ? App.kat(s) : 'lain');
+      return Object.assign({ nama: x.nama || 'Item' }, App.cekLaba(num(x.harga), modalItem(x), kat));
+    }).filter((x) => x.k);
+  }
+  function renderLabaWarn() {
+    const el = $('#nLabaWarn'); if (!el) return;
+    const L = labaItems();
+    el.hidden = !L.length;
+    el.innerHTML = L.map((x) => `<div class="${x.k}">${x.k === 'rugi' ? `⚠️ <b>${esc(x.nama)}</b>: di bawah modal, rugi ${rp(-x.laba)}` : `<b>${esc(x.nama)}</b>: untung tipis ${rp(x.laba)}`}</div>`).join('');
+  }
+  let rugiOk = null;
   $('#nItems').addEventListener('input', (e) => {
     const row = e.target.closest('.item-row'); if (!row) return;
     const k = e.target.dataset.k; const it = n.items[+row.dataset.i];
@@ -425,6 +442,12 @@
     if (isServis(n)) simpanServis(); else simpanJual();
   });
   function simpanJual() {
+    const rugi = labaItems().filter((x) => x.k === 'rugi');
+    if (rugi.length && rugiOk !== sig(n)) {
+      toast(`⚠️ ${rugi.length > 1 ? rugi.length + ' barang' : rugi[0].nama} di bawah modal (rugi ${rp(-rugi.reduce((a, x) => a + x.laba, 0))})`, null,
+        { teks: 'Tetap simpan', fn: () => { rugiOk = sig(n); simpanJual(); } });
+      return;
+    }
     const hist = Store.LS.get(HIST_KEY, []);
     const same = hist.find((x) => x.no === n.no);
     if (same && sig(same) === sig(n)) { toast(`Nota ${n.no} sudah tersimpan`); return; }

@@ -807,7 +807,7 @@
         root.querySelector('#eCekLbl').textContent = it.lokasi === 'bos' ? `(terakhir dicek ${App.StokBos.labelCek(it)})` : '';
       };
       lokEl.addEventListener('change', lokUpd); lokUpd();
-      let dupConfirm = null, histConfirm = null;
+      let dupConfirm = null, histConfirm = null, labaConfirm = null;
       root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : 'ready';
       const setKat = (k) => {
         it.kategori = k;
@@ -866,7 +866,9 @@
       const mEl = root.querySelector('#eMargin');
       const upd = () => {
         const m = num(root.querySelector('#eModal').value), j = num(root.querySelector('#eJual').value);
-        mEl.innerHTML = m ? `<span class="owner-only">Laba per ${it.kategori === 'laptop' ? 'unit' : satuan(it)}: <b style="color:${j - m < 0 ? '#D90429' : '#137A3C'}">${rp(j - m)}</b> (${Math.round(((j - m) / m) * 1000) / 10}%)</span>` : '';
+        const lb = App.cekLaba(j, m, it.kategori);
+        const tw = lb.k === 'rugi' ? ' <span class="laba-tag rugi">⚠️ Di bawah modal</span>' : lb.k === 'tipis' ? ' <span class="laba-tag tipis">Untung tipis</span>' : '';
+        mEl.innerHTML = m ? `<span class="owner-only">Laba per ${it.kategori === 'laptop' ? 'unit' : satuan(it)}: <b style="color:${j - m < 0 ? '#D90429' : '#137A3C'}">${rp(j - m)}</b> (${Math.round(((j - m) / m) * 1000) / 10}%)${j ? tw : ''}</span>` : '';
       };
       App.bindRupiahInput(root.querySelector('#eModal'), upd);
       App.bindRupiahInput(root.querySelector('#eJual'), upd);
@@ -893,6 +895,22 @@
             histConfirm = App.normKey(sn);
             warn.hidden = false; warn.className = 'dup-warn warn';
             warn.innerHTML = `⚠️ SN "${esc(sn)}" ${jejak.slice(0, 3).map((x) => esc(x.teks)).join('; ')}. Pastikan unit ini memang masuk lagi (mis. tukar tambah / retur), lalu tekan Simpan sekali lagi.`;
+            warn.scrollIntoView({ block: 'center' });
+            return;
+          }
+        }
+        // harga jual di bawah modal / untung tipis → konfirmasi sekali (hanya saat harga baru / berubah)
+        {
+          const mm = num(root.querySelector('#eModal').value), jj = num(root.querySelector('#eJual').value);
+          const berubah = isNew || mm !== (Number(it.hargaModal) || 0) || jj !== (Number(it.harga) || 0);
+          const lb = App.cekLaba(jj, mm, k);
+          const sold = k === 'laptop' && root.querySelector('#eStatus').value === 'terjual';
+          if (lb.k && berubah && !sold && App.lihatModal() && labaConfirm !== `${mm}|${jj}`) {
+            labaConfirm = `${mm}|${jj}`;
+            warn.hidden = false; warn.className = 'dup-warn ' + (lb.k === 'rugi' ? 'bad' : 'warn');
+            warn.textContent = lb.k === 'rugi'
+              ? `⚠️ Harga jual ${rp(jj)} di bawah modal ${rp(mm)}: rugi ${rp(-lb.laba)}. Periksa harganya, atau tekan Simpan sekali lagi untuk tetap menyimpan.`
+              : `⚠️ Untungnya cuma ${rp(lb.laba)}. Tekan Simpan sekali lagi kalau harganya memang sudah pas.`;
             warn.scrollIntoView({ block: 'center' });
             return;
           }
