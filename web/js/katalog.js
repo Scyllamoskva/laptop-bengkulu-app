@@ -212,15 +212,32 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     const b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
     return new Blob([b], { type: m[1] });
   }
-  /** perkecil foto (sisi terpanjang 1080 px) supaya katalog cepat dibuka; gagal → foto asli */
-  async function perkecil(d) {
+  /** foto yang latarnya udah dihapus (ada bagian transparan)? dicek sekali per foto, hasilnya diingat */
+  const BENING_KEY = 'dev_kt_bening';
+  async function adaTransparan(d) {
+    if (!/^data:image\/(png|webp)/.test(d || '')) return false;
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); const t = setTimeout(no, 5000); i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); no(); }; i.src = d; });
+      const W = 48, H = Math.max(1, Math.round(48 * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); if (!g) return false;
+      g.drawImage(img, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data;
+      for (let i = 3; i < px.length; i += 4) if (px[i] < 245) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+  /** perkecil foto (sisi terpanjang 1080 px) supaya katalog cepat dibuka; gagal → foto asli.
+   *  bening = latar transparan dipertahankan (buat tema gelap katalog), selain itu latar diisi putih */
+  async function perkecil(d, bening) {
     try {
       const img = await new Promise((ok, no) => { const i = new Image(); const t = setTimeout(no, 5000); i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); no(); }; i.src = d; });
       const s = Math.min(1, MAX_SISI / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-      if (s >= 1 && d.length < 400000) return dataUrlKeBlob(d);
+      if (s >= 1 && d.length < 400000 && (bening || !/^data:image\/(png|webp)/.test(d))) return dataUrlKeBlob(d);
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
       const g = c.getContext('2d'); if (!g) return dataUrlKeBlob(d);
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      if (!bening) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(img, 0, 0, c.width, c.height);
       const blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.82));
       return blob && blob.size && blob.type === 'image/webp' ? blob : dataUrlKeBlob(d);
     } catch (e) { return dataUrlKeBlob(d); }
@@ -236,18 +253,28 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       const ubah0 = ubah;
       const H = { 'Content-Type': 'application/json', 'X-Katalog-Kunci': c.kunci };
       const data = bangun();
+      // foto yang latarnya udah dihapus: dikirim juga versi transparannya (ph_…t), dipakai katalog biar nyatu sama tema gelap
+      const semua = [...new Set(data.units.reduce((a, u) => a.concat(u.imgs), []))];
+      const bn = Object.assign({}, Store.LS.get(BENING_KEY, {}) || {});
+      const belumCek = semua.filter((id) => bn[id] == null);
+      if (belumCek.length) step('Mengecek foto…');
+      for (const id of belumCek) bn[id] = await adaTransparan(await Store.LaptopPhotos.get(id)) ? 1 : 0;
+      Object.keys(bn).forEach((id) => { if (!semua.includes(id)) delete bn[id]; });
+      Store.LS.set(BENING_KEY, bn);
+      data.units.forEach((u) => { const b = u.imgs.filter((id) => bn[id]); if (b.length) u.bening = b; });
       step('Mengirim data stok…');
       await panggil('/api/katalog', { method: 'POST', headers: H, body: JSON.stringify(data) });
       // foto: kirim yang belum ada di server saja
-      const perlu = [...new Set(data.units.reduce((a, u) => a.concat(u.imgs), []))];
+      const perlu = semua.concat(semua.filter((id) => bn[id]).map((id) => id + 't'));
       let ada = [];
       if (perlu.length) ada = ((await panggil('/api/katalog/img', { headers: { 'X-Katalog-Kunci': c.kunci } })).ada) || [];
       const kirim = perlu.filter((id) => !ada.includes(id));
       let foto = 0, gagal = 0;
       for (let i = 0; i < kirim.length; i++) {
         step(`Mengunggah foto ${i + 1}/${kirim.length}…`);
-        const d = await Store.LaptopPhotos.get(kirim[i]);
-        const blob = d && (await perkecil(d));
+        const bening = /t$/.test(kirim[i]);
+        const d = await Store.LaptopPhotos.get(bening ? kirim[i].slice(0, -1) : kirim[i]);
+        const blob = d && (await perkecil(d, bening));
         if (!blob) { gagal++; continue; }
         try { await panggil('/api/katalog/img/' + kirim[i], { method: 'PUT', headers: { 'Content-Type': blob.type, 'X-Katalog-Kunci': c.kunci }, body: blob }); foto++; } catch (e) { gagal++; }
       }

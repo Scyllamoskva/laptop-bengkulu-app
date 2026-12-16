@@ -160,7 +160,7 @@ html.gelap .cari,html.gelap .chip,html.gelap .card,html.gelap .kosong button,htm
 html.gelap .chip.on,html.gelap .chip.lk,html.gelap .opsi button.on{background:#2F4BB8;border-color:#2F4BB8;color:#fff}
 html.gelap .cari:focus{border-color:#4E6BD9;box-shadow:0 0 0 3px rgba(78,107,217,.25)}
 html.gelap .card{box-shadow:0 1px 3px rgba(0,0,0,.4)}
-html.gelap .card .ph,html.gelap .foto,html.gelap .foto img{background:#fff}
+html.gelap .card .ph,html.gelap .foto,html.gelap .foto img{background:#222D4A}
 html.gelap .card .ph{border-bottom-color:var(--line)}
 html.gelap .isi{border-top-color:var(--line)}
 html.gelap .pegang{background:#3A4566}
@@ -394,10 +394,13 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   $('hapus').addEventListener('click', function () { $('cari').value = ''; $('hapus').classList.remove('on'); render(); $('cari').focus(); });
   $('urut').addEventListener('change', function () { render(); });
 
-  var img = function (id) { return '/img/' + id; };
+  // foto yang latarnya udah dihapus pakai versi transparan (ph_…t), biar nyatu sama latar kartu (terang & gelap)
+  var img = function (id, u) { return '/img/' + id + (u && u.bening && u.bening.indexOf(id) >= 0 ? 't' : ''); };
+  // kalau versi transparannya belum ke-upload, balik ke foto biasa
+  var cadang = ' onerror="if(/t$/.test(this.src)){this.onerror=null;this.src=this.src.slice(0,-1)}"';
   var cardHTML = function (u) {
     var sold = u.status === 'sold';
-    var ph = u.imgs && u.imgs[0] ? '<img loading="lazy" decoding="async" src="' + img(u.imgs[0]) + '" alt="' + esc(u.nama) + '">' : '<span class="nofoto">💻</span>';
+    var ph = u.imgs && u.imgs[0] ? '<img loading="lazy" decoding="async" src="' + img(u.imgs[0], u) + '"' + cadang + ' alt="' + esc(u.nama) + '">' : '<span class="nofoto">💻</span>';
     var badge = sold ? '<span class="badge sold">SOLD</span>' : u.status === 'dipesan' ? '<span class="badge dp">DIPESAN</span>' : '';
     if (!sold && u.promo) badge += '<span class="badge promo">' + esc(u.promo) + '</span>';
     var harga = sold ? '<div class="harga laku">Udah laku</div>' : u.harga ? '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>' : '<div class="harga laku">Tanya harga</div>';
@@ -453,7 +456,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       Stat.unit(kode);
       var sold = u.status === 'sold';
       var imgs = (u.imgs || []);
-      h += imgs.length ? '<div class="foto' + (sold ? ' sold' : '') + '" id="foto">' + imgs.map(function (x) { return '<img src="' + img(x) + '" alt="' + esc(u.nama) + '">'; }).join('') + '</div>' + (imgs.length > 1 ? '<div class="dots" id="dots">' + imgs.map(function (x, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') : '<div style="height:48px"></div>';
+      h += imgs.length ? '<div class="foto' + (sold ? ' sold' : '') + '" id="foto">' + imgs.map(function (x) { return '<img src="' + img(x, u) + '"' + cadang + ' alt="' + esc(u.nama) + '">'; }).join('') + '</div>' + (imgs.length > 1 ? '<div class="dots" id="dots">' + imgs.map(function (x, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') : '<div style="height:48px"></div>';
       h += '<div class="isi">';
       if (sold) h += '<span class="tag sold">SOLD</span>'; else if (u.status === 'dipesan') h += '<span class="tag dp">DIPESAN (DP)</span>';
       if (!sold && u.promo) h += '<span class="tag sold">' + esc(u.promo) + '</span>';

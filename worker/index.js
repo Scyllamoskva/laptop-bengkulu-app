@@ -17,7 +17,7 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 const MAX_JSON = 2 * 1024 * 1024, MAX_IMG = 3 * 1024 * 1024;
-const IMG_ID = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
+const IMG_ID = /^ph_[a-f0-9]{24}t?$/, IMG_DASAR = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS, extra),
@@ -55,7 +55,7 @@ function bersihkan(d) {
       kode: s(u.kode, 20).toLowerCase(), nama: s(u.nama, 120), spek: s(u.spek, 160), brand: s(u.brand, 40),
       specs: (Array.isArray(u.specs) ? u.specs : []).slice(0, 12).map((x) => ({ label: s(x && x.label, 40), value: s(x && x.value, 120) })).filter((x) => x.value),
       garansi: s(u.garansi, 40), deskripsi: s(u.deskripsi, 1200), status: st,
-      imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_ID.test(x)).slice(0, 5),
+      imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_DASAR.test(x)).slice(0, 5),
       mirip: (Array.isArray(u.mirip) ? u.mirip : []).map((x) => s(x, 20)).slice(0, 3),
     };
     if (st !== 'sold') {
@@ -66,6 +66,9 @@ function bersihkan(d) {
       if (u.ulasan) o.ulasan = s(u.ulasan, 600);
     }
     if (st === 'sold' && u.soldAt) o.soldAt = s(u.soldAt, 30);
+    // foto yang punya versi latar transparan (ph_…t), buat tema gelap
+    const bn = (Array.isArray(u.bening) ? u.bening : []).filter((x) => o.imgs.includes(x));
+    if (bn.length) o.bening = bn;
     return o;
   };
   const units = (Array.isArray(d.units) ? d.units : []).slice(0, 500).map(unit).filter((u) => KODE.test(u.kode) && u.nama);
@@ -246,7 +249,7 @@ export default {
         await env.KATALOG.put('data', JSON.stringify(data));
         // foto yang tidak dipakai lagi dihapus
         const pakai = new Set();
-        data.units.forEach((u) => u.imgs.forEach((x) => pakai.add(x)));
+        data.units.forEach((u) => { u.imgs.forEach((x) => pakai.add(x)); (u.bening || []).forEach((x) => pakai.add(x + 't')); });
         let hapus = 0;
         const list = await env.KATALOG.list({ prefix: 'img:' });
         for (const k of list.keys) { if (!pakai.has(k.name.slice(4))) { await env.KATALOG.delete(k.name); hapus++; } }
