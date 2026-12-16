@@ -720,7 +720,7 @@
         <p class="hint">Halaman publik berisi unit laptop yang ready, lengkap dengan foto, spek, harga, dan tombol <b>Tanya via WhatsApp</b>. Tiap unit punya link sendiri buat caption. Unit yang laku tampil <b>SOLD</b> selama 7 hari tanpa harga, plus saran unit mirip. <b>Harga modal, harga bos, dan sumber barang tidak pernah ikut.</b></p>
         <label>Alamat katalog (Cloudflare)</label>
         <input id="ktUrl" type="url" inputmode="url" placeholder="https://laptop-bengkulu-app.xxxx.workers.dev" autocapitalize="off" spellcheck="false">
-        <p class="hint">Ada di dashboard Cloudflare → Workers &amp; Pages → <b>laptop-bengkulu-app</b> → Visit.</p>
+        <p class="hint">Ada di dashboard Cloudflare → Workers &amp; Pages → <b>laptop-bengkulu-app</b> → Visit. Alamat ini sekarang langsung membuka katalog.</p>
         <div class="action-row">
           <button class="btn green" id="ktTerbit" type="button">🌐 Terbitkan Katalog</button>
           <button class="btn ghost" id="ktSalin" type="button" disabled>🔗 Salin Link</button>
@@ -729,6 +729,10 @@
         <label class="switch-row"><span><b>Perbarui otomatis</b><small>Setelah terbit pertama, katalog ikut berubah sendiri tiap stok laptop disimpan (butuh internet)</small></span>
           <input type="checkbox" id="ktAuto" class="tgl" checked></label>
         <div class="bk-info" id="ktInfo"></div>
+        <div class="kt-app" id="ktApp" hidden>
+          <p class="hint">Alamat utama katalog cuma nampilin katalog. Aplikasi web lu (versi browser) pindah ke alamat rahasia ini, jangan dibagikan: <b id="ktAppUrl"></b></p>
+          <div class="action-row"><button class="btn small ghost" id="ktSalinApp" type="button">🔒 Salin Alamat Aplikasi</button></div>
+        </div>
       </details>
 
       <details class="card form opsi-g pos-ok" data-o="sinkron" id="syncCard">

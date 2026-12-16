@@ -1,10 +1,11 @@
 // Cloudflare Workers: aplikasi web (folder web/) + Katalog Online (worker/index.js).
+// Semua request lewat worker dulu: alamat utama diarahkan ke katalog, aplikasi web hanya di alamat rahasia /app-<kode>/.
 // Namespace KV "KATALOG" dibuat otomatis oleh wrangler saat deploy pertama (tanpa id).
 {
   "name": "laptop-bengkulu-app",
   "main": "worker/index.js",
   "compatibility_date": "2025-11-01",
-  "assets": { "directory": "./web", "binding": "ASSETS" },
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": true },
   "kv_namespaces": [{ "binding": "KATALOG" }],
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
 }

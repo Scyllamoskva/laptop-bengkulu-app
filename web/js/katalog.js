@@ -87,6 +87,13 @@
     const T = App.TOKO || {};
     return { toko: { nama: T.nama || 'Laptop Bengkulu', wa: T.waIntl || '', waTampil: T.wa || '', ig: T.ig || '', tiktok: T.tiktok || '' }, units, arsip };
   }
+  /** alamat rahasia aplikasi web di server katalog: /app- + 16 huruf awal SHA-256 kunci */
+  async function alamatApp() {
+    const c = cfg(), a = alamat();
+    if (!a || !c.kunci || !c.at) return '';
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.kunci));
+    return `${a}/app-${[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16)}/`;
+  }
   const linkUnit = (it) => { const c = cfg(), a = alamat(); return a && c.at && it && App.kat(it) === 'laptop' ? `${a}/u/${String(it.id).toLowerCase()}` : ''; };
 
   // ---------- kirim ke server ----------
@@ -191,6 +198,8 @@
     ['#ktSalin', '#ktBuka'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
     if (!c.at) { box.innerHTML = a ? 'Belum pernah diterbitkan.' : 'Isi alamat Cloudflare lu dulu, lalu tekan <b>Terbitkan</b>.'; return; }
     box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
+    const sa = $('#ktApp');
+    if (sa) alamatApp().then((u) => { sa.hidden = !u; const t = $('#ktAppUrl'); if (t) t.textContent = u; });
   }
   async function salin(teks, pesan) {
     try { await navigator.clipboard.writeText(teks); toast(pesan || 'Link disalin'); } catch (e) { window.prompt('Salin link ini:', teks); }
@@ -207,6 +216,7 @@
     $('#ktAuto').addEventListener('change', (e) => { simpan({ auto: e.target.checked }); toast(e.target.checked ? 'Katalog diperbarui otomatis tiap stok berubah' : 'Perbarui otomatis dimatikan'); renderInfo(); });
     $('#ktSalin').addEventListener('click', () => { const a = alamat(); if (a) salin(a + '/k', 'Link katalog disalin. Tempel di bio IG / TikTok'); });
     $('#ktBuka').addEventListener('click', () => { const a = alamat(); if (a) buka(a + '/k'); });
+    $('#ktSalinApp').addEventListener('click', async () => { const u = await alamatApp(); if (u) salin(u, 'Alamat rahasia aplikasi web disalin. Jangan dibagikan'); });
     $('#ktTerbit').addEventListener('click', async (e) => {
       const b = e.currentTarget, lbl = b.textContent;
       const v = $('#ktUrl').value.trim();
@@ -223,5 +233,5 @@
   pasang();
   ['tabshow', 'stokchange'].forEach((ev) => document.addEventListener(ev, renderInfo));
 
-  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, salin, KEY: K, _otomatis: otomatis };
+  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis };
 })();

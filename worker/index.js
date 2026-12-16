@@ -5,6 +5,7 @@
  *  - /img/<id>     : foto unit
  *  - /api/katalog  : GET data publik; POST terbitkan dari aplikasi (butuh kunci)
  *  - /api/katalog/img[/<id>] : daftar foto (GET) / unggah foto (PUT), butuh kunci
+ *  - /app-<kode>/   : aplikasi web (alamat rahasia, kode = 16 huruf awal hash kunci katalog). Alamat lain → /k
  * Kunci: secret KATALOG_KUNCI bila diisi di Cloudflare; kalau tidak, kunci dari terbitan pertama disimpan (hash) di KV. */
 import PAGE from './katalog.html';
 
@@ -65,6 +66,24 @@ function bersihkan(d) {
     toko: { nama: s(t.nama, 60) || 'Laptop Bengkulu', wa: s(t.wa, 20).replace(/\D/g, ''), waTampil: s(t.waTampil, 30), ig: s(t.ig, 40), tiktok: s(t.tiktok, 40), alamat: s(t.alamat, 160) },
     units, arsip, at: new Date().toISOString(),
   };
+}
+
+/** file yang dipakai halaman katalog (boleh dibuka siapa saja) */
+const ASET_PUBLIK = /^\/(fonts\/[\w.-]+\.woff2|img\/(logo-lb|logo-full|icon-192)\.png|robots\.txt)$/;
+/** awalan alamat rahasia aplikasi web: /app- + 16 huruf awal hash kunci katalog ('' bila katalog belum pernah terbit) */
+async function awalanApp(env) {
+  if (!env.KATALOG) return '';
+  const h = env.KATALOG_KUNCI ? await sha256(env.KATALOG_KUNCI) : await env.KATALOG.get('kunci');
+  return h ? '/app-' + h.slice(0, 16) : '';
+}
+async function bukaAset(req, env, path, awalan) {
+  const u = new URL(req.url); u.pathname = path;
+  const res = await env.ASSETS.fetch(new Request(u.toString(), req));
+  const h = new Headers(res.headers);
+  h.set('X-Robots-Tag', 'noindex, nofollow');
+  const loc = h.get('Location');
+  if (loc && loc.startsWith('/')) h.set('Location', awalan + loc);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 
 async function bacaData(env) { return (await env.KATALOG.get('data', 'json')) || null; }
@@ -152,6 +171,13 @@ export default {
       }
       return json({ error: 'Tidak ditemukan.' }, 404);
     }
-    return env.ASSETS.fetch(req);
+    if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /api/\n', { headers: { 'Content-Type': 'text/plain' } });
+    if (ASET_PUBLIK.test(p)) return env.ASSETS.fetch(req);
+    // aplikasi web hanya di alamat rahasia; alamat utama & lainnya diarahkan ke katalog
+    const awalan = p.startsWith('/app-') ? await awalanApp(env) : '';
+    if (awalan && p === awalan) return Response.redirect(`${url.origin}${awalan}/`, 302);
+    if (awalan && p.startsWith(awalan + '/')) return bukaAset(req, env, p.slice(awalan.length), awalan);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Tidak ditemukan', { status: 404 });
+    return Response.redirect(`${url.origin}/k`, 302);
   },
 };

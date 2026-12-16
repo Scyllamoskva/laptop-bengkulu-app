@@ -1495,4 +1495,5 @@ html[data-theme=dark] .laba-tag.tipis, html[data-theme=dark] .laba-warn .tipis {
 
 /* katalog online */
 #ktInfo .bad { color: var(--red); }
+#ktAppUrl { word-break: break-all; }
 #ktCard .action-row .btn[disabled] { opacity: .5; }
