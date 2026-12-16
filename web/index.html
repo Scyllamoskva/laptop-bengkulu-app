@@ -376,6 +376,7 @@
         <div class="add-row"><button class="btn navy cta-main" id="btnTambahStok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Tambah Barang</button><button class="btn ghost cta-imp" type="button" id="btnImporCepat" aria-expanded="false" aria-controls="stokImport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Impor</button></div>
         <div class="quick-row">
           <button class="qb" type="button" id="btnCekBos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v8h14v-8"/><path d="m9 15 2 2 4-4"/></svg><span>Cek ke Bos</span></button>
+          <button class="qb" type="button" id="btnLinkPilih"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2"/></svg><span>Link Pilihan</span></button>
           <button class="qb btn-eye mini" type="button"></button>
           <button class="qb owner-only" type="button" id="btnPemasok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg><span>Pemasok</span></button>
         </div>
@@ -524,6 +525,7 @@
           <div><label>Diskon (Rp)</label><input id="nDiskon" type="text" inputmode="numeric" value="0"></div>
           <div><label>Dibayar (Rp)</label><input id="nBayar" type="text" inputmode="numeric" placeholder="kosong = lunas"></div>
         </div>
+        <div class="tukar-row pos-no" id="nTukarRow"><button type="button" class="btn small ghost" id="nTukarBtn">🔁 Tukar Tambah</button><span id="nTukarInfo"></span><button type="button" class="linkbtn" id="nTukarHapus" hidden>Hapus</button></div>
         <div class="grid2">
           <div>
             <label>Pembayaran</label>
@@ -586,6 +588,7 @@
 
       </div>
       </div>
+      <div class="card gs-card pos-no" id="gsCard" hidden></div>
       <div class="card rekap-card" id="rekapCard"></div>
       <div class="card owner-card owner-only" id="finCard">
         <div class="form-head"><h3>📊 Ringkasan Keuangan</h3>
@@ -669,6 +672,14 @@
         <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
       </details>
 
+      <details class="card form opsi-g" data-o="hargaauto" id="haCard">
+        <summary><h3>💰 Harga Jual Otomatis</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="hint">Waktu nambah laptop atau impor dari foto, harga jual langsung diisi dari harga modal + untung di bawah, dibulatkan ke atas ke 50 ribu. Cuma ngisi kalau harga jual masih kosong, dan tetap bisa diubah. Unit dari Cocokkan Brosur tetap pakai harga brosur.</p>
+        <label class="check"><input type="checkbox" id="haOn"> Isi harga jual laptop otomatis</label>
+        <label>Untung (% dari modal)</label><input id="haPersen" type="number" min="0" max="100" step="0.5" inputmode="decimal">
+        <p class="hint" id="haContoh"></p>
+      </details>
+
       <details class="card form opsi-g" data-o="akun">
         <summary><h3>🔐 Akun &amp; Keamanan</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div class="acc-row" id="accInfo"></div>
@@ -729,8 +740,8 @@
         <label class="switch-row"><span><b>Perbarui otomatis</b><small>Setelah terbit pertama, katalog ikut berubah sendiri tiap stok laptop disimpan (butuh internet)</small></span>
           <input type="checkbox" id="ktAuto" class="tgl" checked></label>
         <div class="bk-info" id="ktInfo"></div>
-        <div class="action-row"><button class="btn navy" id="ktStat" type="button" disabled>📊 Statistik Pengunjung</button></div>
-        <p class="hint">Kunjungan, asal pengunjung (IG, TikTok, WA), unit paling sering dilihat, klik WhatsApp, dan kata yang dicari. Anonim, tanpa data pribadi pengunjung.</p>
+        <div class="action-row"><button class="btn navy" id="ktStat" type="button" disabled>📊 Statistik Pengunjung</button><button class="btn ghost" id="ktLinkPilih" type="button" disabled>🔗 Link Siap Kirim</button></div>
+        <p class="hint">Kunjungan, asal pengunjung (IG, TikTok, WA), unit paling sering dilihat, klik WhatsApp, kata yang dicari, dan yang dicari tapi stoknya kosong. Anonim, tanpa data pribadi pengunjung. <b>Link Siap Kirim</b> bikin link katalog yang langsung kesaring kebutuhan, budget, atau merek, buat dibales ke DM / WA.</p>
         <div class="action-row"><button class="btn navy" id="ktUlasan" type="button">✍️ Ulasan Unit (AI)</button></div>
         <p class="hint">Tiap unit otomatis dapet label <b>Cocok buat</b> (Kuliah, Kantor, Desain, dll.) dari speknya. Di sini AI bikinin draf penjelasan unit, lu cek dan setujui dulu sebelum tampil. <span id="ktUlasInfo"></span></p>
         <div class="kt-app" id="ktApp" hidden>

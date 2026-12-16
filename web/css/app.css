@@ -1545,3 +1545,63 @@ html[data-theme=dark] .ul-st.ok { background: #14532D; color: #BBF7D0; }
 html[data-theme=dark] .ul-st.warn { background: #451A03; color: #FED7AA; }
 html[data-theme=dark] .ul-ck { color: #93C5FD; }
 html[data-theme=dark] .ul-warn { color: #FBBF24; }
+
+/* 1.24.0: balas cepat, sepi chat, harga otomatis */
+.sepi { display: inline-block; background: #FFF4DB; color: #8A5A00; border-radius: 20px; padding: 2px 8px; font-size: calc(12px * var(--fz, 1)); font-weight: 700; }
+html[data-theme=dark] .sepi { background: #3D2E0A; color: #FCD34D; }
+.auto-jual { color: #137A3C; }
+html[data-theme=dark] .auto-jual { color: #86EFAC; }
+.bl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.bl-nego { background: #FFF4DB; color: #6B4500; border-radius: 10px; padding: 8px 10px; margin: 8px 0 0; }
+html[data-theme=dark] .bl-nego { background: #3D2E0A; color: #FCD34D; }
+.bl-atur textarea { min-height: 64px; }
+.bl-atur h4 { margin: 12px 0 4px; font-size: calc(13.5px * var(--fz, 1)); }
+
+/* link katalog siap kirim */
+.kl-hasil { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #F4F7FD; display: flex; flex-direction: column; gap: 4px; }
+.kl-hasil small { color: var(--muted); line-height: 1.45; }
+.kl-hasil code { font-size: 12px; word-break: break-all; color: #1D4ED8; margin-top: 4px; }
+.kl-hasil .bad { color: #B91C1C; }
+html[data-theme=dark] .kl-hasil { background: #16233F; }
+html[data-theme=dark] .kl-hasil code { color: #93C5FD; }
+/* dicari vs stok */
+.st-gap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.st-gap > div { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); }
+.st-gap small { color: var(--muted); }
+.st-gap b { font-size: 13px; }
+.st-gap .kosong { border-color: #FCA5A5; background: #FEF2F2; }
+.st-gap .kosong b { color: #B91C1C; }
+.st-gap .tipis { border-color: #FCD34D; background: #FFFBEB; }
+html[data-theme=dark] .st-gap .kosong { background: #3A1A1A; border-color: #7F1D1D; }
+html[data-theme=dark] .st-gap .kosong b { color: #FCA5A5; }
+html[data-theme=dark] .st-gap .tipis { background: #3A2F12; border-color: #78350F; }
+
+/* pengeluaran toko */
+.ops-kat { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.ops-kat .chip { border: 1px solid var(--line); background: #fff; padding: 6px 11px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--ink); }
+.ops-kat .chip.on { background: #1D4ED8; border-color: #1D4ED8; color: #fff; }
+.fin-ops { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fin-ops-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.fin-op { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.fin-op small { display: block; color: var(--muted); font-size: 12px; }
+.fin-op .x { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; padding: 0 4px; cursor: pointer; }
+html[data-theme=dark] .ops-kat .chip { background: #16233F; }
+html[data-theme=dark] .ops-kat .chip.on { background: #1D4ED8; }
+/* garansi mau habis */
+.gs-card .gs-n { background: #F59E0B; color: #fff; border-radius: 999px; padding: 2px 9px; font-weight: 700; font-size: 13px; }
+.gs-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.gs-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+/* tukar tambah */
+.tukar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.tukar-row #nTukarInfo { font-size: 14px; }
+.tk-hasil { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #F4F7FD; display: flex; flex-direction: column; gap: 4px; }
+.tk-hasil > b { font-size: 17px; }
+.tk-hasil small { color: var(--muted); }
+.tk-hasil .bad { color: #B91C1C; font-size: 14px; }
+.tk-mirip { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.tk-mirip > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; border-top: 1px dashed var(--line); padding-top: 4px; }
+.tk-mirip small { display: block; }
+.tk-mirip em { font-style: normal; font-size: 11px; background: #E5E7EB; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+html[data-theme=dark] .tk-hasil { background: #16233F; }
+html[data-theme=dark] .tk-mirip em { background: #334155; }

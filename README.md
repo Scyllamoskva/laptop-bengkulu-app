@@ -66,7 +66,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
 ## Versi web / desktop (PWA)
 - Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
-- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi. Statistik pengunjung katalog (anonim: kunjungan, asal, unit dilihat, klik WA, kata dicari) disimpan di Durable Object `Statistik` dan dibaca dari Opsi → Katalog Online → Statistik Pengunjung. Tiap unit dapat label **Cocok buat** (dihitung aplikasi dari spek), ulasan unit ditulis AI sebagai draf dan baru tampil setelah disetujui di Opsi → Katalog Online → Ulasan Unit, dan pengunjung bisa pakai **Bantu pilihin** (kebutuhan + budget → unit yang pas + pesan WA; link langsung `/k#bantu`).
+- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi. Statistik pengunjung katalog (anonim: kunjungan, asal, unit dilihat, klik WA, kata dicari) disimpan di Durable Object `Statistik` dan dibaca dari Opsi → Katalog Online → Statistik Pengunjung. Tiap unit dapat label **Cocok buat** (dihitung aplikasi dari spek), ulasan unit ditulis AI sebagai draf dan baru tampil setelah disetujui di Opsi → Katalog Online → Ulasan Unit, dan pengunjung bisa pakai **Bantu pilihin** (kebutuhan + budget → unit yang pas + pesan WA; link langsung `/k#bantu`). Unit yang sering dibuka di katalog tapi belum ada yang klik WA (≥ 5x dalam 14 hari) diberi tanda **👀 Sepi chat** di Stok. Tombol **Link Pilihan** (Stok, atau Opsi → Katalog Online → Link Siap Kirim) bikin link katalog yang langsung kesaring: `/k?butuh=sekolah&budget=3-5&maks=5&merk=Lenovo&cari=i5`. Statistik juga nampilin **dicari pembeli vs stok** (yang sering dicari tapi stok ready-nya kosong atau tipis).
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
 - Folder `web/` bisa di-host di mana saja (Cloudflare Workers/Pages static assets, server statis lain) tanpa build step.
 - Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.
@@ -82,7 +82,9 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 ## Fitur toko (v1.1)
 - Status unit **READY / TERJUAL (SOLD)** + stempel **SOLD OUT** di poster satuan & katalog grid. Nota lunas menawarkan ubah status unit jadi TERJUAL.
 - **Pelacak garansi** di Riwayat Nota (1 bulan = 30 hari, 3 bulan = 90 hari, Non Garansi = tanpa garansi) dengan badge GARANSI AKTIF (Sisa X Hari) / GARANSI HABIS.
-- **Ringkasan Keuangan** bulanan dari nota lunas: omzet, modal keluar, laba bersih, per divisi Laptop Seken dan CCTV & Jasa Instalasi.
+- **Ringkasan Keuangan** bulanan dari nota lunas: omzet, modal keluar, laba bersih, per divisi Laptop Seken dan CCTV & Jasa Instalasi. Pengeluaran kecil toko (bensin antar, iklan, pulsa) dicatat di kartu ini dan mengurangi laba bersih & rekap 7 hari.
+- **Garansi Pembeli Mau Habis** di tab Nota: garansi yang habis dalam 7 hari, dengan tombol WA buat nawarin cek unit.
+- **Tukar Tambah** di form nota: isi laptop lama pembeli, aplikasi nyari unit mirip di stok (termasuk yang udah laku) dan ngasih taksiran harga jual − 20% (persen bisa diubah). Harga yang disepakati jadi baris "Tukar Tambah" di nota (ngurangin yang dibayar, bukan diskon, jadi laba tetap), dan laptop lamanya bisa langsung masuk Stok dengan modal = harga tukar.
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.
@@ -90,7 +92,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 ## Sinkron HP ⇄ PC lewat WhatsApp (v1.2)
 Tanpa server/cloud. Opsi → **Sinkron HP ⇄ PC lewat WhatsApp**:
 1. Beri nama & kode tiap perangkat (mis. `HP-Pemilik`/`HP`, `PC-Toko`/`PC`).
-2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati.
+2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati; selama mati, harga modal, harga terendah, sumber barang, harga toko bos, dan potongan dari bos tidak ikut paket.
 3. Di perangkat lain: **Impor Paket Update** → layar **Tinjau Update** (pengirim, waktu, jenis perubahan, nilai lama → baru). Peringatan bila nomor paket melompat/paket ganda. Nilai yang **BENTROK** dipilih: *Pakai Paket Masuk* atau *Pertahankan Lokal*.
 4. Riwayat paket masuk/keluar tampil di kartu yang sama.
 

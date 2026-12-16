@@ -293,7 +293,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     const c = cfg(), a = alamat();
     const urlEl = $('#ktUrl'); if (urlEl && document.activeElement !== urlEl) urlEl.value = c.url || urlDefault();
     const auto = $('#ktAuto'); if (auto) auto.checked = !!c.auto;
-    ['#ktSalin', '#ktBuka', '#ktStat'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
+    ['#ktSalin', '#ktBuka', '#ktStat', '#ktLinkPilih'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
     infoUlasan();
     if (!c.at) { box.innerHTML = a ? 'Belum pernah diterbitkan.' : 'Isi alamat Cloudflare lu dulu, lalu tekan <b>Terbitkan</b>.'; return; }
     box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
@@ -349,6 +349,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       }).join('')}`;
     }
     const daftar = (judul, o, ket) => { const x = teratas(o, 10); if (!x.length) return ''; const m = x[0][1]; return `<h4 class="st-h">${judul}</h4>${ket ? `<p class="hint">${ket}</p>` : ''}${x.map(([k, v]) => baris(F_NAMA[k] || (k.startsWith('b:') ? 'Merek ' + k.slice(2) : k), v, m)).join('')}`; };
+    h += htmlDicari(t);
     h += daftar('Kata yang dicari', t.q);
     h += daftar('Dicari tapi gak ada hasilnya', t.q0, 'Barang yang dicari orang tapi belum ada di katalog. Bisa jadi ide stok.');
     h += daftar('Filter yang dipilih', t.f);
@@ -356,6 +357,141 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     if (keb.length) { const m = keb[0][1]; h += `<h4 class="st-h">Kebutuhan di "Bantu pilihin"</h4><p class="hint">Laptop buat apa yang paling banyak dicari pengunjung. Bisa jadi patokan stok berikutnya.</p>${keb.map(([k, v]) => baris(KEB[k] || k, v, m)).join('')}`; }
     h += '<p class="hint mt">Data anonim: gak ada nama, nomor, atau alamat IP pengunjung. Angkanya perkiraan. Kunjungan dari HP lu sendiri (lewat tombol Buka) gak dihitung.</p>';
     return h;
+  }
+  // ---------- pencocokan unit, sama persis dengan filter di halaman katalog ----------
+  const BUDGET = [['lt3', '< 3 jt', (h) => h < 3e6], ['3-5', '3–5 jt', (h) => h >= 3e6 && h <= 5e6], ['5-8', '5–8 jt', (h) => h > 5e6 && h <= 8e6], ['gt8', '> 8 jt', (h) => h > 8e6]];
+  const KEB_EM = { sekolah: '🎓', kantor: '💼', harian: '🌐', coding: '👨‍💻', desain: '🎨', gaming: '🎮' };
+  const unitTampil = () => { const now = Date.now(); return App.Stok.all().filter((it) => statusPublik(it, now) === 'ready' && KODE.test(String(it.id).toLowerCase())); };
+  const teksUnit = (it) => { const c = cocokBuat(it); return [it.nama, it.kondisi, App.spekPendek(it), App.brandOf(it), (it.specs || []).map((x) => x.value).join(' '), c ? c.keys.map((k) => KEB[k]).join(' ') : ''].join(' ').toLowerCase(); };
+  /** f = { butuh, budget, maks (juta), merk, cari } → unit ready yang tampil di katalog dengan filter itu */
+  function cocokFilter(f, pool) {
+    const bud = BUDGET.find((b) => b[0] === f.budget), maks = Number(f.maks) > 0 ? Number(f.maks) * 1e6 : 0;
+    const q = String(f.cari || '').toLowerCase().split(/\s+/).filter(Boolean);
+    return (pool || unitTampil()).filter((it) => {
+      const h = Number(it.harga) || 0;
+      if (f.merk && (App.brandOf(it) || '').toLowerCase() !== String(f.merk).toLowerCase()) return false;
+      if (bud && (!h || !bud[2](h))) return false;
+      if (maks && (!h || h > maks)) return false;
+      if (f.butuh) { const c = cocokBuat(it); if (!c || !c.keys.includes(f.butuh)) return false; }
+      if (q.length) { const t = teksUnit(it); if (!q.every((k) => t.includes(k))) return false; }
+      return true;
+    }).sort((a, b) => (Number(a.harga) || 9e9) - (Number(b.harga) || 9e9));
+  }
+  const jtTx = (n) => String(Math.round(Number(n) * 10) / 10).replace('.', ',');
+  function linkFilter(f) {
+    const a = alamat(); if (!a) return '';
+    const p = new URLSearchParams();
+    if (f.butuh) p.set('butuh', f.butuh);
+    if (f.budget && f.budget !== 'maks') p.set('budget', f.budget);
+    if (f.budget === 'maks' && Number(f.maks) > 0) p.set('maks', String(Number(f.maks)));
+    if (f.merk) p.set('merk', f.merk);
+    if (String(f.cari || '').trim()) p.set('cari', String(f.cari).trim());
+    const qs = p.toString();
+    return `${a}/k${qs ? '?' + qs : ''}`;
+  }
+  function judulFilter(f) {
+    const bag = [];
+    if (f.butuh) bag.push('buat ' + KEB[f.butuh].toLowerCase());
+    const bud = BUDGET.find((b) => b[0] === f.budget);
+    if (bud) bag.push('budget ' + bud[1]);
+    if (f.budget === 'maks' && Number(f.maks) > 0) bag.push('di bawah ' + jtTx(f.maks) + ' juta');
+    if (f.merk) bag.push('merek ' + f.merk);
+    if (String(f.cari || '').trim()) bag.push(`"${String(f.cari).trim()}"`);
+    return bag.join(', ');
+  }
+  const LINK_KEY = 'dev_kt_link';
+  function bukaLinkPilihan(awal) {
+    const c = cfg();
+    if (!alamat() || !c.at) { toast('Terbitkan katalog dulu di Opsi → Katalog Online'); return; }
+    const pool = unitTampil();
+    const merk = {}; pool.forEach((it) => { const b = App.brandOf(it); if (b) merk[b] = (merk[b] || 0) + 1; });
+    const f = Object.assign({ butuh: '', budget: '', maks: '', merk: '', cari: '' }, Store.LS.get(LINK_KEY, {}) || {}, awal || {});
+    const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
+    App.sheet('Link Katalog Siap Kirim', `
+      <p class="hint">Pilih yang dicari pembeli. Link-nya langsung kebuka udah kesaring, tinggal tempel di DM atau WA.</p>
+      <div class="grid2">
+        <div><label>Buat kebutuhan</label><select id="klButuh">${opt('', 'Semua')}${URUT_KEB.slice().reverse().map((k) => opt(k, KEB_EM[k] + ' ' + KEB[k], f.butuh === k)).join('')}</select></div>
+        <div><label>Budget</label><select id="klBudget">${opt('', 'Semua')}${BUDGET.map((b) => opt(b[0], b[1], f.budget === b[0])).join('')}${opt('maks', 'Sampai … juta', f.budget === 'maks')}</select></div>
+      </div>
+      <div class="grid2">
+        <div id="klMaksW"><label>Budget maksimal (juta)</label><input id="klMaks" type="number" inputmode="decimal" min="1" max="99" step="0.5" placeholder="5" value="${esc(f.maks)}"></div>
+        <div><label>Merek</label><select id="klMerk">${opt('', 'Semua')}${Object.keys(merk).sort().map((b) => opt(b, `${b} (${merk[b]})`, f.merk === b)).join('')}</select></div>
+      </div>
+      <label>Kata kunci <small class="muted">opsional, misal i5 atau SSD 512</small></label><input id="klCari" type="text" maxlength="40" value="${esc(f.cari)}" autocomplete="off">
+      <div class="kl-hasil" id="klHasil"></div>
+      <div class="action-row mt">
+        <button type="button" class="btn green" id="klWA">Kirim WA</button>
+        <button type="button" class="btn navy" id="klPesan">Salin Pesan</button>
+        <button type="button" class="btn ghost" id="klSalin">Salin Link</button>
+      </div>`, (root) => {
+      const $r = (s) => root.querySelector(s);
+      const baca = () => ({ butuh: $r('#klButuh').value, budget: $r('#klBudget').value, maks: $r('#klMaks').value, merk: $r('#klMerk').value, cari: $r('#klCari').value.trim() });
+      const pesan = (x) => { const j = judulFilter(x); return `Ini pilihan laptop${j ? ' ' + j : ''} yang ready di ${(App.TOKO && App.TOKO.nama) || 'toko kami'} kak, lengkap sama foto, spek, dan harganya:\n${linkFilter(x)}`; };
+      const gambar = () => {
+        const x = baca(); $r('#klMaksW').hidden = x.budget !== 'maks';
+        Store.LS.set(LINK_KEY, x);
+        const list = cocokFilter(x, pool);
+        $r('#klHasil').innerHTML = `<b class="${list.length ? '' : 'bad'}">${list.length ? `${list.length} unit ready cocok` : 'Belum ada unit ready yang cocok'}</b>${list.length ? `<small>${list.slice(0, 3).map((it) => esc(it.nama) + (it.harga ? ' • ' + App.rp(it.harga) : '')).join('<br>')}${list.length > 3 ? `<br>+${list.length - 3} lainnya` : ''}</small>` : '<small>Pembeli tetap bisa lihat unit lain dengan menghapus filter di halaman katalog.</small>'}<code>${esc(linkFilter(x))}</code>`;
+      };
+      root.querySelectorAll('select,input').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', gambar));
+      $r('#klSalin').addEventListener('click', () => salin(linkFilter(baca()), 'Link pilihan disalin'));
+      $r('#klPesan').addEventListener('click', () => salin(pesan(baca()), 'Pesan + link disalin'));
+      $r('#klWA').addEventListener('click', () => App.openWA(pesan(baca())));
+      gambar();
+    });
+  }
+
+  // ---------- yang dicari pengunjung vs stok ready ----------
+  /** dari statistik (kebutuhan, filter budget/merek, kata yang dicari) → berapa kali dicari & berapa unit ready yang cocok */
+  function dicariVsStok(t, pool) {
+    pool = pool || unitTampil();
+    const rows = [];
+    Object.entries(t.k || {}).forEach(([k, n]) => { if (KEB[k]) rows.push({ jenis: 'keb', label: KEB_EM[k] + ' ' + KEB[k], n, f: { butuh: k } }); });
+    Object.entries(t.f || {}).forEach(([k, n]) => {
+      const bud = BUDGET.find((b) => b[0] === k);
+      if (bud) rows.push({ jenis: 'budget', label: 'Budget ' + bud[1], n, f: { budget: k } });
+      else if (k.startsWith('b:')) rows.push({ jenis: 'merk', label: 'Merek ' + k.slice(2), n, f: { merk: k.slice(2) } });
+    });
+    const kata = {};
+    [t.q || {}, t.q0 || {}].forEach((o) => Object.entries(o).forEach(([q, n]) => { const k = String(q).trim().toLowerCase(); if (k) kata[k] = (kata[k] || 0) + n; }));
+    Object.entries(kata).forEach(([q, n]) => rows.push({ jenis: 'cari', label: `"${q}"`, n, f: { cari: q } }));
+    rows.forEach((r) => { r.stok = cocokFilter(r.f, pool).length; r.skor = r.n / (r.stok + 1); });
+    return rows.filter((r) => r.n >= 2).sort((a, b) => b.skor - a.skor || b.n - a.n);
+  }
+  function htmlDicari(t) {
+    const rows = dicariVsStok(t).slice(0, 8);
+    if (!rows.length) return '';
+    return `<h4 class="st-h">Dicari pembeli vs stok lu</h4><p class="hint">Yang sering dicari tapi stok ready-nya kosong atau tipis ada di atas. Bisa jadi patokan unit yang mau diambil dari bos.</p>
+      <div class="st-gap">${rows.map((r) => `<div class="${r.stok ? (r.stok < 2 && r.n >= 4 ? 'tipis' : '') : 'kosong'}"><span>${esc(r.label)}</span><small>dicari ${r.n}×</small><b>${r.stok ? `${r.stok} ready` : 'stok kosong'}</b></div>`).join('')}</div>`;
+  }
+
+  // ---------- unit rame dilihat tapi sepi chat (dipakai tanda di Stok) ----------
+  const SEPI_KEY = 'dev_kt_sepi', SEPI_HARI = 14, SEPI_MIN = 5, SEPI_JEDA = 3 * 3600e3;
+  function simpanSepi(data, now) {
+    now = now || Date.now();
+    const dari = hariWIB(now - (SEPI_HARI - 1) * DAY);
+    const t = gabung((data && data.hari ? data.hari : []).filter((r) => r.d >= dari));
+    const u = {}; Object.entries(t.u).forEach(([k, v]) => { u[k] = [v, t.w[k] || 0]; });
+    Store.LS.set(SEPI_KEY, { at: now, u });
+    document.dispatchEvent(new CustomEvent('sepichange'));
+  }
+  /** {v, w} bila unit ready dilihat >= 5x dalam 14 hari tapi belum ada yang klik WA; selain itu null */
+  function sepi(it) {
+    if (!it || App.kat(it) !== 'laptop' || statusPublik(it, Date.now()) !== 'ready') return null;
+    const s = Store.LS.get(SEPI_KEY, null); if (!s || !s.u) return null;
+    const x = s.u[String(it.id).toLowerCase()]; if (!x) return null;
+    return x[0] >= SEPI_MIN && !x[1] ? { v: x[0], w: x[1] } : null;
+  }
+  /** ambil statistik dari server paling sering 3 jam sekali (cuma kalau katalog sudah pernah terbit dari HP ini) */
+  let sepiJalan = false;
+  async function segarkanSepi(paksa) {
+    const c = cfg();
+    if (sepiJalan || !c.kunci || !c.at || !alamat()) return;
+    const s = Store.LS.get(SEPI_KEY, null);
+    if (!paksa && s && Date.now() - s.at < SEPI_JEDA) return;
+    sepiJalan = true;
+    try { simpanSepi(await panggil('/api/katalog/stat?hari=30', { headers: { 'X-Katalog-Kunci': c.kunci }, cache: 'no-store' })); } catch (e) { /* offline: coba lagi nanti */ }
+    sepiJalan = false;
   }
   function bukaStat() {
     let data = null, n = 7;
@@ -366,7 +502,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
         n = Number(b.dataset.n); root.querySelectorAll('.st-tab button').forEach((x) => x.classList.toggle('on', x === b)); gambar();
       }));
       panggil('/api/katalog/stat?hari=30', { headers: { 'X-Katalog-Kunci': cfg().kunci }, cache: 'no-store' })
-        .then((d) => { data = d; gambar(); })
+        .then((d) => { data = d; gambar(); simpanSepi(d); })
         .catch((e) => { isi.innerHTML = `<p class="hint"><span class="bad">⚠️ ${esc(e.message)}</span></p>`; });
     }, { cls: 'st-sheet', top: '<div class="st-tab"><button type="button" data-n="7" class="on">7 hari</button><button type="button" data-n="30">30 hari</button></div>' });
   }
@@ -469,6 +605,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     // ?pemilik=1: browser HP ini ditandai sebagai milik toko, kunjungannya gak masuk statistik
     $('#ktBuka').addEventListener('click', () => { const a = alamat(); if (a) buka(a + '/k?pemilik=1'); });
     $('#ktStat').addEventListener('click', bukaStat);
+    const kl = $('#ktLinkPilih'); if (kl) kl.addEventListener('click', () => bukaLinkPilihan());
     const ul = $('#ktUlasan'); if (ul) ul.addEventListener('click', bukaUlasan);
     $('#ktSalinApp').addEventListener('click', async () => { const u = await alamatApp(); if (u) salin(u, 'Alamat rahasia aplikasi web disalin. Jangan dibagikan'); });
     $('#ktTerbit').addEventListener('click', async (e) => {
@@ -485,8 +622,12 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     renderInfo();
   }
   pasang();
+  { const lp = $('#btnLinkPilih'); if (lp) lp.addEventListener('click', () => bukaLinkPilihan()); }
   ['tabshow', 'stokchange'].forEach((ev) => document.addEventListener(ev, renderInfo));
+  document.addEventListener('tabshow', () => { segarkanSepi(); });
+  setTimeout(() => segarkanSepi(), 5000);
 
   App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
-    cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan };
+    cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan,
+    sepi, simpanSepi, segarkanSepi, SEPI_KEY, cocokFilter, linkFilter, judulFilter, bukaLinkPilihan, dicariVsStok, htmlDicari, BUDGET };
 })();
