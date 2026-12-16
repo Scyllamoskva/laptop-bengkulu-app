@@ -17,7 +17,8 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 const MAX_JSON = 2 * 1024 * 1024, MAX_IMG = 3 * 1024 * 1024;
-const IMG_ID = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
+const TGL = /^\d{4}-\d{2}-\d{2}$/;
+const IMG_ID = /^ph_[a-f0-9]{24}t?$/, IMG_DASAR = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS, extra),
@@ -55,7 +56,7 @@ function bersihkan(d) {
       kode: s(u.kode, 20).toLowerCase(), nama: s(u.nama, 120), spek: s(u.spek, 160), brand: s(u.brand, 40),
       specs: (Array.isArray(u.specs) ? u.specs : []).slice(0, 12).map((x) => ({ label: s(x && x.label, 40), value: s(x && x.value, 120) })).filter((x) => x.value),
       garansi: s(u.garansi, 40), deskripsi: s(u.deskripsi, 1200), status: st,
-      imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_ID.test(x)).slice(0, 5),
+      imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_DASAR.test(x)).slice(0, 5),
       mirip: (Array.isArray(u.mirip) ? u.mirip : []).map((x) => s(x, 20)).slice(0, 3),
     };
     if (st !== 'sold') {
@@ -64,8 +65,22 @@ function bersihkan(d) {
       const ck = [...new Set((Array.isArray(u.cocok) ? u.cocok : []).filter((x) => KEB.includes(x)))];
       if (ck.length) { o.cocok = ck; if (u.cocokTx) o.cocokTx = s(u.cocokTx, 220); }
       if (u.ulasan) o.ulasan = s(u.ulasan, 600);
+      // hasil cek toko: daftar bagian yang normal / ada catatan, kesehatan baterai, catatan bebas
+      const c = u.cek && typeof u.cek === 'object' ? u.cek : null;
+      if (c) {
+        const daftar = (x) => [...new Set((Array.isArray(x) ? x : []).map((y) => s(y, 30).trim()).filter(Boolean))].slice(0, 12);
+        const k = { ok: daftar(c.ok), cat: daftar(c.cat) };
+        const bat = angka(c.bat); if (bat && bat <= 100) k.bat = bat;
+        if (c.catatan) k.catatan = s(c.catatan, 300);
+        if (TGL.test(String(c.at || ''))) k.at = c.at;
+        if (k.ok.length || k.cat.length || k.bat || k.catatan) o.cek = k;
+      }
     }
+    if (TGL.test(String(u.masuk || ''))) o.masuk = u.masuk;
     if (st === 'sold' && u.soldAt) o.soldAt = s(u.soldAt, 30);
+    // foto yang punya versi latar transparan (ph_…t), buat tema gelap
+    const bn = (Array.isArray(u.bening) ? u.bening : []).filter((x) => o.imgs.includes(x));
+    if (bn.length) o.bening = bn;
     return o;
   };
   const units = (Array.isArray(d.units) ? d.units : []).slice(0, 500).map(unit).filter((u) => KODE.test(u.kode) && u.nama);
@@ -73,9 +88,14 @@ function bersihkan(d) {
     kode: s(a.kode, 20).toLowerCase(), nama: s(a.nama, 120), mirip: (Array.isArray(a.mirip) ? a.mirip : []).map((x) => s(x, 20)).slice(0, 3),
   })).filter((a) => KODE.test(a.kode));
   const t = d.toko || {};
+  // testimoni pembeli (cuma nama depan & kota)
+  const testi = (Array.isArray(d.testi) ? d.testi : []).slice(0, 12).map((x) => ({
+    nama: s(x && x.nama, 20).trim().split(/\s+/)[0] || '', kota: s(x && x.kota, 30).trim(), teks: s(x && x.teks, 300).trim(),
+    bintang: Math.min(5, Math.max(1, Math.round(Number(x && x.bintang) || 5))), unit: s(x && x.unit, 60).trim(),
+  })).filter((x) => x.teks && x.nama);
   return {
     toko: { nama: s(t.nama, 60) || 'Laptop Bengkulu', wa: s(t.wa, 20).replace(/\D/g, ''), waTampil: s(t.waTampil, 30), ig: s(t.ig, 40), tiktok: s(t.tiktok, 40), alamat: s(t.alamat, 160) },
-    units, arsip, at: new Date().toISOString(),
+    units, arsip, testi, at: new Date().toISOString(),
   };
 }
 
@@ -94,7 +114,7 @@ function saringEvent(list) {
   (Array.isArray(list) ? list : []).slice(0, MAX_EV).forEach((e) => {
     if (!e || typeof e !== 'object') return;
     if (e.t === 'v' && !v) { v = 1; out.push({ t: 'v', s: SUMBER.includes(e.s) ? e.s : 'langsung' }); }
-    else if ((e.t === 'u' || e.t === 'w') && KODE.test(String(e.k || ''))) out.push({ t: e.t, k: String(e.k) });
+    else if ((e.t === 'u' || e.t === 'w' || e.t === 's') && KODE.test(String(e.k || ''))) out.push({ t: e.t, k: String(e.k) });
     else if (e.t === 'c') out.push({ t: 'c' });
     else if (e.t === 'k' && KEB.includes(e.k)) out.push({ t: 'k', k: e.k });
     else if (e.t === 'q') { const q = kataCari(e.q); if (q.length >= 2) out.push({ t: 'q', q, n0: !!e.n0 }); }
@@ -109,12 +129,13 @@ function saringEvent(list) {
 /** tambahkan event ke rekap satu hari */
 function rekapTambah(r, evs) {
   const naik = (obj, k) => { if (k in obj) obj[k]++; else if (Object.keys(obj).length < MAX_KUNCI) obj[k] = 1; };
-  ['src', 'u', 'w', 'q', 'q0', 'f', 'k'].forEach((k) => { r[k] = r[k] || {}; });
+  ['src', 'u', 'w', 's', 'q', 'q0', 'f', 'k'].forEach((k) => { r[k] = r[k] || {}; });
   r.v = r.v || 0; r.c = r.c || 0;
   evs.forEach((e) => {
     if (e.t === 'v') { r.v++; naik(r.src, e.s); }
     else if (e.t === 'u') naik(r.u, e.k);
     else if (e.t === 'w') naik(r.w, e.k);
+    else if (e.t === 's') naik(r.s, e.k);
     else if (e.t === 'c') r.c++;
     else if (e.t === 'q') naik(e.n0 ? r.q0 : r.q, e.q);
     else if (e.t === 'f') naik(r.f, e.f);
@@ -246,7 +267,7 @@ export default {
         await env.KATALOG.put('data', JSON.stringify(data));
         // foto yang tidak dipakai lagi dihapus
         const pakai = new Set();
-        data.units.forEach((u) => u.imgs.forEach((x) => pakai.add(x)));
+        data.units.forEach((u) => { u.imgs.forEach((x) => pakai.add(x)); (u.bening || []).forEach((x) => pakai.add(x + 't')); });
         let hapus = 0;
         const list = await env.KATALOG.list({ prefix: 'img:' });
         for (const k of list.keys) { if (!pakai.has(k.name.slice(4))) { await env.KATALOG.delete(k.name); hapus++; } }

@@ -919,6 +919,15 @@
     testiPhoto = null; saveTesti(); await Store.LaptopPhotos.put('testi', null);
     $('#tNota').value = ''; fillTesti(); refresh(true); toast('Form testimoni sudah kosong');
   });
+  $('#tKatalog').addEventListener('click', () => {
+    if (!App.Katalog || !App.Katalog.tambahTesti) return;
+    if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) { toast('Isi nama & kata-kata pelanggan dulu'); return; }
+    if (!confirm('Tampilkan testimoni ini di katalog online? Yang tampil cuma nama depan dan kota. Pastiin pembelinya udah ngizinin ya.')) return;
+    const r = App.Katalog.tambahTesti(testi);
+    if (!r.ok) { toast(r.msg); return; }
+    const c = App.Katalog.cfg ? App.Katalog.cfg() : {};
+    toast(c.auto && c.at ? 'Testimoni masuk katalog, sebentar lagi tampil' : 'Testimoni disimpan. Tekan Terbitkan di Opsi → Katalog Online biar tampil');
+  });
   $('#tHapusFoto').addEventListener('click', async () => { testiPhoto = null; await Store.LaptopPhotos.put('testi', null); fillTesti(); refresh(true); });
 
   /** dari Riwayat Nota: isi poster testimoni dengan pembeli & unit nota itu (+ balasan pelanggan bila ada) */
