@@ -85,6 +85,8 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - **Ringkasan Keuangan** bulanan dari nota lunas: omzet, modal keluar, laba bersih, per divisi Laptop Seken dan CCTV & Jasa Instalasi. Pengeluaran kecil toko (bensin antar, iklan, pulsa) dicatat di kartu ini dan mengurangi laba bersih & rekap 7 hari.
 - **Garansi Pembeli Mau Habis** di tab Nota: garansi yang habis dalam 7 hari, dengan tombol WA buat nawarin cek unit.
 - **Tukar Tambah** di form nota: isi laptop lama pembeli, aplikasi nyari unit mirip di stok (termasuk yang udah laku) dan ngasih taksiran harga jual − 20% (persen bisa diubah). Harga yang disepakati jadi baris "Tukar Tambah" di nota (ngurangin yang dibayar, bukan diskon, jadi laba tetap), dan laptop lamanya bisa langsung masuk Stok dengan modal = harga tukar.
+- **Tarik ke bawah buat nutup**: semua lembar di aplikasi dan detail unit di katalog online bisa ditutup dengan tarik ke bawah (dari judul, atau dari isi kalau lagi di paling atas).
+- **Tema gelap katalog**: otomatis gelap kalau HP pembeli pakai mode gelap; pembeli bisa ganti sendiri lewat tombol 🌙/☀️ di pojok atas (pilihannya diingat).
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.
