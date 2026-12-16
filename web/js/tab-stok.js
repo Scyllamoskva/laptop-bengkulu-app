@@ -614,9 +614,14 @@
   const blankItem = (k) => ({ id: Store.uid(), kategori: k || 'laptop', status: 'ready', qty: 1, nama: '', kondisi: '', deskripsi: '', garansi: k === 'part' ? 'non' : '1',
     part: 'SSD, LCD, RAM, Baterai', harga: 0, hargaModal: 0, warnaJudul: 'navy',
     specs: k === 'part' ? [] : (k === 'printer' ? [['Tipe', ''], ['Fungsi', ''], ['Kondisi Head/Tinta', '']] : [['Prosesor', ''], ['Grafis', ''], ['RAM', ''], ['Penyimpanan', ''], ['Layar', ''], ['Keyboard/OS', ''], ['Fitur & Port', '']]).map(([label, value]) => ({ label, value, icon: App.iconFor(label) })) });
-  function editSheet(it) {
+  function editSheet(it, pre) {
     const isNew = !it;
-    it = it ? JSON.parse(JSON.stringify(it)) : blankItem(katF || 'laptop');
+    it = it ? JSON.parse(JSON.stringify(it)) : blankItem(pre ? 'laptop' : (katF || 'laptop'));
+    if (pre) {
+      const sp = pre.spek || {};
+      Object.keys(pre).forEach((k) => { if (k !== 'spek' && pre[k] != null && pre[k] !== '') it[k] = pre[k]; });
+      (it.specs || []).forEach((s) => { if (sp[s.label]) s.value = sp[s.label]; });
+    }
     if (!it.kategori) it.kategori = 'laptop';
     const f = (n) => (Number(n) ? Number(n).toLocaleString('id-ID').replace(/,/g, '.') : '');
     App.sheet(isNew ? 'Tambah Barang' : 'Edit Barang', `
@@ -1160,7 +1165,7 @@
   renderAdv();
   render();
   /** buka detail satu barang (dipakai Cari Semua) */
-  App.StokTab = { buka(id) { const it = App.Stok.get(id); if (it) itemSheet(it); }, render,
+  App.StokTab = { buka(id) { const it = App.Stok.get(id); if (it) itemSheet(it); }, render, tambahDari(pre) { editSheet(null, pre); },
     /** pintasan "Scan Stok": buka Impor Cepat, tinggal ketuk Baca dari Foto */
     scan() {
       App.show('stok');

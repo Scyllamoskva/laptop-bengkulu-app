@@ -1591,3 +1591,17 @@ html[data-theme=dark] .ops-kat .chip.on { background: #1D4ED8; }
 .gs-card .gs-n { background: #F59E0B; color: #fff; border-radius: 999px; padding: 2px 9px; font-weight: 700; font-size: 13px; }
 .gs-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .gs-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+/* tukar tambah */
+.tukar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.tukar-row #nTukarInfo { font-size: 14px; }
+.tk-hasil { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #F4F7FD; display: flex; flex-direction: column; gap: 4px; }
+.tk-hasil > b { font-size: 17px; }
+.tk-hasil small { color: var(--muted); }
+.tk-hasil .bad { color: #B91C1C; font-size: 14px; }
+.tk-mirip { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.tk-mirip > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; border-top: 1px dashed var(--line); padding-top: 4px; }
+.tk-mirip small { display: block; }
+.tk-mirip em { font-style: normal; font-size: 11px; background: #E5E7EB; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+html[data-theme=dark] .tk-hasil { background: #16233F; }
+html[data-theme=dark] .tk-mirip em { background: #334155; }

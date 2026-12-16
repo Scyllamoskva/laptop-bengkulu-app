@@ -18,7 +18,7 @@
   }
   const noDipakai = (no) => Store.LS.get(HIST_KEY, []).some((x) => x.no === no);
   /** Isi nota yang dibandingkan untuk mendeteksi simpan ganda / perubahan */
-  const SIG_KEYS = ['tanggal', 'nama', 'wa', 'alamat', 'items', 'diskon', 'bayar', 'metode', 'garansi', 'catatan',
+  const SIG_KEYS = ['tanggal', 'nama', 'wa', 'alamat', 'items', 'diskon', 'tukar', 'tukarNama', 'bayar', 'metode', 'garansi', 'catatan',
     'perangkat', 'unit', 'keluhan', 'tindakan', 'jasa', 'garansiServis', 'statusKerja', 'statusBayar',
     'garansiPilih', 'catatanGaransi', 'kelengkapan', 'kelLain', 'bonus', 'bonLain', 'biayaBonus', 'qrisFee', 'qrisMode', 'showQris'];
   const sig = (x) => JSON.stringify(SIG_KEYS.map((k) => (x[k] == null ? null : x[k])));
@@ -31,7 +31,7 @@
   const blank = (jenis) => (jenis === 'servis'
     ? Object.assign({ jenis: 'servis', no: nextNo('servis'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '', metode: 'Tunai', garansi: '', garansiPilih: '', catatan: '', stokIds: [],
       perangkat: 'laptop', unit: '', keluhan: '', tindakan: '', jasa: 0, garansiServis: 0, statusKerja: 'ANTRI', statusBayar: 'BELUM' }, PAY_EXTRA())
-    : Object.assign({ jenis: 'jual', no: nextNo('jual'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, bayar: '',
+    : Object.assign({ jenis: 'jual', no: nextNo('jual'), tanggal: today(), nama: '', wa: '', alamat: '', items: [], diskon: 0, tukar: 0, tukarNama: '', bayar: '',
       metode: 'Tunai', garansi: '', garansiPilih: '1', catatan: '', stokIds: [], kelengkapan: [], kelLain: '', bonus: [], bonLain: '', biayaBonus: 0 }, PAY_EXTRA()));
   /** nota lama (sebelum PR 8): garansi berupa teks bebas & metode "Transfer Bank" → pilihan baru */
   function normalize(x) {
@@ -70,6 +70,7 @@
     $('#nItemsJudul').textContent = sv ? 'Part yang Dipakai' : 'Barang / Jasa';
     F.bayar.placeholder = sv ? 'jumlah DP / dibayar' : 'kosong = lunas';
     F.no.value = n.no; F.tanggal.value = n.tanggal; F.nama.value = n.nama; F.wa.value = n.wa; F.alamat.value = n.alamat;
+    renderTukar();
     F.diskon.value = fmt(n.diskon) || '0'; F.bayar.value = n.bayar === '' ? '' : fmt(n.bayar) || '0';
     if (![...F.metode.options].some((o) => o.value === n.metode)) F.metode.insertAdjacentHTML('beforeend', `<option class="legacy">${esc(n.metode)}</option>`);
     F.metode.value = n.metode; F.garansi.value = n.garansiPilih || ''; F.catatan.value = n.catatan;
@@ -92,7 +93,8 @@
     const parts = n.items.reduce((a, x) => a + (Number(x.qty) || 0) * num(x.harga), 0);
     const sub = parts + (isServis(n) ? num(n.jasa) : 0);
     const qt = qrisTagihan(n);
-    const total = Math.max(0, sub - num(n.diskon)) + qt;
+    // tukar tambah = laptop lama pembeli dihitung sebagai bagian pembayaran (bukan diskon, laba gak berubah)
+    const total = Math.max(0, sub - num(n.diskon) - num(n.tukar)) + qt;
     let bayar;
     if (isServis(n)) bayar = n.statusBayar === 'LUNAS' ? total : n.statusBayar === 'DP' ? Math.min(total, num(n.bayar)) : 0;
     else bayar = n.bayar === '' ? total : num(n.bayar);
@@ -201,6 +203,7 @@
       <div class="sum">
         <div><span>Subtotal</span><span>${rp(t.sub)}</span></div>
         ${num(n.diskon) ? `<div><span>Diskon</span><span>- ${rp(num(n.diskon))}</span></div>` : ''}
+        ${num(n.tukar) ? `<div><span>Tukar Tambah${n.tukarNama ? ` (${esc(n.tukarNama)})` : ''}</span><span>- ${rp(num(n.tukar))}</span></div>` : ''}
         ${t.qt ? `<div><span>Biaya Admin QRIS</span><span>${rp(t.qt)}</span></div>` : ''}
         <div class="tot"><span>TOTAL</span><span>${rp(t.total)}</span></div>
         <div><span>Dibayar${sv && n.statusBayar === 'DP' ? ' (DP)' : ''}</span><span>${rp(t.bayar)}</span></div>
@@ -384,6 +387,26 @@
   F.statusKerja.addEventListener('change', () => { n.statusKerja = F.statusKerja.value; render(); });
   F.statusBayar.addEventListener('change', () => { n.statusBayar = F.statusBayar.value; render(); });
   App.bindRupiahInput(F.diskon, () => { n.diskon = num(F.diskon.value); render(); });
+  // ---- tukar tambah (laptop lama pembeli jadi potongan pembayaran) ----
+  function renderTukar() {
+    const row = $('#nTukarRow'); if (!row) return;
+    row.hidden = isServis(n);
+    const ada = !!num(n.tukar);
+    $('#nTukarInfo').innerHTML = ada ? `<b>${esc(n.tukarNama || 'Laptop lama')}</b> − ${rp(num(n.tukar))}` : '';
+    $('#nTukarHapus').hidden = !ada;
+    $('#nTukarBtn').textContent = ada ? '🔁 Ubah Tukar Tambah' : '🔁 Tukar Tambah';
+  }
+  if ($('#nTukarBtn')) {
+    $('#nTukarBtn').addEventListener('click', () => App.Tukar.buka({
+      awal: n.tukarInput ? Object.assign({}, n.tukarInput, { nilai: n.tukar }) : null,
+      onPakai(x) {
+        n.tukar = x.nilai; n.tukarNama = x.nama; n.tukarInput = { nama: x.nama, cpu: x.cpu, ram: x.ram, ssd: x.ssd };
+        renderTukar(); render();
+        App.toast(`Tukar tambah ${rp(x.nilai)} masuk nota`, null, { teks: 'Masukin ke Stok', fn: () => App.Tukar.keStok(Object.assign({ pembeli: n.nama, wa: n.wa }, x)) });
+      },
+    }));
+    $('#nTukarHapus').addEventListener('click', () => { n.tukar = 0; n.tukarNama = ''; delete n.tukarInput; renderTukar(); render(); });
+  }
   App.bindRupiahInput(F.jasa, () => { n.jasa = num(F.jasa.value); render(); });
   F.bayar.addEventListener('input', () => {
     if (F.bayar.value.trim() === '') n.bayar = ''; else { n.bayar = num(F.bayar.value); F.bayar.value = fmt(n.bayar) || '0'; }
@@ -405,6 +428,7 @@
     L.push('');
     L.push(`Subtotal: ${rp(t.sub)}`);
     if (num(n.diskon)) L.push(`Diskon: - ${rp(num(n.diskon))}`);
+    if (num(n.tukar)) L.push(`Tukar tambah${n.tukarNama ? ` (${n.tukarNama})` : ''}: - ${rp(num(n.tukar))}`);
     if (t.qt) L.push(`Biaya Admin QRIS: ${rp(t.qt)}`);
     L.push(`*TOTAL: ${rp(t.total)}*`);
     L.push(`Dibayar (${n.metode}): ${rp(t.bayar)}`);

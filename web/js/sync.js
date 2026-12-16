@@ -239,7 +239,7 @@
   const LABEL = { kategori: 'Kategori', qty: 'Qty', jenis: 'Jenis', perangkat: 'Perangkat', unit: 'Unit', keluhan: 'Keluhan', tindakan: 'Tindakan', jasa: 'Biaya Jasa', garansiServis: 'Garansi Servis (hari)', statusKerja: 'Status Kerja', statusBayar: 'Status Bayar', tglDiambil: 'Tgl Diambil', nama: 'Nama', kondisi: 'Kondisi', harga: 'Harga Jual', hargaModal: 'Harga Modal', modal_kib: 'Modal K.I.B', harga_user: 'Harga USER',
     status: 'Status', sn: 'SN', specs: 'Spesifikasi', deskripsi: 'Deskripsi', garansi: 'Garansi', part: 'Part Garansi', photoHash: 'Foto', deletedAt: 'Dihapus',
     merek: 'Merek', kode: 'Kode', tipe: 'Tipe', satuan: 'Satuan', no: 'No. Nota', tanggal: 'Tanggal', total: 'Total', sub: 'Subtotal', items: 'Item',
-    voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', catatan: 'Catatan',
+    voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', tukar: 'Tukar Tambah', tukarNama: 'Laptop Tukar Tambah', catatan: 'Catatan',
     tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', lakuDi: 'Laku Di', hargaBos: 'Harga Toko Bos', potonganBos: 'Potongan dari Bos', lokasi: 'Lokasi Stok', cekAt: 'Terakhir Dicek', diposting: 'Diposting', brand: 'Brand', hargaCoret: 'Harga Coret', promoLabel: 'Label Promo', promoSampai: 'Promo s/d', dipesanAt: 'Dipesan (DP)' };
   const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId', 'updatedAt', 'stokDitawarkan'];
   const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS' };
@@ -247,7 +247,7 @@
   const tgl = (iso) => { const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   function fv(field, v) {
     if (v == null || v === '') return '<i>kosong</i>';
-    if (PRICE_FIELDS.includes(field) || field === 'diskon' || field === 'bayar' || field === 'jasa') return rp(v);
+    if (PRICE_FIELDS.includes(field) || field === 'diskon' || field === 'tukar' || field === 'bayar' || field === 'jasa') return rp(v);
     if (field === 'specs' && Array.isArray(v)) return esc(v.map((s) => s.value).filter(Boolean).join(' • ').slice(0, 120));
     if (field === 'items' && Array.isArray(v)) return esc(v.map((x) => `${x.qty || 1}× ${x.nama}`).join(', ').slice(0, 140));
     if (field === 'photoHash') return '📷 foto ' + esc(String(v).slice(3, 9));
