@@ -195,7 +195,7 @@
     const c = cfg(), a = alamat();
     const urlEl = $('#ktUrl'); if (urlEl && document.activeElement !== urlEl) urlEl.value = c.url || urlDefault();
     const auto = $('#ktAuto'); if (auto) auto.checked = !!c.auto;
-    ['#ktSalin', '#ktBuka'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
+    ['#ktSalin', '#ktBuka', '#ktStat'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
     if (!c.at) { box.innerHTML = a ? 'Belum pernah diterbitkan.' : 'Isi alamat Cloudflare lu dulu, lalu tekan <b>Terbitkan</b>.'; return; }
     box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
     const sa = $('#ktApp');
@@ -205,6 +205,71 @@
     try { await navigator.clipboard.writeText(teks); toast(pesan || 'Link disalin'); } catch (e) { window.prompt('Salin link ini:', teks); }
   }
   function buka(url) { if (App.isApp && window.AndroidBridge.openUrl) window.AndroidBridge.openUrl(url); else window.open(url, '_blank', 'noopener'); }
+  // ---------- statistik pengunjung (data anonim dari server katalog) ----------
+  const SRC_NAMA = { ig: 'Instagram', tt: 'TikTok', fb: 'Facebook', wa: 'WhatsApp', google: 'Google', lain: 'Situs lain', langsung: 'Link langsung / chat WA' };
+  const F_NAMA = { lt3: 'Budget < 3 jt', '3-5': 'Budget 3–5 jt', '5-8': 'Budget 5–8 jt', gt8: 'Budget > 8 jt' };
+  const hariWIB = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+  const jumlah = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const teratas = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
+  function gabung(list) {
+    const t = { v: 0, c: 0, src: {}, u: {}, w: {}, q: {}, q0: {}, f: {} };
+    list.forEach((r) => {
+      t.v += r.v || 0; t.c += r.c || 0;
+      ['src', 'u', 'w', 'q', 'q0', 'f'].forEach((k) => Object.entries(r[k] || {}).forEach(([a, n]) => { t[k][a] = (t[k][a] || 0) + n; }));
+    });
+    return t;
+  }
+  function namaUnit(kode) {
+    const it = (App.Stok.all ? App.Stok.all() : []).find((x) => String(x.id).toLowerCase() === kode);
+    return it ? it.nama : `Unit ${kode} (udah dihapus)`;
+  }
+  const baris = (label, n, max, ket) => `<div class="st-row"><div class="st-l"><span>${esc(label)}</span><b>${n}</b></div><div class="st-bar"><i style="width:${max ? Math.max(4, Math.round(n / max * 100)) : 0}%"></i></div>${ket ? `<small>${ket}</small>` : ''}</div>`;
+  function htmlStat(data, n, now) {
+    const dari = hariWIB(now - (n - 1) * DAY);
+    const list = (data.hari || []).filter((r) => r.d >= dari);
+    const t = gabung(list);
+    const lihat = jumlah(t.u), klik = jumlah(t.w) + t.c;
+    if (!t.v && !lihat && !klik) return `<p class="hint">Belum ada pengunjung tercatat dalam ${n} hari terakhir. Data mulai dicatat sejak katalog versi ini aktif. Kunjungan dari HP lu sendiri (lewat tombol Buka) gak dihitung.</p>`;
+    let h = `<div class="st-sum"><div><b>${t.v}</b><span>Kunjungan</span></div><div><b>${lihat}</b><span>Unit dilihat</span></div><div><b>${klik}</b><span>Klik WhatsApp</span></div></div>`;
+    // kunjungan per hari
+    const per = {}; list.forEach((r) => { per[r.d] = r.v || 0; });
+    const hari = []; for (let i = n - 1; i >= 0; i--) hari.push(hariWIB(now - i * DAY));
+    const maxV = Math.max(1, ...hari.map((d) => per[d] || 0));
+    h += `<h4 class="st-h">Kunjungan per hari</h4><div class="st-chart${n > 7 ? ' rapat' : ''}">${hari.map((d) => {
+      const v = per[d] || 0; const tgl = Number(d.slice(8));
+      return `<div class="st-col" title="${d}: ${v} kunjungan"><em>${v || ''}</em><i style="height:${Math.round(v / maxV * 100)}%"></i><span>${n > 7 && tgl % 5 && tgl !== 1 ? '' : tgl}</span></div>`;
+    }).join('')}</div>`;
+    const src = teratas(t.src, 7);
+    if (src.length) { const m = src[0][1]; h += `<h4 class="st-h">Asal pengunjung</h4>${src.map(([k, v]) => baris(SRC_NAMA[k] || k, v, m)).join('')}`; }
+    const unit = teratas(t.u, 10);
+    if (unit.length) {
+      const m = unit[0][1];
+      h += `<h4 class="st-h">Unit paling sering dilihat</h4>${unit.map(([k, v]) => {
+        const w = t.w[k] || 0;
+        return baris(namaUnit(k), v, m, `💬 ${w} klik WA${v >= 5 && !w ? ' • <span class="st-warn">banyak dilihat, belum ada yang nanya. Cek harga atau fotonya</span>' : ''}`);
+      }).join('')}`;
+    }
+    const daftar = (judul, o, ket) => { const x = teratas(o, 10); if (!x.length) return ''; const m = x[0][1]; return `<h4 class="st-h">${judul}</h4>${ket ? `<p class="hint">${ket}</p>` : ''}${x.map(([k, v]) => baris(F_NAMA[k] || (k.startsWith('b:') ? 'Merek ' + k.slice(2) : k), v, m)).join('')}`; };
+    h += daftar('Kata yang dicari', t.q);
+    h += daftar('Dicari tapi gak ada hasilnya', t.q0, 'Barang yang dicari orang tapi belum ada di katalog. Bisa jadi ide stok.');
+    h += daftar('Filter yang dipilih', t.f);
+    h += '<p class="hint mt">Data anonim: gak ada nama, nomor, atau alamat IP pengunjung. Angkanya perkiraan. Kunjungan dari HP lu sendiri (lewat tombol Buka) gak dihitung.</p>';
+    return h;
+  }
+  function bukaStat() {
+    let data = null, n = 7;
+    App.sheet('Statistik Pengunjung Katalog', '<div id="stIsi"><p class="hint">Memuat data pengunjung…</p></div>', (root) => {
+      const isi = root.querySelector('#stIsi');
+      const gambar = () => { if (data) isi.innerHTML = htmlStat(data, n, Date.now()); };
+      root.querySelectorAll('.st-tab button').forEach((b) => b.addEventListener('click', () => {
+        n = Number(b.dataset.n); root.querySelectorAll('.st-tab button').forEach((x) => x.classList.toggle('on', x === b)); gambar();
+      }));
+      panggil('/api/katalog/stat?hari=30', { headers: { 'X-Katalog-Kunci': cfg().kunci }, cache: 'no-store' })
+        .then((d) => { data = d; gambar(); })
+        .catch((e) => { isi.innerHTML = `<p class="hint"><span class="bad">⚠️ ${esc(e.message)}</span></p>`; });
+    }, { cls: 'st-sheet', top: '<div class="st-tab"><button type="button" data-n="7" class="on">7 hari</button><button type="button" data-n="30">30 hari</button></div>' });
+  }
+
   function pasang() {
     const kt = $('#ktCard'); if (!kt) return;
     $('#ktUrl').addEventListener('change', (e) => {
@@ -215,7 +280,9 @@
     });
     $('#ktAuto').addEventListener('change', (e) => { simpan({ auto: e.target.checked }); toast(e.target.checked ? 'Katalog diperbarui otomatis tiap stok berubah' : 'Perbarui otomatis dimatikan'); renderInfo(); });
     $('#ktSalin').addEventListener('click', () => { const a = alamat(); if (a) salin(a + '/k', 'Link katalog disalin. Tempel di bio IG / TikTok'); });
-    $('#ktBuka').addEventListener('click', () => { const a = alamat(); if (a) buka(a + '/k'); });
+    // ?pemilik=1: browser HP ini ditandai sebagai milik toko, kunjungannya gak masuk statistik
+    $('#ktBuka').addEventListener('click', () => { const a = alamat(); if (a) buka(a + '/k?pemilik=1'); });
+    $('#ktStat').addEventListener('click', bukaStat);
     $('#ktSalinApp').addEventListener('click', async () => { const u = await alamatApp(); if (u) salin(u, 'Alamat rahasia aplikasi web disalin. Jangan dibagikan'); });
     $('#ktTerbit').addEventListener('click', async (e) => {
       const b = e.currentTarget, lbl = b.textContent;
@@ -233,5 +300,5 @@
   pasang();
   ['tabshow', 'stokchange'].forEach((ev) => document.addEventListener(ev, renderInfo));
 
-  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis };
+  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat };
 })();

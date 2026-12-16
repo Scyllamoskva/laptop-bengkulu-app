@@ -7,5 +7,8 @@
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": true },
   "kv_namespaces": [{ "binding": "KATALOG" }],
+  // Statistik pengunjung katalog (anonim). Durable Object berbasis SQLite, tersedia di paket gratis.
+  "durable_objects": { "bindings": [{ "name": "STAT", "class_name": "Statistik" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Statistik"] }],
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
 }

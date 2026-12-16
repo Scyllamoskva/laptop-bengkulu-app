@@ -170,6 +170,66 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   var I_TT = ikon('<path d="M14 3.5v11a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.5 2.6 2.4 4.4 5 4.6"/>');
   var I_BAGI = ikon('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>');
 
+  // ---------- statistik pengunjung (anonim: cuma hitungan, tanpa IP, nama, atau nomor) ----------
+  var Stat = (function () {
+    var antre = [], timer = 0, dilihat = {}, cariTunda = null, cariTimer = 0, cariAkhir = '', mati = false;
+    try {
+      var sp = new URLSearchParams(location.search);
+      // dibuka dari aplikasi (tombol Buka di Opsi) = HP pemilik, kunjungannya tidak dihitung
+      if (sp.get('pemilik') === '1') {
+        localStorage.setItem('lb_pemilik', '1'); sp.delete('pemilik');
+        history.replaceState(history.state, '', location.pathname + (sp.toString() ? '?' + sp : '') + location.hash);
+      }
+      mati = localStorage.getItem('lb_pemilik') === '1';
+    } catch (e) { /* penyimpanan diblokir */ }
+    var kirim = function () {
+      clearTimeout(timer); timer = 0;
+      if (!antre.length) return;
+      var body = JSON.stringify({ e: antre }); antre = [];
+      try { if (navigator.sendBeacon && navigator.sendBeacon('/api/katalog/stat', new Blob([body], { type: 'text/plain' }))) return; } catch (e) { /* lanjut fetch */ }
+      try { fetch('/api/katalog/stat', { method: 'POST', body: body, keepalive: true }).catch(function () {}); } catch (e) { /* abaikan */ }
+    };
+    var catat = function (e, segera) {
+      if (mati) return;
+      antre.push(e);
+      if (segera || antre.length >= 30) kirim(); else if (!timer) timer = setTimeout(kirim, 15000);
+    };
+    var simpanCari = function () {
+      clearTimeout(cariTimer); cariTimer = 0;
+      var c = cariTunda; cariTunda = null;
+      if (c && c.q !== cariAkhir) { cariAkhir = c.q; catat({ t: 'q', q: c.q, n0: c.n0 }); }
+    };
+    var sumber = function () {
+      var u = '', ref = '', ua = navigator.userAgent || '';
+      try { var sp = new URLSearchParams(location.search); u = (sp.get('utm_source') || sp.get('src') || '').toLowerCase(); } catch (e) { /* abaikan */ }
+      try { ref = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) { /* abaikan */ }
+      if (ref === location.hostname) ref = '';
+      var t = ' ' + u + ' ' + ref + ' ';
+      if (/instagram|[^a-z]ig[^a-z]/.test(t) || /Instagram/.test(ua)) return 'ig';
+      if (/tiktok|[^a-z]tt[^a-z]/.test(t) || /musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua)) return 'tt';
+      if (/facebook|messenger|fb\.|[^a-z]fb[^a-z]/.test(t) || /FBAN|FBAV|FB_IAB|FBIOS/.test(ua)) return 'fb';
+      if (/whatsapp|wa\.me|[^a-z]wa[^a-z]/.test(t)) return 'wa';
+      if (/google\./.test(t)) return 'google';
+      return ref ? 'lain' : 'langsung';
+    };
+    return {
+      mulai: function () {
+        try { if (sessionStorage.getItem('lb_v')) return; sessionStorage.setItem('lb_v', '1'); } catch (e) { /* tetap hitung */ }
+        catat({ t: 'v', s: sumber() });
+      },
+      unit: function (k) { if (!dilihat[k]) { dilihat[k] = 1; catat({ t: 'u', k: k }); } },
+      wa: function (k) { simpanCari(); catat(k ? { t: 'w', k: k } : { t: 'c' }, true); },
+      filter: function (f) { catat({ t: 'f', f: f }); },
+      cari: function (q, kosong) {
+        if (!q || q.length < 2) { cariTunda = null; clearTimeout(cariTimer); return; }
+        cariTunda = { q: q, n0: !!kosong }; clearTimeout(cariTimer); cariTimer = setTimeout(simpanCari, 1500);
+      },
+      tutup: function () { simpanCari(); kirim(); },
+    };
+  })();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') Stat.tutup(); });
+  window.addEventListener('pagehide', function () { Stat.tutup(); });
+
   // ---------- header ----------
   $('namaToko').textContent = NAMA;
   var nReady = units.filter(function (u) { return u.status !== 'sold'; }).length;
@@ -180,7 +240,8 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   if (T.tiktok) sos.push('<a href="https://www.tiktok.com/@' + encodeURIComponent(T.tiktok) + '" target="_blank" rel="noopener" title="@' + esc(T.tiktok) + '">' + I_TT + '<span>TikTok</span></a>');
   $('sos').innerHTML = sos.join('');
   if (!sos.length) $('sos').style.display = 'none';
-  if (WA) { var fab = $('fab'); fab.href = waUrl('Halo ' + NAMA + ', saya mau tanya laptop.'); fab.innerHTML = I_WA + 'Chat'; fab.style.display = ''; }
+  if (WA) { var fab = $('fab'); fab.href = waUrl('Halo ' + NAMA + ', saya mau tanya laptop.'); fab.innerHTML = I_WA + 'Chat'; fab.style.display = ''; fab.addEventListener('click', function () { Stat.wa(''); }); }
+  $('sos').addEventListener('click', function (e) { if (e.target.closest('a.wa')) Stat.wa(''); });
   var foot = [];
   if (D.at) {
     var d = new Date(D.at);
@@ -217,8 +278,8 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     var b = e.target.closest('.chip'); if (!b) return;
     var k = b.dataset.k;
     if (k === 'all') { fBudget = ''; fBrand = ''; }
-    else if (k.indexOf('b:') === 0) fBrand = fBrand === k.slice(2) ? '' : k.slice(2);
-    else fBudget = fBudget === k ? '' : k;
+    else if (k.indexOf('b:') === 0) { fBrand = fBrand === k.slice(2) ? '' : k.slice(2); if (fBrand) Stat.filter(k); }
+    else { fBudget = fBudget === k ? '' : k; if (fBudget) Stat.filter(k); }
     renderChips(); render(); keAtas();
   });
   $('cari').addEventListener('input', function () { $('hapus').classList.toggle('on', !!$('cari').value); render(); });
@@ -253,6 +314,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     });
     var nr = list.filter(function (u) { return u.status !== 'sold'; }).length;
     $('info').textContent = units.length ? nr + ' unit tersedia' + (list.length > nr ? ' · ' + (list.length - nr) + ' baru laku' : '') : '';
+    Stat.cari(q.join(' '), !list.length);
     var adaFilter = q.length || fBudget || fBrand;
     $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="kosong">' + (units.length ? 'Belum ada unit yang cocok. Coba kata lain, atau tanya langsung via WhatsApp.' + (adaFilter ? '<br><button id="resetF">Hapus filter</button>' : '') : 'Katalog sedang disiapkan. Tanya stok terbaru via WhatsApp ya.') + '</div>';
   };
@@ -268,12 +330,16 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     return '<div class="mirip"><div class="judul">Unit mirip yang masih ada</div><div class="grid">' + m.map(cardHTML).join('') + '</div></div>';
   };
   var aksi = function (html) { $('aksi').innerHTML = html; };
+  var kodeBuka = '';
+  $('aksi').addEventListener('click', function (e) { if (e.target.closest('a.btn.wa')) Stat.wa(kodeBuka); });
   var tombolBagi = '<button class="btn sec" id="bagi" aria-label="Bagikan">' + I_BAGI + '</button>';
   var buka = function (kode, push) {
     var u = byKode[kode];
     var a = !u ? arsip.filter(function (x) { return x.kode === kode; })[0] : null;
     var h = '<div class="tutup"><button id="tutup" aria-label="Tutup">×</button></div><div class="pegang"></div>';
+    kodeBuka = kode;
     if (u) {
+      Stat.unit(kode);
       var sold = u.status === 'sold';
       var imgs = (u.imgs || []);
       h += imgs.length ? '<div class="foto' + (sold ? ' sold' : '') + '" id="foto">' + imgs.map(function (x) { return '<img src="' + img(x) + '" alt="' + esc(u.nama) + '">'; }).join('') + '</div>' + (imgs.length > 1 ? '<div class="dots" id="dots">' + imgs.map(function (x, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') : '<div style="height:48px"></div>';
@@ -333,6 +399,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     if (m) buka(m[1], false); else tutup(true);
   });
 
+  Stat.mulai();
   renderChips();
   render();
   if (BOOT && BOOT.fokus) buka(BOOT.fokus, false);
