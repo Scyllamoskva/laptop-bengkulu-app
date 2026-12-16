@@ -90,6 +90,10 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - **Foto nyatu sama tema gelap**: foto yang latarnya udah dihapus ikut dikirim versi transparannya, jadi di katalog mode gelap gak ada kotak putih lagi (sama kayak di aplikasi). Foto biasa tetap berlatar putih. Pratinjau link di WA/FB tetap pakai foto berlatar putih.
 - **Bandingin 2 unit (katalog online)**: di detail unit ada tombol ⚖️ Bandingin; spek dua unit tampil sebelahan (baris yang beda ditebalkan), unit kanan bisa diganti, dan tombol WA nanya dua-duanya sekaligus.
 - **Tawarin stok ke pembeli lama** (Nota → Konsumen): tiap konsumen nampilin barang yang terakhir dibeli; tombol 🏷️ Tawarin stok milih maks 3 laptop ready yang mirip (prosesor, RAM, harga), bikin pesan WA yang bisa diubah, dan nyatet kapan terakhir ditawarin biar gak kebanyakan.
+- **Baru masuk (katalog online)**: unit yang masuk ≤ 5 hari dapet label BARU, dan urutan bisa diganti ke **Terbaru masuk** (dari Tanggal Masuk di stok).
+- **Testimoni di katalog**: dari Poster → Testimoni tekan 🌐 Tampilkan di katalog; tampil di bagian *Kata pembeli* (nama depan + kota aja, maks 12 terbaru). Kelola/hapus di Opsi → Katalog Online → ⭐ Testimoni di Katalog.
+- **Unit favorit ❤ (katalog online)**: pengunjung bisa nyimpen unit (disimpan di HP mereka) lalu buka lagi lewat chip ❤️ Disimpan. Statistik Pengunjung nampilin unit paling sering disimpan.
+- **Hasil cek unit**: di form edit laptop ada ✅ Hasil Cek Unit (baterai, layar, keyboard, touchpad, port, kamera, speaker, WiFi, charger: Normal / Ada catatan, plus kesehatan baterai % dan catatan). Tampil di detail unit katalog sebagai *Hasil cek toko* dan ikut di Bandingin 2 unit.
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.

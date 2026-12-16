@@ -99,6 +99,44 @@
   const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   /** tanggal masuk stok (boleh diisi mundur); data lama memakai tanggal dibuat */
   const tglMasukOf = (it) => it.tglMasuk || ymd(it.created || Date.now());
+  // ---------- hasil cek unit (tampil di katalog online sebagai "Hasil cek toko") ----------
+  const CEK_UNIT = [['bat', 'Baterai'], ['layar', 'Layar'], ['kb', 'Keyboard'], ['tp', 'Touchpad'], ['port', 'Port & USB'], ['cam', 'Kamera'], ['spk', 'Speaker'], ['wifi', 'WiFi & Bluetooth'], ['cas', 'Charger']];
+  App.CEK_UNIT = CEK_UNIT;
+  const cekRingkas = (c) => { const h = (c && c.h) || {}; const ok = CEK_UNIT.filter(([k]) => h[k] === 'ok').length, ct = CEK_UNIT.filter(([k]) => h[k] === 'cat').length; return ok || ct ? `${ok} normal${ct ? `, ${ct} catatan` : ''}` : ''; };
+  function cekHTML(it) {
+    const c = it.cek || {}, h = c.h || {};
+    return `<details class="hc k-laptop"${it.cek ? ' open' : ''}>
+        <summary>✅ Hasil Cek Unit <small class="muted">tampil di katalog</small><span class="hc-sum" id="hcSum">${esc(cekRingkas(c))}</span></summary>
+        <p class="hint">Isi kalau unitnya udah lu cek sendiri. Unit yang masih di toko bos, cek dulu sebelum diisi. Yang dibiarin "–" gak ditampilin.</p>
+        <div class="hc-list">${CEK_UNIT.map(([k, l]) => `<div class="hc-it" data-k="${k}" data-v="${esc(h[k] || '')}"><span>${esc(l)}</span><div class="hc-seg"><button type="button" data-v="">–</button><button type="button" data-v="ok">Normal</button><button type="button" data-v="cat">Ada catatan</button></div></div>`).join('')}</div>
+        <div class="grid2">
+          <div><label>Kesehatan baterai (%)</label><input id="hcBat" type="number" inputmode="numeric" min="1" max="100" placeholder="85" value="${esc(c.bat || '')}"></div>
+          <div class="hc-semua"><button type="button" class="btn small ghost" id="hcSemua">Semua normal</button></div>
+        </div>
+        <label>Catatan cek <small class="muted">opsional, tampil di katalog</small></label>
+        <input id="hcCat" type="text" maxlength="200" placeholder="Misal: lecet halus di cover, baterai tahan ±3 jam" value="${esc(c.catatan || '')}">
+      </details>`;
+  }
+  function cekPasang(root) {
+    const sum = root.querySelector('#hcSum');
+    const tandai = (it) => it.querySelectorAll('.hc-seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === it.dataset.v));
+    const ringkas = () => { const h = {}; root.querySelectorAll('.hc-it').forEach((x) => { if (x.dataset.v) h[x.dataset.k] = x.dataset.v; }); sum.textContent = cekRingkas({ h }); };
+    root.querySelectorAll('.hc-it').forEach(tandai);
+    root.querySelector('.hc-list').addEventListener('click', (e) => {
+      const b = e.target.closest('.hc-seg button'); if (!b) return;
+      const it = b.closest('.hc-it'); it.dataset.v = b.dataset.v; tandai(it); ringkas();
+    });
+    root.querySelector('#hcSemua').addEventListener('click', () => { root.querySelectorAll('.hc-it').forEach((x) => { if (!x.dataset.v) { x.dataset.v = 'ok'; tandai(x); } }); ringkas(); });
+  }
+  /** baca form → it.cek (dihapus kalau kosong); tanggal cek ikut berubah kalau isinya berubah */
+  function cekSimpan(root, it) {
+    const h = {}; root.querySelectorAll('.hc-it').forEach((x) => { if (x.dataset.v === 'ok' || x.dataset.v === 'cat') h[x.dataset.k] = x.dataset.v; });
+    const bat = Math.min(100, Math.max(0, Math.round(num(root.querySelector('#hcBat').value)))), catatan = root.querySelector('#hcCat').value.trim().slice(0, 200);
+    if (!Object.keys(h).length && !bat && !catatan) { delete it.cek; return; }
+    const baru = { h, bat: bat || 0, catatan }, lama = it.cek || {};
+    const sama = JSON.stringify(baru) === JSON.stringify({ h: lama.h || {}, bat: lama.bat || 0, catatan: lama.catatan || '' });
+    it.cek = Object.assign(baru, { at: sama && lama.at ? lama.at : ymd(Date.now()) });
+  }
   const tglPendek = (v) => { const d = typeof v === 'number' ? new Date(v) : new Date(String(v) + (String(v).length === 10 ? 'T00:00:00' : '')); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const isArsip = (it) => App.kat(it) === 'laptop' && it.status === 'terjual' && Date.now() - (it.terjualAt || it.updated || it.created || 0) > ARSIP_HARI * DAY;
   let lastItems = [];
@@ -671,6 +709,7 @@
       </div>
       <label class="check" id="eCekRow" hidden><input type="checkbox" id="eCek"> Udah dicek masih ada hari ini <small class="muted" id="eCekLbl"></small></label>
       <label>Deskripsi / Keterangan</label><textarea id="eDesk" rows="2">${esc(it.deskripsi || '')}</textarea>
+      ${cekHTML(it)}
       <div class="k-spec">
         <div class="form-head mt"><h3>Spesifikasi</h3><button type="button" class="btn small navy" id="eAddSp">+ Baris</button></div>
         <div class="action-row ai-spek k-laptop">
@@ -839,6 +878,7 @@
       };
       root.querySelector('#eKat').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) setKat(b.dataset.k); });
       setKat(App.kat(it));
+      cekPasang(root);
       const specsEl = root.querySelector('#eSpecs');
       it.specs = it.specs || [];
       const drawSpecs = () => {
@@ -960,6 +1000,7 @@
           specs: k === 'part' ? [] : it.specs.filter((s) => (s.value || '').trim()).map((s) => ({ label: s.label, value: s.value, icon: s.icon && ICONS.SPEC[s.icon] ? s.icon : App.iconFor(s.label, s.value) })),
         });
         if (k === 'laptop') {
+          cekSimpan(root, it);
           const st = root.querySelector('#eStatus').value;
           it.status = st === 'terjual' ? 'terjual' : 'ready';
           if (st === 'dipesan') { if (!it.dipesanAt) it.dipesanAt = Date.now(); } else delete it.dipesanAt;

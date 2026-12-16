@@ -200,6 +200,35 @@ html.gelap .sheet{background:rgba(0,0,0,.6)}
 html.gelap .toast{background:#E7EAF3;color:#15183A}
 html.gelap .top{background:linear-gradient(160deg,#0A1A52 0%,#10276F 100%)}
 html.gelap .bar{box-shadow:0 1px 0 var(--line)}
+.badge.baru{top:auto;bottom:7px;background:#16A34A}
+.fav{position:absolute;right:7px;bottom:7px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(10,20,50,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fav svg,.btn.fv svg{width:19px;height:19px;fill:none;stroke:#7A8399;stroke-width:2;stroke-linejoin:round}
+.fav.on svg,.btn.fv.on svg{fill:var(--red);stroke:var(--red)}
+.fav.pop{animation:pop .3s ease}
+@keyframes pop{50%{transform:scale(1.25)}}
+.tag.baru{background:#DCFCE7;color:#166534}
+.cek{margin-top:2px;padding:11px 13px;border-radius:12px;background:#F2FBF5;border:1px solid #CBEBD6}
+.cek .cl{display:flex;flex-wrap:wrap;gap:6px}
+.cek .cl span{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #CBEBD6;color:#166534;font-size:13px;font-weight:600}
+.cek .cl span.w{border-color:#F5D19A;color:#8A4A00;background:#FFF8EC}
+.cek .bt{margin-top:8px;font-size:14px;font-weight:600}
+.cek .ct{margin-top:6px;font-size:14px;line-height:1.45;white-space:pre-line}
+.cek small{display:block;margin-top:7px;color:var(--muted);font-size:12.5px}
+.testi{margin:26px 0 4px}
+.testi h3{margin:0 2px 10px;font-size:18px}
+.tsl{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.tsl::-webkit-scrollbar{display:none}
+.ts{flex:none;width:min(78%,300px);scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:7px}
+.ts .bn{color:#F5A400;letter-spacing:1px;font-size:15px}
+.ts p{margin:0;font-size:14.5px;line-height:1.5}
+.ts b{font-size:14px}
+.ts small{color:var(--muted);font-size:12.5px}
+html.gelap .fav{background:rgba(21,29,51,.92)}
+html.gelap .tag.baru{background:#12351F;color:#9BE7B4}
+html.gelap .cek{background:#13261B;border-color:#1F4A2E}
+html.gelap .cek .cl span{background:#0F1E15;border-color:#1F4A2E;color:#9BE7B4}
+html.gelap .cek .cl span.w{background:#2B210F;border-color:#5C4318;color:#FFCB85}
+html.gelap .ts{background:var(--card)}
 .tema{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tema:active{opacity:.75}
 </style>
@@ -223,8 +252,9 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
 </div></div>
 <main>
   <button class="bantu" id="bantu" style="display:none"><span class="em">🤔</span><span><b>Bingung pilih yang mana?</b><small>Bantu pilihin sesuai kebutuhan dan budget kamu</small></span><span class="pan">›</span></button>
-  <div class="info"><span id="info"></span><select class="urut" id="urut" aria-label="Urutkan"><option value="naik">Termurah dulu</option><option value="turun">Termahal dulu</option></select></div>
+  <div class="info"><span id="info"></span><select class="urut" id="urut" aria-label="Urutkan"><option value="naik">Termurah dulu</option><option value="turun">Termahal dulu</option><option value="baru">Terbaru masuk</option></select></div>
   <div class="grid" id="grid"></div>
+  <section class="testi" id="testi" hidden></section>
 </main>
 <footer id="foot"></footer>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
@@ -248,6 +278,17 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
   var link = function (u) { return location.origin + '/u/' + u.kode; };
   var waUrl = function (teks) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(teks); };
+  // ---------- unit baru masuk (≤ 5 hari, hitungan WIB) ----------
+  var hariWIB = function (ms) { return new Date(ms + 7 * 3600e3).toISOString().slice(0, 10); };
+  var HARI_INI = Date.parse(hariWIB(Date.now()) + 'T00:00:00Z');
+  var umurHari = function (u) { var t = u && u.masuk ? Date.parse(u.masuk + 'T00:00:00Z') : NaN; return isNaN(t) ? 999 : Math.round((HARI_INI - t) / 864e5); };
+  var baru = function (u) { return u.status !== 'sold' && umurHari(u) <= 4 && umurHari(u) >= 0; };
+  // ---------- unit favorit (disimpan di HP pengunjung) ----------
+  var FAV = {};
+  try { (JSON.parse(localStorage.getItem('lb_kt_fav') || '[]') || []).forEach(function (k) { if (typeof k === 'string') FAV[k] = 1; }); } catch (e) { /* abaikan */ }
+  var simpanFav = function () { try { localStorage.setItem('lb_kt_fav', JSON.stringify(Object.keys(FAV).slice(-60))); } catch (e) { /* penyimpanan penuh / diblokir */ } };
+  var I_HATI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-9C1.2 8.1 3.2 4.6 6.7 4.6c2.1 0 3.5 1.2 4.3 2.4.8-1.2 2.2-2.4 4.3-2.4 3.5 0 5.5 3.5 4 6.9-2 4.5-9.3 9-9.3 9z"/></svg>';
+  var nFav = function () { return units.filter(function (u) { return FAV[u.kode]; }).length; };
   // ---------- tema gelap ----------
   var temaPasang = function () {
     var g = document.documentElement.classList.contains('gelap');
@@ -331,6 +372,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       unit: function (k) { if (!dilihat[k]) { dilihat[k] = 1; catat({ t: 'u', k: k }); } },
       wa: function (k) { simpanCari(); catat(k ? { t: 'w', k: k } : { t: 'c' }, true); },
       filter: function (f) { catat({ t: 'f', f: f }); },
+      simpan: function (k) { if (!dilihat['s:' + k]) { dilihat['s:' + k] = 1; catat({ t: 's', k: k }); } },
       keb: function (k) { if (!dilihat['k:' + k]) { dilihat['k:' + k] = 1; catat({ t: 'k', k: k }); } },
       cari: function (q, kosong) {
         if (!q || q.length < 2) { cariTunda = null; clearTimeout(cariTimer); return; }
@@ -373,7 +415,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   var brands = {};
   units.forEach(function (u) { if (u.brand && u.status !== 'sold') brands[u.brand] = (brands[u.brand] || 0) + 1; });
   var BRAND = Object.keys(brands).sort(function (a, b) { return brands[b] - brands[a] || a.localeCompare(b); }).slice(0, 10);
-  var fBudget = '', fBrand = '', fKeb = '', fMaks = 0;
+  var fBudget = '', fBrand = '', fKeb = '', fMaks = 0, fFav = false;
   // link siap kirim dari aplikasi: /k?butuh=sekolah&budget=3-5&maks=5&merk=Lenovo&cari=i5 (filter langsung kepasang)
   try {
     var qp = new URLSearchParams(location.search);
@@ -389,7 +431,8 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
     var c = function (k, l, on, n) { return '<button class="chip' + (on ? ' on' : '') + '" data-k="' + esc(k) + '">' + esc(l) + (n ? '<small>' + n + '</small>' : '') + '</button>'; };
     var lk = function (k, l) { return '<button class="chip lk" data-k="' + k + '">' + esc(l) + '<b>×</b></button>'; };
     var h = (fKeb ? lk('x:keb', KEB_EM[fKeb] + ' ' + KEB[fKeb]) : '') + (fMaks ? lk('x:maks', 'Sampai ' + jtTx(fMaks) + ' jt') : '') + (fBrand && BRAND.indexOf(fBrand) < 0 ? lk('x:merk', fBrand) : '');
-    h += c('all', 'Semua', !fBudget && !fBrand && !fKeb && !fMaks);
+    h += c('all', 'Semua', !fBudget && !fBrand && !fKeb && !fMaks && !fFav);
+    var nf = nFav(); if (nf || fFav) h += c('fav', '❤️ Disimpan', fFav, nf);
     h += BUDGET.map(function (b) { return c(b.k, b.l, fBudget === b.k); }).join('');
     if (BRAND.length) h += '<span class="sep"></span>' + BRAND.map(function (b) { return c('b:' + b, b, fBrand === b, brands[b]); }).join('');
     $('chips').innerHTML = h;
@@ -402,7 +445,8 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
     var k = b.dataset.k;
-    if (k === 'all') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; }
+    if (k === 'all') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; fFav = false; }
+    else if (k === 'fav') fFav = !fFav;
     else if (k === 'x:keb') fKeb = '';
     else if (k === 'x:maks') fMaks = 0;
     else if (k === 'x:merk') fBrand = '';
@@ -424,6 +468,8 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
     var ph = u.imgs && u.imgs[0] ? '<img loading="lazy" decoding="async" src="' + img(u.imgs[0], u) + '"' + cadang + ' alt="' + esc(u.nama) + '">' : '<span class="nofoto">💻</span>';
     var badge = sold ? '<span class="badge sold">SOLD</span>' : u.status === 'dipesan' ? '<span class="badge dp">DIPESAN</span>' : '';
     if (!sold && u.promo) badge += '<span class="badge promo">' + esc(u.promo) + '</span>';
+    if (baru(u)) badge += '<span class="badge baru">BARU</span>';
+    if (!sold) badge += '<span class="fav' + (FAV[u.kode] ? ' on' : '') + '" data-fav="' + esc(u.kode) + '" role="button" aria-label="Simpan unit">' + I_HATI + '</span>';
     var harga = sold ? '<div class="harga laku">Udah laku</div>' : u.harga ? '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>' : '<div class="harga laku">Tanya harga</div>';
     var gar = !sold && u.garansi ? '<div class="gar">🛡️ Garansi ' + esc(u.garansi) + '</div>' : '';
     var ck = cocokDari(u); if (ck.length > 1) ck = ck.filter(function (k) { return k !== 'harian'; });
@@ -435,6 +481,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
     var q = $('cari').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var bud = BUDGET.filter(function (x) { return x.k === fBudget; })[0];
     var list = units.filter(function (u) {
+      if (fFav && !FAV[u.kode]) return false;
       if (fBrand && u.brand !== fBrand) return false;
       if (bud && (u.status === 'sold' || !u.harga || !bud.f(u.harga))) return false;
       if (fKeb && cocokDari(u).indexOf(fKeb) < 0) return false;
@@ -443,22 +490,57 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       return true;
     });
     var rank = { ready: 0, dipesan: 1, sold: 2 };
-    var arah = $('urut').value === 'turun' ? -1 : 1;
+    var arah = $('urut').value === 'turun' ? -1 : 1, terbaru = $('urut').value === 'baru';
     list.sort(function (a, b) {
-      return (rank[a.status] - rank[b.status]) || ((!a.harga) - (!b.harga)) || arah * ((a.harga || 0) - (b.harga || 0));
+      return (rank[a.status] - rank[b.status]) || (terbaru ? umurHari(a) - umurHari(b) : 0) || ((!a.harga) - (!b.harga)) || arah * ((a.harga || 0) - (b.harga || 0));
     });
     var nr = list.filter(function (u) { return u.status !== 'sold'; }).length;
     $('info').textContent = units.length ? nr + ' unit tersedia' + (list.length > nr ? ' · ' + (list.length - nr) + ' baru laku' : '') : '';
     Stat.cari(q.join(' '), !list.length);
-    var adaFilter = q.length || fBudget || fBrand || fKeb || fMaks;
-    $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="kosong">' + (units.length ? 'Belum ada unit yang cocok. Coba kata lain, atau tanya langsung via WhatsApp.' + (adaFilter ? '<br><button id="resetF">Hapus filter</button>' : '') : 'Katalog sedang disiapkan. Tanya stok terbaru via WhatsApp ya.') + '</div>';
+    var adaFilter = q.length || fBudget || fBrand || fKeb || fMaks || fFav;
+    $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="kosong">' + (fFav && !nFav() ? 'Belum ada unit yang disimpan. Tekan ♥ di foto unit buat nyimpen.' + '<br><button id="resetF">Lihat semua unit</button>' : units.length ? 'Belum ada unit yang cocok. Coba kata lain, atau tanya langsung via WhatsApp.' + (adaFilter ? '<br><button id="resetF">Hapus filter</button>' : '') : 'Katalog sedang disiapkan. Tanya stok terbaru via WhatsApp ya.') + '</div>';
+  };
+  /** klik ♥ di kartu / tombol detail: simpan atau lepas unit (true = klik ini udah ditangani) */
+  var togFav = function (e) {
+    var el = e.target.closest('[data-fav]'); if (!el) return false;
+    e.preventDefault(); e.stopPropagation();
+    var k = el.getAttribute('data-fav'); if (!byKode[k]) return true;
+    if (FAV[k]) delete FAV[k]; else { FAV[k] = 1; Stat.simpan(k); }
+    simpanFav();
+    var on = !!FAV[k], els = document.querySelectorAll('[data-fav="' + k + '"]');
+    for (var i = 0; i < els.length; i++) { els[i].classList.toggle('on', on); els[i].classList.remove('pop'); if (on) { void els[i].offsetWidth; els[i].classList.add('pop'); } }
+    toast(on ? 'Disimpan. Lihat lagi lewat ❤️ Disimpan' : 'Dilepas dari simpanan');
+    renderChips(); if (fFav) render();
+    return true;
   };
   $('grid').addEventListener('click', function (e) {
-    if (e.target.id === 'resetF') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; $('cari').value = ''; $('hapus').classList.remove('on'); renderChips(); render(); return; }
+    if (togFav(e)) return;
+    if (e.target.id === 'resetF') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; fFav = false; $('cari').value = ''; $('hapus').classList.remove('on'); renderChips(); render(); return; }
     var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true);
   });
 
   // ---------- detail ----------
+  var TESTI = (D.testi || []).filter(function (x) { return x && x.teks && x.nama; });
+  if (TESTI.length) {
+    $('testi').innerHTML = '<h3>Kata pembeli</h3><div class="tsl">' + TESTI.map(function (x) {
+      var b = Math.max(1, Math.min(5, Number(x.bintang) || 5));
+      return '<div class="ts"><span class="bn" aria-label="' + b + ' bintang">' + new Array(b + 1).join('★') + '</span><p>"' + esc(x.teks) + '"</p><b>' + esc(x.nama) + (x.kota ? ', ' + esc(x.kota) : '') + '</b>' + (x.unit ? '<small>Beli ' + esc(x.unit) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+    $('testi').hidden = false;
+  }
+  // ---------- hasil cek toko ----------
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var tglTx = function (d) { var p = String(d || '').split('-'); return p.length === 3 ? Number(p[2]) + ' ' + BLN[Number(p[1]) - 1] + ' ' + p[0] : ''; };
+  var cekHTML = function (c) {
+    if (!c) return '';
+    var ok = c.ok || [], cat = c.cat || [];
+    var h = '<div class="judul">Hasil cek toko</div><div class="cek">';
+    if (ok.length || cat.length) h += '<div class="cl">' + ok.map(function (x) { return '<span>✓ ' + esc(x) + '</span>'; }).join('') + cat.map(function (x) { return '<span class="w">⚠ ' + esc(x) + '</span>'; }).join('') + '</div>';
+    if (c.bat) h += '<div class="bt">🔋 Kesehatan baterai ' + Number(c.bat) + '%</div>';
+    if (c.catatan) h += '<div class="ct">' + esc(c.catatan) + '</div>';
+    else if (cat.length) h += '<div class="ct">Yang bertanda ⚠ ada catatan kecil, tanyain detailnya via WhatsApp.</div>';
+    return h + (c.at ? '<small>Dicek ' + tglTx(c.at) + '</small>' : '') + '</div>';
+  };
   var miripHTML = function (kodes) {
     var m = (kodes || []).map(function (k) { return byKode[k]; }).filter(function (u) { return u && u.status !== 'sold'; });
     if (!m.length) return '';
@@ -467,6 +549,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   var aksi = function (html) { $('aksi').innerHTML = html; };
   var kodeBuka = '';
   $('aksi').addEventListener('click', function (e) {
+    if (togFav(e)) return;
     var a = e.target.closest('a.btn.wa'); if (!a) return;
     Stat.wa(kodeBuka); if (a.getAttribute('data-k2')) Stat.wa(a.getAttribute('data-k2'));
   });
@@ -485,6 +568,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
       if (sold) h += '<span class="tag sold">SOLD</span>'; else if (u.status === 'dipesan') h += '<span class="tag dp">DIPESAN (DP)</span>';
       if (!sold && u.promo) h += '<span class="tag sold">' + esc(u.promo) + '</span>';
       if (u.garansi) h += '<span class="tag">🛡️ Garansi ' + esc(u.garansi) + '</span>';
+      if (baru(u)) h += '<span class="tag baru">🆕 Baru masuk</span>';
       h += '<h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '');
       if (!sold && u.harga) h += '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>';
       if (sold) h += '<div class="laku">Unit ini udah laku. Cek unit mirip di bawah, atau minta dicariin yang serupa.</div>';
@@ -496,13 +580,15 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
         if (u.cocokTx) h += '<p class="cktx">' + esc(u.cocokTx) + '</p>';
       }
       if (u.ulasan && !sold) h += '<div class="ulas">' + esc(u.ulasan) + '</div>';
+      if (!sold) h += cekHTML(u.cek);
       if (u.specs && u.specs.length) h += '<div class="judul">Spesifikasi</div><table>' + u.specs.map(function (s) { return '<tr><td>' + esc(s.label) + '</td><td>' + esc(s.value) + '</td></tr>'; }).join('') + '</table>';
       if (u.deskripsi && !sold) h += '<div class="judul">Keterangan</div><div class="desk">' + esc(u.deskripsi) + '</div>';
       h += miripHTML(u.mirip) + '</div>';
       var pesan = sold
         ? 'Halo ' + NAMA + ', unit ' + u.nama + ' (kode ' + u.kode + ') udah laku. Ada yang mirip?' + (u.spek ? '\nSpek yang saya cari: ' + u.spek : '')
         : 'Halo ' + NAMA + ', saya mau tanya unit ini:\n' + u.nama + (u.spek ? '\n' + u.spek : '') + (u.harga ? '\n' + rp(u.harga) : '') + '\nKode: ' + u.kode + '\n' + link(u);
-      aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl(pesan) + '">' + I_WA + (sold ? 'Cariin yang mirip' : u.status === 'dipesan' ? 'Tanya antrean' : 'Tanya via WhatsApp') + '</a>' + tombolBagi : tombolBagi);
+      var tFav = sold ? '' : '<button class="btn sec fv' + (FAV[kode] ? ' on' : '') + '" data-fav="' + esc(kode) + '" aria-label="Simpan unit">' + I_HATI + '</button>';
+      aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl(pesan) + '">' + I_WA + (sold ? 'Cariin yang mirip' : u.status === 'dipesan' ? 'Tanya antrean' : 'Tanya via WhatsApp') + '</a>' + tFav + tombolBagi : tFav + tombolBagi);
     } else {
       h += '<div class="isi" style="padding-top:44px;border-top:0"><h2>' + esc(a ? a.nama : 'Unit ini') + '</h2><div class="laku">' + (a ? 'Unit ini udah laku.' : 'Unit ini udah gak tersedia.') + ' Tenang, stok baru masuk terus. Lihat unit lain di katalog, atau minta dicariin yang serupa.</div>' + miripHTML(a && a.mirip) + '</div>';
       aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl('Halo ' + NAMA + ', saya lihat ' + (a ? a.nama : 'unit kode ' + kode) + ' di katalog tapi udah gak ada. Ada yang mirip?') + '">' + I_WA + 'Cariin yang mirip</a>' : '');
@@ -549,6 +635,11 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
     o['Garansi'] = u.garansi || '-';
     (u.specs || []).forEach(function (sp) { if (sp.label && !o[sp.label]) o[sp.label] = sp.value; });
     if (!(u.specs || []).length && u.spek) o['Spek'] = u.spek;
+    if (u.cek) {
+      var ok = (u.cek.ok || []).length, ct = (u.cek.cat || []).length;
+      if (ok || ct) o['Hasil cek'] = (ok ? ok + ' bagian normal' : '') + (ok && ct ? ', ' : '') + (ct ? ct + ' ada catatan' : '');
+      if (u.cek.bat) o['Kesehatan baterai'] = u.cek.bat + '%';
+    }
     return o;
   };
   var bukaBanding = function (ka, kb) {
@@ -654,6 +745,7 @@ html.gelap .bar{box-shadow:0 1px 0 var(--line)}
   };
   $('sheet').addEventListener('click', function (e) {
     if (e.target.id === 'sheet' || e.target.id === 'tutup') { tutup(false); return; }
+    if (togFav(e)) return;
     var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('sheet').classList.contains('on')) tutup(false); });

@@ -153,6 +153,54 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     return new Date(it.promoSampai + 'T23:59:59').getTime() >= Date.now();
   }
   const KODE = /^[a-z0-9]{6,20}$/;
+  // ---------- testimoni yang tampil di katalog (nama depan + kota aja) ----------
+  const TESTI_KEY = 'lb_kt_testi', TESTI_MAKS = 12;
+  const testiKatalog = () => (Store.LS.get(TESTI_KEY, []) || []).filter((x) => x && String(x.teks || '').trim());
+  const namaDepan = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  /** t = {nama, kota, teks, bintang, unit} dari form testimoni → masuk daftar katalog */
+  function tambahTesti(t) {
+    const nama = namaDepan(t && t.nama), teks = String((t && t.teks) || '').trim().slice(0, 300);
+    if (!nama || !teks) return { ok: false, msg: 'Isi nama & kata-kata pelanggan dulu' };
+    const list = testiKatalog();
+    if (list.some((x) => x.nama === nama && x.teks === teks)) return { ok: false, ada: true, msg: 'Testimoni ini udah tampil di katalog' };
+    list.unshift({ id: Store.uid(), nama, kota: String(t.kota || '').trim().slice(0, 30), teks, bintang: Math.min(5, Math.max(3, Number(t.bintang) || 5)), unit: String(t.unit || '').trim().slice(0, 60), at: Date.now() });
+    Store.LS.set(TESTI_KEY, list.slice(0, 30));
+    jadwal(); labelTesti();
+    return { ok: true, n: Math.min(list.length, TESTI_MAKS) };
+  }
+  function hapusTesti(id) { Store.LS.set(TESTI_KEY, testiKatalog().filter((x) => x.id !== id)); jadwal(); labelTesti(); }
+  function labelTesti() { const b = $('#ktTesti'); if (b) { const n = Math.min(testiKatalog().length, TESTI_MAKS); b.textContent = `⭐ Testimoni di Katalog${n ? ` (${n})` : ''}`; } }
+  function bukaTesti() {
+    App.sheet('Testimoni di Katalog', '<div id="tkIsi"></div>', (root) => {
+      const isi = root.querySelector('#tkIsi');
+      const gambar = () => {
+        const list = testiKatalog();
+        isi.innerHTML = `<p class="hint">Tampil di katalog online bagian <b>Kata pembeli</b>, cuma nama depan dan kota. Yang tampil ${TESTI_MAKS} terbaru. Nambahnya dari tab Poster → Testimoni → <b>🌐 Tampilkan di katalog</b>. Minta izin pembelinya dulu ya.</p>`
+          + (list.length ? `<div class="tk-list">${list.map((x, i) => `<div class="tk-it${i >= TESTI_MAKS ? ' off' : ''}"><div><b>${esc(x.nama)}${x.kota ? ', ' + esc(x.kota) : ''}</b> <span class="tk-bn">${'★'.repeat(x.bintang || 5)}</span><p>"${esc(x.teks)}"</p>${x.unit ? `<small>Beli ${esc(x.unit)}</small>` : ''}${i >= TESTI_MAKS ? '<small> • gak tampil (lebih dari 12)</small>' : ''}</div><button type="button" class="btn small ghost" data-hapus="${esc(x.id)}">Hapus</button></div>`).join('')}</div>`
+            : '<p class="hint">Belum ada testimoni yang ditampilkan.</p>')
+          + `<p class="hint">${bolehOtomatis() ? 'Katalog ikut diperbarui otomatis.' : 'Tekan <b>Terbitkan</b> di Opsi → Katalog Online biar perubahan tampil.'}</p>`;
+      };
+      isi.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-hapus]'); if (!b) return;
+        if (!confirm('Hapus testimoni ini dari katalog?')) return;
+        hapusTesti(b.dataset.hapus); gambar(); toast('Testimoni dihapus dari katalog');
+      });
+      gambar();
+    });
+  }
+  /** tanggal YYYY-MM-DD (WIB) */
+  const tglWIB = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+  /** hasil cek unit dari tab Stok → { ok:[label], cat:[label], bat, catatan, at } */
+  function cekPublik(it) {
+    const c = it && it.cek; if (!c || typeof c !== 'object') return null;
+    const L = App.CEK_UNIT || [], h = c.h || {}, ok = [], cat = [];
+    L.forEach(([k, l]) => { if (h[k] === 'ok') ok.push(l); else if (h[k] === 'cat') cat.push(l); });
+    const o = { ok, cat };
+    if (Number(c.bat) > 0) o.bat = Math.min(100, Math.round(Number(c.bat)));
+    if (String(c.catatan || '').trim()) o.catatan = String(c.catatan).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(c.at || ''))) o.at = c.at;
+    return ok.length || cat.length || o.bat || o.catatan ? o : null;
+  }
   /** paket data yang dikirim ke server (tanpa modal / data internal) */
   function bangun(now) {
     now = now || Date.now();
@@ -177,13 +225,17 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
         const c = cocokBuat(it);
         if (c) { u.cocok = c.keys; u.cocokTx = c.tx; }
         if (ulasanStatus(it) === 'ok') u.ulasan = String(it.ulasan).trim();
+        const masuk = it.tglMasuk || (it.created ? tglWIB(Number(it.created)) : '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(masuk)) u.masuk = masuk;
+        const ck = cekPublik(it); if (ck) u.cek = ck;
         u.harga = Number(it.harga) || 0;
         if (promoAktif(it)) { u.hargaCoret = Number(it.hargaCoret); u.promo = it.promoLabel ? String(it.promoLabel).toUpperCase() : 'PROMO'; }
       }
       units.push(u);
     });
     const T = App.TOKO || {};
-    return { toko: { nama: T.nama || 'Laptop Bengkulu', wa: T.waIntl || '', waTampil: T.wa || '', ig: T.ig || '', tiktok: T.tiktok || '' }, units, arsip };
+    return { toko: { nama: T.nama || 'Laptop Bengkulu', wa: T.waIntl || '', waTampil: T.wa || '', ig: T.ig || '', tiktok: T.tiktok || '' }, units, arsip,
+      testi: testiKatalog().slice(0, TESTI_MAKS).map((x) => ({ nama: namaDepan(x.nama), kota: x.kota || '', teks: x.teks, bintang: x.bintang || 5, unit: x.unit || '' })) };
   }
   /** alamat rahasia aplikasi web di server katalog: /app- + 16 huruf awal SHA-256 kunci */
   async function alamatApp() {
@@ -338,10 +390,10 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
   const jumlah = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const teratas = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
   function gabung(list) {
-    const t = { v: 0, c: 0, src: {}, u: {}, w: {}, q: {}, q0: {}, f: {}, k: {} };
+    const t = { v: 0, c: 0, src: {}, u: {}, w: {}, s: {}, q: {}, q0: {}, f: {}, k: {} };
     list.forEach((r) => {
       t.v += r.v || 0; t.c += r.c || 0;
-      ['src', 'u', 'w', 'q', 'q0', 'f', 'k'].forEach((k) => Object.entries(r[k] || {}).forEach(([a, n]) => { t[k][a] = (t[k][a] || 0) + n; }));
+      ['src', 'u', 'w', 's', 'q', 'q0', 'f', 'k'].forEach((k) => Object.entries(r[k] || {}).forEach(([a, n]) => { t[k][a] = (t[k][a] || 0) + n; }));
     });
     return t;
   }
@@ -371,10 +423,12 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     if (unit.length) {
       const m = unit[0][1];
       h += `<h4 class="st-h">Unit paling sering dilihat</h4>${unit.map(([k, v]) => {
-        const w = t.w[k] || 0;
-        return baris(namaUnit(k), v, m, `💬 ${w} klik WA${v >= 5 && !w ? ' • <span class="st-warn">banyak dilihat, belum ada yang nanya. Cek harga atau fotonya</span>' : ''}`);
+        const w = t.w[k] || 0, sv = t.s[k] || 0;
+        return baris(namaUnit(k), v, m, `💬 ${w} klik WA${sv ? ` • ❤️ ${sv} disimpan` : ''}${v >= 5 && !w ? ' • <span class="st-warn">banyak dilihat, belum ada yang nanya. Cek harga atau fotonya</span>' : ''}`);
       }).join('')}`;
     }
+    const simpan = teratas(t.s, 10);
+    if (simpan.length) { const m = simpan[0][1]; h += `<h4 class="st-h">Unit paling sering disimpan ❤️</h4><p class="hint">Pengunjung nekan ♥ di unit ini buat dilihat lagi nanti. Tandanya mereka minat tapi belum nanya, cocok di-follow up lewat promo atau posting ulang.</p>${simpan.map(([k, v]) => baris(namaUnit(k), v, m)).join('')}`; }
     const daftar = (judul, o, ket) => { const x = teratas(o, 10); if (!x.length) return ''; const m = x[0][1]; return `<h4 class="st-h">${judul}</h4>${ket ? `<p class="hint">${ket}</p>` : ''}${x.map(([k, v]) => baris(F_NAMA[k] || (k.startsWith('b:') ? 'Merek ' + k.slice(2) : k), v, m)).join('')}`; };
     h += htmlDicari(t);
     h += daftar('Kata yang dicari', t.q);
@@ -634,6 +688,8 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     $('#ktStat').addEventListener('click', bukaStat);
     const kl = $('#ktLinkPilih'); if (kl) kl.addEventListener('click', () => bukaLinkPilihan());
     const ul = $('#ktUlasan'); if (ul) ul.addEventListener('click', bukaUlasan);
+    const tk = $('#ktTesti'); if (tk) tk.addEventListener('click', bukaTesti);
+    labelTesti();
     $('#ktSalinApp').addEventListener('click', async () => { const u = await alamatApp(); if (u) salin(u, 'Alamat rahasia aplikasi web disalin. Jangan dibagikan'); });
     $('#ktTerbit').addEventListener('click', async (e) => {
       const b = e.currentTarget, lbl = b.textContent;
@@ -656,5 +712,5 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
 
   App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
     cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan,
-    sepi, simpanSepi, segarkanSepi, SEPI_KEY, cocokFilter, linkFilter, judulFilter, bukaLinkPilihan, dicariVsStok, htmlDicari, BUDGET };
+    sepi, simpanSepi, segarkanSepi, tambahTesti, hapusTesti, testiKatalog, bukaTesti, cekPublik, TESTI_KEY, SEPI_KEY, cocokFilter, linkFilter, judulFilter, bukaLinkPilihan, dicariVsStok, htmlDicari, BUDGET };
 })();
