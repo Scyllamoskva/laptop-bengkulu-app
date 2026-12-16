@@ -66,7 +66,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
 ## Versi web / desktop (PWA)
 - Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
-- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi.
+- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi. Statistik pengunjung katalog (anonim: kunjungan, asal, unit dilihat, klik WA, kata dicari) disimpan di Durable Object `Statistik` dan dibaca dari Opsi → Katalog Online → Statistik Pengunjung.
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
 - Folder `web/` bisa di-host di mana saja (Cloudflare Workers/Pages static assets, server statis lain) tanpa build step.
 - Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.

@@ -1496,4 +1496,33 @@ html[data-theme=dark] .laba-tag.tipis, html[data-theme=dark] .laba-warn .tipis {
 /* katalog online */
 #ktInfo .bad { color: var(--red); }
 #ktAppUrl { word-break: break-all; }
+/* statistik pengunjung katalog */
+.st-tab { display: flex; gap: 6px; }
+.st-tab button { flex: 1; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); font-weight: 600; }
+.st-tab button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.st-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 6px; }
+.st-sum div { background: #EEF2FA; border-radius: 12px; padding: 10px 8px; text-align: center; }
+.st-sum b { display: block; font-size: calc(24px * var(--fz, 1)); color: var(--navy); line-height: 1.1; }
+.st-sum span { font-size: calc(12.5px * var(--fz, 1)); color: var(--muted); }
+.st-h { margin: 16px 0 6px; font-size: calc(15px * var(--fz, 1)); }
+.st-chart { display: flex; align-items: flex-end; gap: 4px; height: 130px; padding: 4px 0 0; border-bottom: 1px solid var(--line); }
+.st-chart.rapat { gap: 2px; }
+.st-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; padding-bottom: 18px; }
+.st-col i { display: block; width: 100%; max-width: 30px; min-height: 2px; background: var(--navy2); border-radius: 4px 4px 0 0; }
+.st-col em { font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.2; }
+.st-chart.rapat .st-col em { display: none; }
+.st-col span { position: absolute; bottom: 0; font-size: 11px; color: var(--muted); }
+.st-row { padding: 6px 0; border-bottom: 1px solid #EEF1F7; }
+.st-l { display: flex; justify-content: space-between; gap: 10px; font-size: calc(14px * var(--fz, 1)); }
+.st-l span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-bar { height: 6px; border-radius: 4px; background: #EEF2FA; margin-top: 4px; overflow: hidden; }
+.st-bar i { display: block; height: 100%; background: var(--navy2); border-radius: 4px; }
+.st-row small { display: block; margin-top: 3px; color: var(--muted); font-size: calc(12.5px * var(--fz, 1)); }
+.st-warn { color: #B45309; font-weight: 600; }
+html[data-theme=dark] .st-tab button { background: #1E293B; color: #E2E8F0; border-color: #334155; }
+html[data-theme=dark] .st-tab button.on { background: #3B5BDB; border-color: #3B5BDB; color: #fff; }
+html[data-theme=dark] .st-sum div, html[data-theme=dark] .st-bar { background: #1E293B; }
+html[data-theme=dark] .st-sum b { color: #93C5FD; }
+html[data-theme=dark] .st-row { border-color: #334155; }
+html[data-theme=dark] .st-warn { color: #FBBF24; }
 #ktCard .action-row .btn[disabled] { opacity: .5; }

@@ -5,6 +5,7 @@
  *  - /img/<id>     : foto unit
  *  - /api/katalog  : GET data publik; POST terbitkan dari aplikasi (butuh kunci)
  *  - /api/katalog/img[/<id>] : daftar foto (GET) / unggah foto (PUT), butuh kunci
+ *  - /api/katalog/stat : POST catatan pengunjung anonim dari halaman katalog; GET rekap harian (butuh kunci)
  *  - /app-<kode>/   : aplikasi web (alamat rahasia, kode = 16 huruf awal hash kunci katalog). Alamat lain → /k
  * Kunci: secret KATALOG_KUNCI bila diisi di Cloudflare; kalau tidak, kunci dari terbitan pertama disimpan (hash) di KV. */
 import PAGE from './katalog.html';
@@ -67,6 +68,75 @@ function bersihkan(d) {
     units, arsip, at: new Date().toISOString(),
   };
 }
+
+// ---------- statistik pengunjung (anonim) ----------
+// Tidak ada IP, nomor, nama, atau identitas pengunjung yang disimpan. Yang dicatat cuma hitungan per hari
+// (zona WIB): kunjungan, asal (IG/TikTok/FB/WA/Google/langsung), unit dilihat, klik WA, kata dicari, filter.
+// Disimpan di Durable Object "Statistik" (SQLite, termasuk paket gratis) supaya tidak memakai jatah tulis KV katalog.
+const SUMBER = ['ig', 'tt', 'fb', 'wa', 'google', 'lain', 'langsung'];
+const BUDGET = ['lt3', '3-5', '5-8', 'gt8'];
+const MAX_STAT = 4096, MAX_EV = 40, MAX_KUNCI = 300, SIMPAN_HARI = 120;
+const hariWIB = (ms) => new Date((ms == null ? Date.now() : ms) + 7 * 3600e3).toISOString().slice(0, 10);
+const kataCari = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9 .+\-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+/** saring event dari halaman: hanya bentuk yang dikenal, sisanya dibuang */
+function saringEvent(list) {
+  const out = []; let v = 0;
+  (Array.isArray(list) ? list : []).slice(0, MAX_EV).forEach((e) => {
+    if (!e || typeof e !== 'object') return;
+    if (e.t === 'v' && !v) { v = 1; out.push({ t: 'v', s: SUMBER.includes(e.s) ? e.s : 'langsung' }); }
+    else if ((e.t === 'u' || e.t === 'w') && KODE.test(String(e.k || ''))) out.push({ t: e.t, k: String(e.k) });
+    else if (e.t === 'c') out.push({ t: 'c' });
+    else if (e.t === 'q') { const q = kataCari(e.q); if (q.length >= 2) out.push({ t: 'q', q, n0: !!e.n0 }); }
+    else if (e.t === 'f') {
+      const f = String(e.f || '');
+      if (BUDGET.includes(f)) out.push({ t: 'f', f });
+      else if (/^b:[\w .-]{1,30}$/.test(f)) out.push({ t: 'f', f: f.slice(0, 32) });
+    }
+  });
+  return out;
+}
+/** tambahkan event ke rekap satu hari */
+function rekapTambah(r, evs) {
+  const naik = (obj, k) => { if (k in obj) obj[k]++; else if (Object.keys(obj).length < MAX_KUNCI) obj[k] = 1; };
+  ['src', 'u', 'w', 'q', 'q0', 'f'].forEach((k) => { r[k] = r[k] || {}; });
+  r.v = r.v || 0; r.c = r.c || 0;
+  evs.forEach((e) => {
+    if (e.t === 'v') { r.v++; naik(r.src, e.s); }
+    else if (e.t === 'u') naik(r.u, e.k);
+    else if (e.t === 'w') naik(r.w, e.k);
+    else if (e.t === 'c') r.c++;
+    else if (e.t === 'q') naik(e.n0 ? r.q0 : r.q, e.q);
+    else if (e.t === 'f') naik(r.f, e.f);
+  });
+  return r;
+}
+/** Durable Object penyimpan rekap harian (satu instance "utama" untuk seluruh katalog) */
+export class Statistik {
+  constructor(state) { this.st = state.storage; }
+  async fetch(req) {
+    const u = new URL(req.url);
+    if (req.method === 'POST') {
+      const { hari, ev } = await req.json();
+      const key = 'd:' + hari;
+      const r = rekapTambah((await this.st.get(key)) || {}, ev);
+      await this.st.put(key, r);
+      if ((await this.st.get('bersih')) !== hari) {
+        const batas = 'd:' + hariWIB(Date.now() - SIMPAN_HARI * 864e5);
+        const lama = await this.st.list({ prefix: 'd:', end: batas });
+        if (lama.size) await this.st.delete([...lama.keys()].slice(0, 128));
+        await this.st.put('bersih', hari);
+      }
+      return new Response('{"ok":true}');
+    }
+    const n = Math.min(90, Math.max(1, parseInt(u.searchParams.get('hari'), 10) || 30));
+    const dari = 'd:' + hariWIB(Date.now() - (n - 1) * 864e5);
+    const isi = await this.st.list({ prefix: 'd:', start: dari });
+    const hasil = [];
+    isi.forEach((r, k) => hasil.push(Object.assign({ d: k.slice(2) }, r)));
+    return new Response(JSON.stringify({ hari: hasil }), { headers: { 'Content-Type': 'application/json' } });
+  }
+}
+const stub = (env) => env.STAT.get(env.STAT.idFromName('utama'));
 
 /** file yang dipakai halaman katalog (boleh dibuka siapa saja) */
 const ASET_PUBLIK = /^\/(fonts\/[\w.-]+\.woff2|img\/(logo-lb|logo-full|icon-192)\.png|robots\.txt)$/;
@@ -135,7 +205,24 @@ export default {
 
     // ---------- API ----------
     if (api) {
+      if (p === '/api/katalog/stat' && req.method === 'POST') {
+        // dari halaman katalog (sendBeacon). Selalu 204 supaya pengunjung tidak pernah melihat error.
+        if (!env.STAT) return new Response(null, { status: 204, headers: CORS });
+        const txt = await req.text();
+        if (txt.length > MAX_STAT) return new Response(null, { status: 204, headers: CORS });
+        let d; try { d = JSON.parse(txt); } catch (e) { return new Response(null, { status: 204, headers: CORS }); }
+        const ev = saringEvent(d && d.e);
+        if (ev.length) await stub(env).fetch('https://stat/catat', { method: 'POST', body: JSON.stringify({ hari: hariWIB(), ev }) });
+        return new Response(null, { status: 204, headers: CORS });
+      }
       if (!siap) return json({ error: 'Katalog belum disetel di Cloudflare (KV KATALOG belum ada).' }, 503);
+      if (p === '/api/katalog/stat' && req.method === 'GET') {
+        if (!(await cekKunci(req, env, false))) return json({ error: 'Kunci katalog salah.' }, 403);
+        if (!env.STAT) return json({ error: 'Statistik belum aktif di Cloudflare. Tunggu deploy terbaru selesai.' }, 503);
+        const n = Math.min(90, Math.max(1, parseInt(url.searchParams.get('hari'), 10) || 30));
+        const r = await stub(env).fetch('https://stat/ambil?hari=' + n);
+        return json(await r.json(), 200, { 'Cache-Control': 'no-store' });
+      }
       if (p === '/api/katalog' && req.method === 'GET') return json((await bacaData(env)) || { units: [], arsip: [] }, 200, { 'Cache-Control': 'public, max-age=30' });
       if (p === '/api/katalog' && req.method === 'POST') {
         if (!(await cekKunci(req, env, true))) return json({ error: 'Kunci katalog salah.' }, 403);
