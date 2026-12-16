@@ -368,6 +368,7 @@ body.locked { overflow: hidden; }
    ===================================================================== */
 .badge.ready { background: #DDF5E5; color: #137A3C; }
 .badge.sold { background: #FDE7EA; color: var(--red); }
+.badge.dp { background: #FDEBD3; color: #9A4F00; }
 .stok-item .sn { font-size: calc(12px * var(--fz, 1)); color: var(--muted); margin-top: 2px; font-family: monospace; }
 .item-row input[data-k=sn] { grid-column: 1 / -1; font-family: monospace; font-size: calc(14px * var(--fz, 1)); }
 .nota .snl { color: #66708F; font-size: 11.5px; font-family: monospace; }
@@ -434,6 +435,7 @@ html[data-theme=dark] .riwayat-item, html[data-theme=dark] .db-item, html[data-t
 html[data-theme=dark] .badge.g, html[data-theme=dark] .tipe-chip { background: #1E3A6E; color: #BFD3FF; }
 html[data-theme=dark] .badge.n { background: #4A2A12; color: #FDBA74; }
 html[data-theme=dark] .badge.ready, html[data-theme=dark] .wb.ok, html[data-theme=dark] .rw-st.l { background: #12391F; color: #86EFAC; }
+html[data-theme=dark] .badge.dp { background: #4A2E0C; color: #FBC67E; }
 html[data-theme=dark] .badge.sold, html[data-theme=dark] .rw-st.b { background: #4C1D27; color: #FCA5B4; }
 html[data-theme=dark] .wb.end { background: #3A2229; color: #FCA5B4; } html[data-theme=dark] .wb.none { background: #273449; color: #94A3B8; }
 html[data-theme=dark] .chip { background: #4A3A12; color: #FDE68A; }
@@ -1490,3 +1492,7 @@ html[data-theme=dark] .lok.atas { color: #7DD3FC; }
 .laba-warn .tipis { background:#FFF4E5; color:#7A4B00; }
 html[data-theme=dark] .laba-tag.rugi, html[data-theme=dark] .laba-warn .rugi { background:#3F1A1E; color:#F9B4BC; }
 html[data-theme=dark] .laba-tag.tipis, html[data-theme=dark] .laba-warn .tipis { background:#3A2E16; color:#F7D9A0; }
+
+/* katalog online */
+#ktInfo .bad { color: var(--red); }
+#ktCard .action-row .btn[disabled] { opacity: .5; }

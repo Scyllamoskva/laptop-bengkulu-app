@@ -715,6 +715,22 @@
         <div class="action-row"><button class="btn ghost" id="btnTrash" type="button">Buka Tempat Sampah</button></div>
       </details>
 
+      <details class="card form opsi-g pos-no" data-o="katalog" id="ktCard">
+        <summary><h3>🌐 Katalog Online (link buat bio IG/TikTok)</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="hint">Halaman publik berisi unit laptop yang ready, lengkap dengan foto, spek, harga, dan tombol <b>Tanya via WhatsApp</b>. Tiap unit punya link sendiri buat caption. Unit yang laku tampil <b>SOLD</b> selama 7 hari tanpa harga, plus saran unit mirip. <b>Harga modal, harga bos, dan sumber barang tidak pernah ikut.</b></p>
+        <label>Alamat katalog (Cloudflare)</label>
+        <input id="ktUrl" type="url" inputmode="url" placeholder="https://laptop-bengkulu-app.xxxx.workers.dev" autocapitalize="off" spellcheck="false">
+        <p class="hint">Ada di dashboard Cloudflare → Workers &amp; Pages → <b>laptop-bengkulu-app</b> → Visit.</p>
+        <div class="action-row">
+          <button class="btn green" id="ktTerbit" type="button">🌐 Terbitkan Katalog</button>
+          <button class="btn ghost" id="ktSalin" type="button" disabled>🔗 Salin Link</button>
+          <button class="btn ghost" id="ktBuka" type="button" disabled>Buka</button>
+        </div>
+        <label class="switch-row"><span><b>Perbarui otomatis</b><small>Setelah terbit pertama, katalog ikut berubah sendiri tiap stok laptop disimpan (butuh internet)</small></span>
+          <input type="checkbox" id="ktAuto" class="tgl" checked></label>
+        <div class="bk-info" id="ktInfo"></div>
+      </details>
+
       <details class="card form opsi-g pos-ok" data-o="sinkron" id="syncCard">
         <summary><h3>🔄 Sinkron HP ⇄ PC lewat WhatsApp</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="tanya-row"><button type="button" class="linkbtn" data-tanya="sinkron">❓ Cara pakai sinkron</button></p>

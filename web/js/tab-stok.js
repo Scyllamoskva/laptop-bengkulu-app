@@ -23,7 +23,8 @@
   // ---------- filter cepat (tombol) — select #stokFilter tetap jadi penyimpan nilai ----------
   const FILTER_KEY = 'dev_stok_filter';
   const LAMA_HARI = 30; // unit Ready lebih dari 30 hari diberi label umur
-  const FCHIPS = [['ready', 'Ready'], ['belumpost', 'Belum diposting'], ['bos', '🏪 Toko bos'], ['cekbos', 'Perlu dicek'], ['lama', '⏳ Lama belum laku'], ['terjual', 'Terjual'], ['arsip', 'Arsip'], ['semua', 'Semua']];
+  const FCHIPS = [['ready', 'Ready'], ['belumpost', 'Belum diposting'], ['bos', '🏪 Toko bos'], ['cekbos', 'Perlu dicek'], ['lama', '⏳ Lama belum laku'], ['dipesan', '📌 Dipesan (DP)'], ['terjual', 'Terjual'], ['arsip', 'Arsip'], ['semua', 'Semua']];
+  if (![...filter.options].some((o) => o.value === 'dipesan')) filter.insertAdjacentHTML('beforeend', '<option value="dipesan">Dipesan (DP)</option>');
   if (![...filter.options].some((o) => o.value === 'lama')) filter.insertAdjacentHTML('beforeend', `<option value="lama">Ready lebih dari ${LAMA_HARI} hari</option>`);
   { const f0 = Store.LS.get(FILTER_KEY, 'ready'); if (FCHIPS.some(([k]) => k === f0)) filter.value = f0; }
   $('#stokFChips').addEventListener('click', (e) => {
@@ -47,6 +48,7 @@
     if (f === 'bos' && !(App.StokBos.diBos(it) && App.tersedia(it))) return false;
     if (f === 'cekbos' && !App.StokBos.perluCek(it)) return false;
     if (f === 'lama' && !isLama(it)) return false;
+    if (f === 'dipesan' && !(App.tersedia(it) && it.dipesanAt)) return false;
     if (f === 'semua' && arsip && !q) return false; // arsip tetap ikut bila sedang mencari (mis. SN lama)
     return true;
   }
@@ -244,7 +246,7 @@
       <p class="hint" id="bmPrev"></p>
       <div class="grid2">
         <div><label>Garansi</label><select id="bmGar"><option value="">Tidak diubah</option><option value="1">Garansi 1 Bulan</option><option value="3">Garansi 3 Bulan</option><option value="non">Non Garansi</option></select></div>
-        <div><label>Status${nLaptop < items.length ? ' (laptop saja)' : ''}</label><select id="bmSt" ${nLaptop ? '' : 'disabled'}><option value="">Tidak diubah</option><option value="ready">READY</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
+        <div><label>Status${nLaptop < items.length ? ' (laptop saja)' : ''}</label><select id="bmSt" ${nLaptop ? '' : 'disabled'}><option value="">Tidak diubah</option><option value="ready">READY</option><option value="dipesan">DIPESAN (DP)</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
       </div>
       <div class="grid2">
         <div><label>Brand</label><input id="bmBrand" type="text" placeholder="kosong = tidak diubah"></div>
@@ -283,7 +285,7 @@
           const before = JSON.stringify(it);
           it.harga = newPrice(Number(it.harga) || 0);
           if (gar) it.garansi = gar;
-          if (st && App.kat(it) === 'laptop') it.status = st;
+          if (st && App.kat(it) === 'laptop') { it.status = st === 'terjual' ? 'terjual' : 'ready'; if (st === 'dipesan') { if (!it.dipesanAt) it.dipesanAt = now; } else delete it.dipesanAt; }
           if (brand) it.brand = brand;
           if (fav === '1') it.favorit = true; else if (fav === '0') delete it.favorit;
           if (lok === 'bos') it.lokasi = 'bos'; else if (lok === 'sendiri') { delete it.lokasi; delete it.cekAt; }
@@ -382,7 +384,8 @@
       const q = Number(it.qty) || 0;
       return `<span class="badge ${q > 0 ? 'qty' : 'sold'}">Qty ${q}${q > 0 ? '' : ' • HABIS'}</span>`;
     }
-    return it.status === 'terjual' ? '<span class="badge sold">TERJUAL</span>' : '<span class="badge ready">READY</span>';
+    if (it.status === 'terjual') return '<span class="badge sold">TERJUAL</span>';
+    return it.dipesanAt ? `<span class="badge dp" title="Dipesan ${tglPendek(it.dipesanAt)}">DIPESAN</span>` : '<span class="badge ready">READY</span>';
   }
 
   async function render() {
@@ -564,6 +567,8 @@
       ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota', 'pos-no') : ''}
       ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
       ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
+      ${k === 'laptop' && it.status !== 'terjual' ? row('dp', 'status', it.dipesanAt ? 'Batalkan pesanan (DP)' : 'Tandai dipesan (DP)') : ''}
+      ${App.Katalog && App.Katalog.linkUnit(it) ? row('klink', 'teks', 'Salin link unit di katalog') : ''}
       ${k === 'laptop' && it.status !== 'terjual' ? row('posted', 'ready', it.diposting ? `Batalkan tanda diposting (${App.postTgl(it)})` : 'Tandai sudah diposting') : ''}
       ${row('riwayat', 'riwayat', 'Riwayat unit')}
       ${row('teks', 'teks', 'Teks Jualan (WA / caption / marketplace)')}
@@ -616,7 +621,7 @@
       </div>
       <div class="grid2">
         <div><label>Serial Number (SN)</label><div class="sn-row"><input id="eSn" type="text" value="${esc(it.sn || '')}" placeholder="opsional" autocapitalize="characters"><label class="cari-btn" title="Scan SN dari foto">📷<input id="eSnScan" type="file" accept="image/*" hidden></label></div></div>
-        <div class="k-laptop"><label>Status Unit</label><select id="eStatus"><option value="ready">READY</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
+        <div class="k-laptop"><label>Status Unit</label><select id="eStatus"><option value="ready">READY</option><option value="dipesan">DIPESAN (DP)</option><option value="terjual">TERJUAL (SOLD)</option></select></div>
         <div class="k-qty"><label>Stok (Qty)</label><input id="eQty" type="number" min="0" value="${Number(it.qty) || 0}"></div>
       </div>
       <div class="grid2">
@@ -808,7 +813,7 @@
       };
       lokEl.addEventListener('change', lokUpd); lokUpd();
       let dupConfirm = null, histConfirm = null, labaConfirm = null;
-      root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : 'ready';
+      root.querySelector('#eStatus').value = it.status === 'terjual' ? 'terjual' : it.dipesanAt ? 'dipesan' : 'ready';
       const setKat = (k) => {
         it.kategori = k;
         root.querySelectorAll('#eKat button').forEach((b) => b.classList.toggle('active', b.dataset.k === k));
@@ -924,8 +929,12 @@
           tglMasuk: root.querySelector('#eMasuk').value || tglMasukOf(it),
           specs: k === 'part' ? [] : it.specs.filter((s) => (s.value || '').trim()).map((s) => ({ label: s.label, value: s.value, icon: s.icon && ICONS.SPEC[s.icon] ? s.icon : App.iconFor(s.label, s.value) })),
         });
-        if (k === 'laptop') { it.status = root.querySelector('#eStatus').value; delete it.qty; }
-        else { it.qty = Math.max(0, parseInt(root.querySelector('#eQty').value, 10) || 0); delete it.status; }
+        if (k === 'laptop') {
+          const st = root.querySelector('#eStatus').value;
+          it.status = st === 'terjual' ? 'terjual' : 'ready';
+          if (st === 'dipesan') { if (!it.dipesanAt) it.dipesanAt = Date.now(); } else delete it.dipesanAt;
+          delete it.qty;
+        } else { it.qty = Math.max(0, parseInt(root.querySelector('#eQty').value, 10) || 0); delete it.status; delete it.dipesanAt; }
         const brand = root.querySelector('#eBrand').value.trim();
         if (brand) it.brand = brand; else delete it.brand;
         if (lokEl.value === 'bos') {
@@ -1019,6 +1028,13 @@
         break;
       }
       case 'riwayat': App.StokPlus.riwayatSheet(it); break;
+      case 'dp':
+        if (it.status === 'terjual') break;
+        if (it.dipesanAt) delete it.dipesanAt; else it.dipesanAt = Date.now();
+        App.Stok.upsert(it); render(); document.dispatchEvent(new CustomEvent('stokchange'));
+        toast(it.dipesanAt ? '📌 Ditandai dipesan (DP). Di katalog tampil DIPESAN' : 'Pesanan dibatalkan, unit kembali READY');
+        break;
+      case 'klink': { const l = App.Katalog.linkUnit(it); if (l) App.Katalog.salin(l, 'Link unit disalin, tempel di caption / chat'); break; }
       case 'teks': App.Promo.teksSheet([it]); break;
       case 'bukti': App.openWA(App.StokPlus.buktiBeliText(it), (it.sumber && it.sumber.wa) || ''); break;
       case 'foto': {
@@ -1042,7 +1058,7 @@
         break;
       case 'dup': {
         // foto memakai key yang sama (hash isi foto), jadi tidak disalin ulang
-        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit; delete copy.diposting; delete copy.posterSimpan;
+        const copy = JSON.parse(JSON.stringify(it)); copy.id = Store.uid(); copy.sn = ''; delete copy.created; delete copy.tglMasuk; delete copy.terjualAt; delete copy.favorit; delete copy.diposting; delete copy.posterSimpan; delete copy.dipesanAt;
         if (App.kat(copy) === 'laptop') copy.status = 'ready';
         App.Stok.upsert(copy);
         render(); toast('Barang diduplikat'); break;

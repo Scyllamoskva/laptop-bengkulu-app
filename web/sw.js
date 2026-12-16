@@ -17,6 +17,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API AI & domain luar: langsung ke jaringan, tidak disentuh
+  if (/^\/(k\/?$|katalog|u\/|api\/|img\/ph_)/.test(url.pathname)) return; // katalog online: selalu dari server
   e.respondWith(
     fetch(req).then((res) => {
       if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }

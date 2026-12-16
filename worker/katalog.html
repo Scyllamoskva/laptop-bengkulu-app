@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A2472">
+<!--OG-->
+<link rel="icon" href="/img/icon-192.png">
+<link rel="preload" href="/fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(/fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+:root{--navy:#0A2472;--navy2:#13318F;--red:#D90429;--green:#1FA855;--wa:#1DA851;--org:#E8820C;--bg:#EEF2FA;--line:#D6DDEE;--text:#15183A;--muted:#66708F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px}
+a{color:inherit}
+button,input{font:inherit}
+.top{background:var(--navy);color:#fff;padding:14px 14px 12px}
+.top-in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top img{width:52px;height:40px;object-fit:contain;flex:none}
+.top h1{margin:0;font:700 22px/1.1 'Barlow Condensed','Barlow',sans-serif;letter-spacing:.3px}
+.top p{margin:2px 0 0;font-size:13.5px;opacity:.85}
+.sos{max-width:960px;margin:10px auto 0;display:flex;gap:8px;flex-wrap:wrap}
+.sos a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);text-decoration:none;font-weight:600;font-size:14px}
+.sos a.wa{background:var(--wa)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6px;border-bottom:1px solid var(--line)}
+.bar-in{max-width:960px;margin:0 auto}
+.cari{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;outline:none}
+.cari:focus{border-color:var(--navy2)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;color:var(--text);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+main{max-width:960px;margin:0 auto;padding:12px}
+.info{color:var(--muted);font-size:14px;margin:0 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(10,36,114,.08);cursor:pointer;display:flex;flex-direction:column;border:0;padding:0;text-align:left;color:inherit}
+.card .ph{position:relative;aspect-ratio:1/1;background:#E4E9F5}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph .nofoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;opacity:.35}
+.badge{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:7px;font:700 13px/1.3 'Barlow Condensed','Barlow',sans-serif;letter-spacing:.5px;color:#fff}
+.badge.sold{background:var(--red)}
+.badge.dp{background:var(--org)}
+.badge.promo{background:var(--red);left:auto;right:8px}
+.card .tx{padding:9px 10px 11px}
+.card h2{margin:0;font-size:15px;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .sp{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.harga{margin-top:6px;font:700 17px/1.1 'Barlow Condensed','Barlow',sans-serif;color:var(--red)}
+.harga s{display:block;font:500 12.5px 'Barlow',sans-serif;color:var(--muted)}
+.harga.laku{color:var(--muted);font-size:15px}
+.card.sold .ph img{filter:grayscale(1);opacity:.55}
+.card.sold h2,.card.sold .sp{opacity:.6}
+.kosong{text-align:center;color:var(--muted);padding:40px 10px}
+footer{max-width:960px;margin:0 auto;padding:18px 12px 40px;color:var(--muted);font-size:13px;text-align:center}
+/* detail */
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(10,20,50,.55)}
+.sheet.on{display:block}
+.box{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(min-width:720px){.box{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3vh;border-radius:18px;max-height:94vh}}
+.tutup{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:8px;margin-bottom:-52px;pointer-events:none}
+.tutup button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
+.foto{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#E4E9F5;scrollbar-width:none}
+.foto::-webkit-scrollbar{display:none}
+.foto img{flex:none;width:100%;aspect-ratio:1/1;object-fit:contain;scroll-snap-align:center;background:#E4E9F5}
+.foto.sold img{filter:grayscale(1);opacity:.6}
+.dots{text-align:center;color:var(--muted);font-size:12.5px;padding:4px 0 0}
+.isi{padding:10px 16px}
+.isi h2{margin:6px 0 2px;font-size:21px;line-height:1.2}
+.isi .sp{color:var(--muted);margin:0 0 6px}
+.isi .harga{font-size:26px}
+.isi .harga s{font-size:14px}
+.tag{display:inline-block;margin:6px 6px 0 0;padding:4px 10px;border-radius:999px;background:#EEF2FA;font-size:13.5px;font-weight:600}
+.tag.dp{background:#FDEBD3;color:#8A4A00}
+.tag.sold{background:#FDE0E5;color:#9B0320}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14.5px}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--muted);width:38%}
+.desk{white-space:pre-line;font-size:14.5px;line-height:1.45;margin-top:12px}
+.laku{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FDE0E5;color:#7A0218;font-weight:600}
+.dpinfo{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FDEBD3;color:#6B3A00;font-weight:600}
+.mirip h3{margin:18px 0 8px;font-size:16px}
+.aksi{position:fixed;left:0;right:0;bottom:0;z-index:21;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.sheet.on ~ .aksi{display:flex}
+@media(min-width:720px){.aksi{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3vh;border-radius:0 0 18px 18px}}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 12px;border-radius:12px;border:0;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.sec{flex:none;background:#EEF2FA;color:var(--navy)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15183A;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img src="/img/logo-lb.png" alt="" onerror="this.style.display='none'">
+    <div><h1 id="namaToko">Laptop Bengkulu</h1><p id="subToko">Katalog laptop ready</p></div>
+  </div>
+  <div class="sos" id="sos"></div>
+</header>
+<div class="bar"><div class="bar-in">
+  <input id="cari" class="cari" type="search" placeholder="Cari merek, prosesor, RAM…" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</div></div>
+<main>
+  <p class="info" id="info"></p>
+  <div class="grid" id="grid"></div>
+</main>
+<footer id="foot"></footer>
+<div class="sheet" id="sheet"><div class="box" id="box"></div></div>
+<div class="aksi" id="aksi"></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var BOOT = /*BOOT*/null;
+  var D = (BOOT && BOOT.data) || { toko: {}, units: [], arsip: [] };
+  var T = D.toko || {};
+  var units = D.units || [];
+  var arsip = D.arsip || [];
+  var byKode = {};
+  units.forEach(function (u) { byKode[u.kode] = u; });
+  var NAMA = T.nama || 'Laptop Bengkulu';
+  var WA = T.wa || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
+  var link = function (u) { return location.origin + '/u/' + u.kode; };
+  var waUrl = function (teks) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(teks); };
+  var toast = function (m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200); };
+
+  // ---------- header ----------
+  $('namaToko').textContent = NAMA;
+  var nReady = units.filter(function (u) { return u.status !== 'sold'; }).length;
+  $('subToko').textContent = nReady ? nReady + ' unit siap. Pilih unitnya, langsung tanya via WhatsApp.' : 'Katalog laptop';
+  var sos = [];
+  if (WA) sos.push('<a class="wa" href="' + waUrl('Halo ' + NAMA + ', saya mau tanya laptop.') + '" target="_blank" rel="noopener">💬 WhatsApp' + (T.waTampil ? ' ' + esc(T.waTampil) : '') + '</a>');
+  if (T.ig) sos.push('<a href="https://instagram.com/' + encodeURIComponent(T.ig) + '" target="_blank" rel="noopener">📷 ' + esc(T.ig) + '</a>');
+  if (T.tiktok) sos.push('<a href="https://www.tiktok.com/@' + encodeURIComponent(T.tiktok) + '" target="_blank" rel="noopener">🎵 ' + esc(T.tiktok) + '</a>');
+  $('sos').innerHTML = sos.join('');
+  if (D.at) {
+    var d = new Date(D.at);
+    $('foot').textContent = 'Stok diperbarui ' + d.toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '. Harga & ketersediaan bisa berubah, pastikan lewat WhatsApp.';
+  }
+
+  // ---------- filter ----------
+  var CHIPS = [
+    { k: 'all', l: 'Semua' }, { k: 'lt3', l: '< 3 jt', f: function (h) { return h < 3e6; } },
+    { k: '3-5', l: '3–5 jt', f: function (h) { return h >= 3e6 && h <= 5e6; } },
+    { k: '5-8', l: '5–8 jt', f: function (h) { return h > 5e6 && h <= 8e6; } },
+    { k: 'gt8', l: '> 8 jt', f: function (h) { return h > 8e6; } },
+  ];
+  var brands = {};
+  units.forEach(function (u) { if (u.brand && u.status !== 'sold') brands[u.brand] = (brands[u.brand] || 0) + 1; });
+  Object.keys(brands).sort(function (a, b) { return brands[b] - brands[a]; }).slice(0, 8).forEach(function (b) { CHIPS.push({ k: 'b:' + b, l: b, b: b }); });
+  var chip = 'all';
+  var renderChips = function () {
+    $('chips').innerHTML = CHIPS.map(function (c) { return '<button class="chip' + (c.k === chip ? ' on' : '') + '" data-k="' + esc(c.k) + '">' + esc(c.l) + '</button>'; }).join('');
+  };
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; chip = b.dataset.k; renderChips(); render(); });
+  $('cari').addEventListener('input', function () { render(); });
+
+  var img = function (id) { return '/img/' + id; };
+  var cardHTML = function (u) {
+    var sold = u.status === 'sold';
+    var ph = u.imgs && u.imgs[0] ? '<img loading="lazy" src="' + img(u.imgs[0]) + '" alt="' + esc(u.nama) + '">' : '<span class="nofoto">💻</span>';
+    var badge = sold ? '<span class="badge sold">SOLD</span>' : u.status === 'dipesan' ? '<span class="badge dp">DIPESAN</span>' : '';
+    if (!sold && u.promo) badge += '<span class="badge promo">' + esc(u.promo) + '</span>';
+    var harga = sold ? '<div class="harga laku">Udah laku</div>' : u.harga ? '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>' : '<div class="harga laku">Tanya harga</div>';
+    return '<button class="card' + (sold ? ' sold' : '') + '" data-kode="' + esc(u.kode) + '"><div class="ph">' + ph + badge + '</div><div class="tx"><h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '') + harga + '</div></button>';
+  };
+  var teksCari = function (u) { return [u.nama, u.spek, u.brand, (u.specs || []).map(function (s) { return s.value; }).join(' ')].join(' ').toLowerCase(); };
+  var render = function () {
+    var q = $('cari').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var c = CHIPS.filter(function (x) { return x.k === chip; })[0] || CHIPS[0];
+    var list = units.filter(function (u) {
+      if (c.b && u.brand !== c.b) return false;
+      if (c.f && (u.status === 'sold' || !u.harga || !c.f(u.harga))) return false;
+      if (q.length) { var t = teksCari(u); for (var i = 0; i < q.length; i++) if (t.indexOf(q[i]) < 0) return false; }
+      return true;
+    });
+    var rank = { ready: 0, dipesan: 1, sold: 2 };
+    list.sort(function (a, b) { return (rank[a.status] - rank[b.status]) || ((a.harga || 0) - (b.harga || 0)); });
+    var nr = list.filter(function (u) { return u.status !== 'sold'; }).length;
+    $('info').textContent = units.length ? nr + ' unit tersedia' + (list.length > nr ? ', ' + (list.length - nr) + ' baru laku' : '') : '';
+    $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="kosong" style="grid-column:1/-1">' + (units.length ? 'Belum ada unit yang cocok. Coba kata lain, atau tanya langsung via WhatsApp.' : 'Katalog sedang disiapkan. Tanya stok terbaru via WhatsApp ya.') + '</div>';
+  };
+  $('grid').addEventListener('click', function (e) { var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true); });
+
+  // ---------- detail ----------
+  var miripHTML = function (kodes) {
+    var m = (kodes || []).map(function (k) { return byKode[k]; }).filter(function (u) { return u && u.status !== 'sold'; });
+    if (!m.length) return '';
+    return '<div class="mirip"><h3>Unit mirip yang masih ada</h3><div class="grid">' + m.map(cardHTML).join('') + '</div></div>';
+  };
+  var aksi = function (html) { $('aksi').innerHTML = html; };
+  var tombolBagi = '<button class="btn sec" id="bagi" aria-label="Bagikan">🔗</button>';
+  var buka = function (kode, push) {
+    var u = byKode[kode];
+    var a = !u ? arsip.filter(function (x) { return x.kode === kode; })[0] : null;
+    var h = '<div class="tutup"><button id="tutup" aria-label="Tutup">×</button></div>';
+    if (u) {
+      var sold = u.status === 'sold';
+      var imgs = (u.imgs || []);
+      h += imgs.length ? '<div class="foto' + (sold ? ' sold' : '') + '" id="foto">' + imgs.map(function (x) { return '<img src="' + img(x) + '" alt="' + esc(u.nama) + '">'; }).join('') + '</div>' + (imgs.length > 1 ? '<div class="dots" id="dots">1 / ' + imgs.length + ' · geser buat foto lain</div>' : '') : '';
+      h += '<div class="isi">';
+      if (sold) h += '<span class="tag sold">SOLD</span>'; else if (u.status === 'dipesan') h += '<span class="tag dp">DIPESAN (DP)</span>';
+      if (u.garansi) h += '<span class="tag">🛡️ Garansi ' + esc(u.garansi) + '</span>';
+      h += '<h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '');
+      if (!sold && u.harga) h += '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>';
+      if (sold) h += '<div class="laku">Unit ini udah laku. Cek unit mirip di bawah, atau minta dicariin yang serupa.</div>';
+      if (u.status === 'dipesan') h += '<div class="dpinfo">Unit ini lagi dipesan orang (sudah DP). Kalau batal, bisa jadi milik kamu. Tanya dulu via WhatsApp.</div>';
+      if (u.specs && u.specs.length) h += '<table>' + u.specs.map(function (s) { return '<tr><td>' + esc(s.label) + '</td><td>' + esc(s.value) + '</td></tr>'; }).join('') + '</table>';
+      if (u.deskripsi && !sold) h += '<div class="desk">' + esc(u.deskripsi) + '</div>';
+      h += miripHTML(u.mirip) + '</div>';
+      var pesan = sold
+        ? 'Halo ' + NAMA + ', unit ' + u.nama + ' (kode ' + u.kode + ') udah laku. Ada yang mirip?' + (u.spek ? '\nSpek yang saya cari: ' + u.spek : '')
+        : 'Halo ' + NAMA + ', saya mau tanya unit ini:\n' + u.nama + (u.spek ? '\n' + u.spek : '') + (u.harga ? '\n' + rp(u.harga) : '') + '\nKode: ' + u.kode + '\n' + link(u);
+      aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl(pesan) + '">💬 ' + (sold ? 'Cariin yang mirip' : u.status === 'dipesan' ? 'Tanya antrean' : 'Tanya via WhatsApp') + '</a>' + tombolBagi : tombolBagi);
+    } else {
+      h += '<div class="isi" style="padding-top:56px"><h2>' + esc(a ? a.nama : 'Unit ini') + '</h2><div class="laku">' + (a ? 'Unit ini udah laku.' : 'Unit ini udah gak tersedia.') + ' Tenang, stok baru masuk terus. Lihat unit lain di katalog, atau minta dicariin yang serupa.</div>' + miripHTML(a && a.mirip) + '</div>';
+      aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl('Halo ' + NAMA + ', saya lihat ' + (a ? a.nama : 'unit kode ' + kode) + ' di katalog tapi udah gak ada. Ada yang mirip?') + '">💬 Cariin yang mirip</a>' : '');
+    }
+    $('box').innerHTML = h;
+    $('box').scrollTop = 0;
+    $('sheet').classList.add('on');
+    document.body.style.overflow = 'hidden';
+    if (push && location.pathname !== '/u/' + kode) history.pushState({ kode: kode }, '', '/u/' + kode);
+    var f = $('foto');
+    if (f && $('dots')) f.addEventListener('scroll', function () { var i = Math.round(f.scrollLeft / f.clientWidth); $('dots').textContent = (i + 1) + ' / ' + f.children.length + ' · geser buat foto lain'; });
+    var bg = $('bagi');
+    if (bg) bg.onclick = function () {
+      var url = location.origin + '/u/' + kode;
+      if (navigator.share) navigator.share({ title: u ? u.nama : NAMA, url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link disalin'); });
+      else prompt('Salin link:', url);
+    };
+  };
+  var tutup = function (pop) {
+    $('sheet').classList.remove('on');
+    document.body.style.overflow = '';
+    aksi('');
+    if (!pop && /^\/u\//.test(location.pathname)) {
+      if (history.state && history.state.kode) history.back(); else history.replaceState(null, '', '/k');
+    }
+  };
+  $('sheet').addEventListener('click', function (e) {
+    if (e.target.id === 'sheet' || e.target.id === 'tutup') { tutup(false); return; }
+    var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('sheet').classList.contains('on')) tutup(false); });
+  window.addEventListener('popstate', function () {
+    var m = location.pathname.match(/^\/u\/([a-z0-9]+)/);
+    if (m) buka(m[1], false); else tutup(true);
+  });
+
+  renderChips();
+  render();
+  if (BOOT && BOOT.fokus) buka(BOOT.fokus, false);
+})();
+</script>
+</body>
+</html>

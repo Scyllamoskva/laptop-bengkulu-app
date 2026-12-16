@@ -260,7 +260,7 @@
       item.updated = Date.now();
       if (!before || item.created == null) item.created = (before && before.created) || Date.now();
       // waktu terjual (dipakai Arsip Terjual): dicatat saat status berubah ke terjual, dihapus saat kembali READY
-      if (item.status === 'terjual') { if (!item.terjualAt) item.terjualAt = before && before.status === 'terjual' && before.terjualAt ? before.terjualAt : Date.now(); }
+      if (item.status === 'terjual') { delete item.dipesanAt; if (!item.terjualAt) item.terjualAt = before && before.status === 'terjual' && before.terjualAt ? before.terjualAt : Date.now(); }
       else { delete item.terjualAt; delete item.lakuDi; } // lakuDi: 'bos' = laku di toko bos, 'sendiri' = Aldi yang jual
       Store.Laptops.put(item);
       if (!(opt && opt.silent)) Changes.log('laptop', item.id, titleOf(item), before && !before.deletedAt ? before : null, item);

@@ -173,8 +173,8 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
   // RIWAYAT UNIT: masuk, perubahan (perangkat ini), nota, terjual
   // =====================================================================
   const tgl = (v) => { const d = new Date(v); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-  const LBL = { harga: 'Harga jual', hargaModal: 'Modal', hargaMin: 'Harga terendah', hargaBos: 'Harga toko bos', potonganBos: 'Potongan dari bos', status: 'Status', qty: 'Qty', garansi: 'Garansi', sn: 'SN', nama: 'Nama', kondisi: 'Kondisi', deletedAt: 'Dihapus', favorit: 'Favorit', tglMasuk: 'Tgl masuk', brand: 'Brand' };
-  const fv = (f, v) => (v == null || v === '' ? '–' : /harga|modal|potongan/i.test(f) ? rp(v) : f === 'status' ? (v === 'terjual' ? 'TERJUAL' : 'READY') : f === 'garansi' ? App.garansiLabel(v) : typeof v === 'object' ? '…' : String(v));
+  const LBL = { harga: 'Harga jual', hargaModal: 'Modal', hargaMin: 'Harga terendah', hargaBos: 'Harga toko bos', potonganBos: 'Potongan dari bos', status: 'Status', qty: 'Qty', garansi: 'Garansi', sn: 'SN', nama: 'Nama', kondisi: 'Kondisi', deletedAt: 'Dihapus', favorit: 'Favorit', tglMasuk: 'Tgl masuk', brand: 'Brand', dipesanAt: 'Dipesan (DP)' };
+  const fv = (f, v) => (v == null || v === '' ? '–' : /harga|modal|potongan/i.test(f) ? rp(v) : f === 'status' ? (v === 'terjual' ? 'TERJUAL' : 'READY') : f === 'dipesanAt' ? tgl(v) : f === 'garansi' ? App.garansiLabel(v) : typeof v === 'object' ? '…' : String(v));
   function riwayatSheet(it) {
     const ev = [];
     const masuk = it.tglMasuk ? new Date(it.tglMasuk + 'T08:00:00').getTime() : it.created;
