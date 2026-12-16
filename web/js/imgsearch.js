@@ -129,6 +129,7 @@
     const $ = (s) => wrap.querySelector(s);
     $('.sheet-x').addEventListener('click', close);
     wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+    if (App.tarikTutup) App.tarikTutup(wrap, close);
     const msg = (t, bad) => { $('#isrMsg').textContent = t || ''; $('#isrMsg').classList.toggle('bad', !!bad); };
     const showFb = () => { $('#isrFb').hidden = false; };
     const pick = async (dataUrl) => { close(); await opts.onPick(dataUrl); };

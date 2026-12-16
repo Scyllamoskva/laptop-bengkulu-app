@@ -20,8 +20,54 @@
     wrap.querySelector('.sheet-x').addEventListener('click', close);
     wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
     openSheet = wrap;
+    tarikTutup(wrap);
     if (onMount) onMount(opt ? wrap.querySelector('.sheet') : wrap.querySelector('.sheet-body'), close);
     return close;
+  }
+  /** tarik lembar ke bawah buat nutup: dari judul kapan aja, dari isi kalau isinya lagi di paling atas */
+  function tarikTutup(wrap, tutupFn) {
+    const sh = wrap.querySelector('.sheet');
+    const body = wrap.querySelector('.sheet-body');
+    const head = wrap.querySelector('.sheet-head');
+    head.insertAdjacentHTML('beforebegin', '<div class="sheet-grip" aria-hidden="true"></div>');
+    const KETIK = 'input, textarea, select, [contenteditable], .no-tarik';
+    let y0 = 0, x0 = 0, dy = 0, mode = '', yA = 0, tA = 0, v = 0, dariJudul = false;
+    const atur = (d) => {
+      sh.style.transform = d ? `translateY(${d}px)` : '';
+      wrap.style.background = d ? `rgba(10,20,50,${(0.5 * Math.max(0, 1 - d / Math.max(300, sh.offsetHeight))).toFixed(3)})` : '';
+    };
+    sh.addEventListener('touchstart', (e) => {
+      mode = '';
+      if (e.touches.length !== 1) { mode = 'x'; return; }
+      const t = e.target;
+      dariJudul = !!t.closest('.sheet-head, .sheet-grip') && !t.closest('button');
+      const diIsi = body.contains(t) && body.scrollTop <= 0 && !t.closest(KETIK);
+      if (!dariJudul && !diIsi) { mode = 'x'; return; }
+      y0 = yA = e.touches[0].clientY; x0 = e.touches[0].clientX; tA = Date.now(); dy = 0; v = 0;
+    }, { passive: true });
+    sh.addEventListener('touchmove', (e) => {
+      if (mode === 'x' || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY, d = y - y0, dx = e.touches[0].clientX - x0;
+      if (!mode) {
+        if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;
+        if (d <= 0 || Math.abs(dx) > Math.abs(d) || (!dariJudul && body.scrollTop > 0)) { mode = 'x'; return; }
+        mode = 'tarik'; sh.classList.add('ditarik');
+      }
+      if (e.cancelable) e.preventDefault();
+      const now = Date.now(); if (now > tA) { v = (y - yA) / (now - tA); yA = y; tA = now; }
+      dy = Math.max(0, d); atur(dy);
+    }, { passive: false });
+    const lepas = () => {
+      if (mode !== 'tarik') { mode = ''; return; }
+      mode = ''; sh.classList.remove('ditarik');
+      if (Date.now() - tA > 100) v = 0; // udah berhenti dulu sebelum dilepas: bukan sentilan
+      if (dy > Math.min(140, sh.offsetHeight * 0.25) || (v > 0.6 && dy > 40)) {
+        atur(sh.offsetHeight + 40);
+        setTimeout(() => { if (tutupFn) tutupFn(); else if (openSheet === wrap) closeSheet(); }, 180);
+      } else atur(0);
+    };
+    sh.addEventListener('touchend', lepas);
+    sh.addEventListener('touchcancel', lepas);
   }
   function closeSheet() {
     if (openSheet) { openSheet.remove(); openSheet = null; document.body.classList.remove('noscroll'); return true; }
@@ -616,5 +662,5 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
   }
   /** peringatan modal hanya untuk pemilik (bukan saat modal disembunyikan / Mode Posting) */
   const lihatModal = () => !document.body.classList.contains('hide-modal') && !(App.modePosting && App.modePosting());
-  Object.assign(App, { cekLaba, lihatModal, PROMPT_BROSUR: PROMPTS.brosur, readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
+  Object.assign(App, { tarikTutup, cekLaba, lihatModal, PROMPT_BROSUR: PROMPTS.brosur, readPhotoAI: readPhoto, askAI, parseTable, parseTanggal, miripKey, stokDupSN, stokMirip, normKey, sheet, closeSheet, iconFor, normStok, normCctv, normSpecs, parseJSONList, parseGaransi, importBox, AIKeys, isGeminiKey, isGroqKey, GROQ_DEFAULT_MODEL });
 })();

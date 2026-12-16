@@ -1605,3 +1605,11 @@ html[data-theme=dark] .ops-kat .chip.on { background: #1D4ED8; }
 .tk-mirip em { font-style: normal; font-size: 11px; background: #E5E7EB; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
 html[data-theme=dark] .tk-hasil { background: #16233F; }
 html[data-theme=dark] .tk-mirip em { background: #334155; }
+
+/* tarik lembar ke bawah buat nutup */
+.sheet { transition: transform .18s ease; }
+.sheet.ditarik { transition: none; }
+.sheet-wrap { transition: background .18s ease; }
+.sheet-grip { flex: none; width: 40px; height: 4px; border-radius: 4px; background: #C9D1E3; margin: 8px auto -4px; }
+html[data-theme=dark] .sheet-grip { background: #475569; }
+@media (min-width: 900px) { .sheet-grip { display: none; } }

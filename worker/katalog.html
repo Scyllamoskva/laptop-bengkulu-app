@@ -6,6 +6,14 @@
 <meta name="theme-color" content="#0A2472">
 <!--OG-->
 <link rel="icon" href="/img/icon-192.png">
+<script>
+/* tema gelap: pilihan pembeli (tombol 🌙) diingat; kalau belum pernah milih, ikut setelan HP */
+(function () {
+  var pilih = ''; try { pilih = localStorage.getItem('lb_kt_tema') || ''; } catch (e) {}
+  var hp = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  if (pilih === 'gelap' || (pilih !== 'terang' && hp)) document.documentElement.className += ' gelap';
+})();
+</script>
 <link rel="preload" href="/fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
@@ -91,6 +99,9 @@ footer{max-width:960px;margin:0 auto;padding:16px 12px 96px;color:var(--muted);f
 .tutup{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:8px;margin-bottom:-56px;pointer-events:none}
 .tutup button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(21,24,58,.6);color:#fff;font-size:22px;line-height:1;cursor:pointer}
 .pegang{width:40px;height:4px;border-radius:4px;background:#C9D1E3;margin:8px auto 0}
+.sheet.tarik .box,.sheet.tarik ~ .aksi{transition:none}
+.box.balik{transition:bottom .2s ease}
+.aksi.balik{transition:opacity .2s ease}
 .foto{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#fff;scrollbar-width:none;margin-top:6px}
 .foto::-webkit-scrollbar{display:none}
 .foto img{flex:none;width:100%;aspect-ratio:4/3;object-fit:contain;scroll-snap-align:center;background:#fff}
@@ -143,6 +154,33 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
 .bpk button{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15183A;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+/* ---------- tema gelap ---------- */
+html.gelap{color-scheme:dark;--bg:#0D1324;--line:#273150;--text:#E7EAF3;--muted:#98A1BC;--soft:#1C2540;--card:#151D33;--navy-tx:#A9BCFF}
+html.gelap .cari,html.gelap .chip,html.gelap .card,html.gelap .kosong button,html.gelap .box,html.gelap .aksi,html.gelap .bantu,html.gelap .opsi button,html.gelap .bpk button{background:var(--card)}
+html.gelap .chip.on,html.gelap .chip.lk,html.gelap .opsi button.on{background:#2F4BB8;border-color:#2F4BB8;color:#fff}
+html.gelap .cari:focus{border-color:#4E6BD9;box-shadow:0 0 0 3px rgba(78,107,217,.25)}
+html.gelap .card{box-shadow:0 1px 3px rgba(0,0,0,.4)}
+html.gelap .card .ph,html.gelap .foto,html.gelap .foto img{background:#fff}
+html.gelap .card .ph{border-bottom-color:var(--line)}
+html.gelap .isi{border-top-color:var(--line)}
+html.gelap .pegang{background:#3A4566}
+html.gelap .dots i{background:#3A4566}
+html.gelap .dots i.on{background:var(--navy-tx)}
+html.gelap .urut,html.gelap .bantu b,html.gelap .card .ck,html.gelap .bantu .pan,html.gelap .btn.sec{color:var(--navy-tx)}
+html.gelap .ckl span{background:#1F2B52;color:#C9D5FF}
+html.gelap .bantu{border-color:#2C3A66}
+html.gelap .bantu .em{background:#1F2B52}
+html.gelap .ulas{background:#18213B;border-left-color:#4E6BD9}
+html.gelap td:first-child{background:#18203A}
+html.gelap .harga{color:#FF5468}
+html.gelap .tag.dp,html.gelap .dpinfo{background:#3D2A10;color:#FFCB85}
+html.gelap .tag.sold,html.gelap .laku{background:#421320;color:#FFB3C0}
+html.gelap .sheet{background:rgba(0,0,0,.6)}
+html.gelap .toast{background:#E7EAF3;color:#15183A}
+html.gelap .top{background:linear-gradient(160deg,#0A1A52 0%,#10276F 100%)}
+html.gelap .bar{box-shadow:0 1px 0 var(--line)}
+.tema{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tema:active{opacity:.75}
 </style>
 </head>
 <body>
@@ -150,6 +188,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   <div class="top-in">
     <img src="/img/logo-lb.png" alt="" onerror="this.style.display='none'">
     <div><h1 id="namaToko">Laptop Bengkulu</h1><p id="subToko">Katalog laptop ready</p></div>
+    <button class="tema" id="tema" type="button" aria-label="Ganti tema terang/gelap"></button>
   </div>
   <div class="sos" id="sos"></div>
 </header>
@@ -188,6 +227,25 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
   var link = function (u) { return location.origin + '/u/' + u.kode; };
   var waUrl = function (teks) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(teks); };
+  // ---------- tema gelap ----------
+  var temaPasang = function () {
+    var g = document.documentElement.classList.contains('gelap');
+    $('tema').textContent = g ? '☀️' : '🌙';
+    $('tema').setAttribute('aria-label', g ? 'Pakai tema terang' : 'Pakai tema gelap');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', g ? '#0A1A52' : '#0A2472');
+  };
+  $('tema').addEventListener('click', function () {
+    var g = !document.documentElement.classList.contains('gelap');
+    document.documentElement.classList.toggle('gelap', g);
+    try { localStorage.setItem('lb_kt_tema', g ? 'gelap' : 'terang'); } catch (e) {}
+    temaPasang();
+  });
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: dark)');
+    var ikutHP = function () { var p = ''; try { p = localStorage.getItem('lb_kt_tema') || ''; } catch (e) {} if (!p) { document.documentElement.classList.toggle('gelap', mq.matches); temaPasang(); } };
+    if (mq.addEventListener) mq.addEventListener('change', ikutHP); else if (mq.addListener) mq.addListener(ikutHP);
+  }
+  temaPasang();
   var toast = function (m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200); };
   var ikon = function (d) { return '<svg class="i" viewBox="0 0 24 24">' + d + '</svg>'; };
   var I_WA = ikon('<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 0 1-2.2-2.2l.8-1-1-2z"/>');
@@ -514,6 +572,49 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('sheet').classList.contains('on')) tutup(false); });
+  // tarik ke bawah buat nutup (kalau isi lembar lagi di paling atas)
+  (function () {
+    var box = $('box'), sh = $('sheet'), ak = $('aksi');
+    var y0 = 0, x0 = 0, t0 = 0, dy = 0, mode = '', b0 = 0, yAkhir = 0, tAkhir = 0, v = 0;
+    var atur = function (d) {
+      box.style.bottom = (b0 - d) + 'px';
+      var k = Math.max(0, 1 - d / Math.max(300, box.offsetHeight));
+      sh.style.background = 'rgba(10,20,50,' + (0.55 * k).toFixed(3) + ')';
+      ak.style.opacity = k.toFixed(3);
+    };
+    var bersih = function () { box.style.bottom = ''; sh.style.background = ''; ak.style.opacity = ''; box.classList.remove('balik'); ak.classList.remove('balik'); };
+    box.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || box.scrollTop > 0) { mode = 'x'; return; }
+      y0 = yAkhir = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = tAkhir = Date.now(); dy = 0; v = 0; mode = '';
+    }, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (mode === 'x' || e.touches.length !== 1) return;
+      var y = e.touches[0].clientY, d = y - y0, dx = e.touches[0].clientX - x0;
+      if (!mode) {
+        if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;
+        if (d <= 0 || Math.abs(dx) > Math.abs(d) || box.scrollTop > 0) { mode = 'x'; return; }
+        mode = 'tarik'; b0 = parseFloat(getComputedStyle(box).bottom) || 0; sh.classList.add('tarik');
+      }
+      e.preventDefault();
+      var now = Date.now(); if (now > tAkhir) { v = (y - yAkhir) / (now - tAkhir); yAkhir = y; tAkhir = now; }
+      dy = Math.max(0, d); atur(dy);
+    }, { passive: false });
+    var lepas = function () {
+      if (mode !== 'tarik') { mode = ''; return; }
+      mode = ''; sh.classList.remove('tarik');
+      if (Date.now() - tAkhir > 100) v = 0; // udah berhenti dulu sebelum dilepas: bukan sentilan
+      box.classList.add('balik'); ak.classList.add('balik');
+      if (dy > Math.min(140, box.offsetHeight * 0.25) || (v > 0.6 && dy > 40)) {
+        atur(box.offsetHeight + 40);
+        setTimeout(function () { bersih(); tutup(false); }, 200);
+      } else {
+        atur(0);
+        setTimeout(bersih, 220);
+      }
+    };
+    box.addEventListener('touchend', lepas);
+    box.addEventListener('touchcancel', lepas);
+  })();
   window.addEventListener('popstate', function () {
     var m = location.pathname.match(/^\/u\/([a-z0-9]+)/);
     if (m) buka(m[1], false); else if (history.state && history.state.bantu) bukaBantu(false); else tutup(true);
