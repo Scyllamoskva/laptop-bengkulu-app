@@ -652,10 +652,33 @@
     return n;
   }
 
+  /** id stok yang ada di nota aktif (bukan VOID) */
+  function notaStokIds() {
+    const s = new Set();
+    (Store.LS.get('lb_nota_riwayat', []) || []).forEach((n) => { if (!n.voidedAt) (n.items || []).forEach((i) => { if (i.stokId) s.add(i.stokId); }); });
+    return s;
+  }
+  /** unit laku di toko bos (bukan penjualan sendiri). Data lama tanpa tanda: di toko bos dan gak ada nota = laku di toko bos */
+  function lakuDiBos(x, ids) {
+    if (!x || x.status !== 'terjual') return false;
+    if (x.lakuDi) return x.lakuDi === 'bos';
+    return x.lokasi === 'bos' && !(ids || notaStokIds()).has(x.id);
+  }
+  // ---------- harga jual otomatis laptop (Opsi → Harga Jual Otomatis) ----------
+  const HARGA_AUTO_KEY = 'lb_harga_auto';
+  const hargaAutoCfg = () => Object.assign({ on: true, persen: 7 }, Store.LS.get(HARGA_AUTO_KEY, {}) || {});
+  /** modal + untung (%), dibulatkan ke atas ke 50 ribu; 0 bila dimatikan atau modal kosong */
+  function hargaOtomatis(modal) {
+    const c = hargaAutoCfg(), m = Number(modal) || 0;
+    if (!c.on || m <= 0) return 0;
+    return Math.ceil((m * (1 + (Number(c.persen) || 0) / 100)) / 50000) * 50000;
+  }
+
   window.App = {
     $, $$, esc, num, rp, harga, hargaSingkat, fmtAngka, bindRupiahInput, toast, loading, saveImage, shareImage, saveText, saveFile, shareFile, openWA, waNumber,
     fileStamp, slug, elementToPNG, Stok, Changes, Device, HideModal, KATEGORI, kat, tersedia, stokWAText, garansiLabel, show, restoreTab, navBadge, lihatPenuh, tutupPenuh, TOKO, isApp,
     onBack, brandOf, detectBrand, modePosting, bolehTab, MODE_KEY, BRAND_LAIN, specVal, spekPendek, shareImages, fetchExternal, postLabel, postTgl, tandaiPosting, simpanLabel, tandaiSimpan,
+    notaStokIds, lakuDiBos, hargaOtomatis, hargaAutoCfg, HARGA_AUTO_KEY,
     get currentTab() { return current; },
   };
 })();

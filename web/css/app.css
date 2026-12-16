@@ -1545,3 +1545,14 @@ html[data-theme=dark] .ul-st.ok { background: #14532D; color: #BBF7D0; }
 html[data-theme=dark] .ul-st.warn { background: #451A03; color: #FED7AA; }
 html[data-theme=dark] .ul-ck { color: #93C5FD; }
 html[data-theme=dark] .ul-warn { color: #FBBF24; }
+
+/* 1.24.0: balas cepat, sepi chat, harga otomatis */
+.sepi { display: inline-block; background: #FFF4DB; color: #8A5A00; border-radius: 20px; padding: 2px 8px; font-size: calc(12px * var(--fz, 1)); font-weight: 700; }
+html[data-theme=dark] .sepi { background: #3D2E0A; color: #FCD34D; }
+.auto-jual { color: #137A3C; }
+html[data-theme=dark] .auto-jual { color: #86EFAC; }
+.bl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.bl-nego { background: #FFF4DB; color: #6B4500; border-radius: 10px; padding: 8px 10px; margin: 8px 0 0; }
+html[data-theme=dark] .bl-nego { background: #3D2E0A; color: #FCD34D; }
+.bl-atur textarea { min-height: 64px; }
+.bl-atur h4 { margin: 12px 0 4px; font-size: calc(13.5px * var(--fz, 1)); }

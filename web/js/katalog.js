@@ -357,6 +357,34 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     h += '<p class="hint mt">Data anonim: gak ada nama, nomor, atau alamat IP pengunjung. Angkanya perkiraan. Kunjungan dari HP lu sendiri (lewat tombol Buka) gak dihitung.</p>';
     return h;
   }
+  // ---------- unit rame dilihat tapi sepi chat (dipakai tanda di Stok) ----------
+  const SEPI_KEY = 'dev_kt_sepi', SEPI_HARI = 14, SEPI_MIN = 5, SEPI_JEDA = 3 * 3600e3;
+  function simpanSepi(data, now) {
+    now = now || Date.now();
+    const dari = hariWIB(now - (SEPI_HARI - 1) * DAY);
+    const t = gabung((data && data.hari ? data.hari : []).filter((r) => r.d >= dari));
+    const u = {}; Object.entries(t.u).forEach(([k, v]) => { u[k] = [v, t.w[k] || 0]; });
+    Store.LS.set(SEPI_KEY, { at: now, u });
+    document.dispatchEvent(new CustomEvent('sepichange'));
+  }
+  /** {v, w} bila unit ready dilihat >= 5x dalam 14 hari tapi belum ada yang klik WA; selain itu null */
+  function sepi(it) {
+    if (!it || App.kat(it) !== 'laptop' || statusPublik(it, Date.now()) !== 'ready') return null;
+    const s = Store.LS.get(SEPI_KEY, null); if (!s || !s.u) return null;
+    const x = s.u[String(it.id).toLowerCase()]; if (!x) return null;
+    return x[0] >= SEPI_MIN && !x[1] ? { v: x[0], w: x[1] } : null;
+  }
+  /** ambil statistik dari server paling sering 3 jam sekali (cuma kalau katalog sudah pernah terbit dari HP ini) */
+  let sepiJalan = false;
+  async function segarkanSepi(paksa) {
+    const c = cfg();
+    if (sepiJalan || !c.kunci || !c.at || !alamat()) return;
+    const s = Store.LS.get(SEPI_KEY, null);
+    if (!paksa && s && Date.now() - s.at < SEPI_JEDA) return;
+    sepiJalan = true;
+    try { simpanSepi(await panggil('/api/katalog/stat?hari=30', { headers: { 'X-Katalog-Kunci': c.kunci }, cache: 'no-store' })); } catch (e) { /* offline: coba lagi nanti */ }
+    sepiJalan = false;
+  }
   function bukaStat() {
     let data = null, n = 7;
     App.sheet('Statistik Pengunjung Katalog', '<div id="stIsi"><p class="hint">Memuat data pengunjung…</p></div>', (root) => {
@@ -366,7 +394,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
         n = Number(b.dataset.n); root.querySelectorAll('.st-tab button').forEach((x) => x.classList.toggle('on', x === b)); gambar();
       }));
       panggil('/api/katalog/stat?hari=30', { headers: { 'X-Katalog-Kunci': cfg().kunci }, cache: 'no-store' })
-        .then((d) => { data = d; gambar(); })
+        .then((d) => { data = d; gambar(); simpanSepi(d); })
         .catch((e) => { isi.innerHTML = `<p class="hint"><span class="bad">⚠️ ${esc(e.message)}</span></p>`; });
     }, { cls: 'st-sheet', top: '<div class="st-tab"><button type="button" data-n="7" class="on">7 hari</button><button type="button" data-n="30">30 hari</button></div>' });
   }
@@ -486,7 +514,10 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
   }
   pasang();
   ['tabshow', 'stokchange'].forEach((ev) => document.addEventListener(ev, renderInfo));
+  document.addEventListener('tabshow', () => { segarkanSepi(); });
+  setTimeout(() => segarkanSepi(), 5000);
 
   App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
-    cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan };
+    cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan,
+    sepi, simpanSepi, segarkanSepi, SEPI_KEY };
 })();

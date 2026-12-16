@@ -238,6 +238,24 @@
   $('#imgDel').addEventListener('click', () => { IS.Config.set({}); imgFill(); toast('API gambar dihapus dari perangkat ini'); });
   imgFill();
 
+  // ---------- harga jual otomatis (lb_harga_auto, ikut backup) ----------
+  if ($('#haCard')) {
+    const haFill = () => {
+      const c = App.hargaAutoCfg();
+      $('#haOn').checked = !!c.on; $('#haPersen').value = c.persen; $('#haPersen').disabled = !c.on;
+      $('#haContoh').textContent = c.on ? `Contoh: modal ${App.rp(4500000)} → harga jual ${App.rp(App.hargaOtomatis(4500000))}.` : 'Mati: harga jual diisi sendiri.';
+    };
+    const haSimpan = () => {
+      let p = Number(String($('#haPersen').value).replace(',', '.'));
+      if (!isFinite(p) || p < 0) p = 0; if (p > 100) p = 100;
+      Store.LS.set(App.HARGA_AUTO_KEY, { on: $('#haOn').checked, persen: Math.round(p * 10) / 10 });
+      haFill();
+    };
+    $('#haOn').addEventListener('change', () => { haSimpan(); toast($('#haOn').checked ? 'Harga jual otomatis nyala' : 'Harga jual otomatis dimatikan'); });
+    $('#haPersen').addEventListener('change', () => { haSimpan(); toast(`Untung bawaan ${App.hargaAutoCfg().persen}% dari modal`); });
+    haFill();
+  }
+
   // ---------- info rekening & QRIS (dev_ → lokal per perangkat, tidak ikut backup & paket) ----------
   function rkFill() {
     const r = Store.LS.get('dev_rekening', {}) || {};

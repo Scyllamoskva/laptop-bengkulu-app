@@ -669,6 +669,14 @@
         <div class="action-row"><button class="btn small navy" id="rkSave" type="button">💾 Simpan Info Rekening</button></div>
       </details>
 
+      <details class="card form opsi-g" data-o="hargaauto" id="haCard">
+        <summary><h3>💰 Harga Jual Otomatis</h3><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="hint">Waktu nambah laptop atau impor dari foto, harga jual langsung diisi dari harga modal + untung di bawah, dibulatkan ke atas ke 50 ribu. Cuma ngisi kalau harga jual masih kosong, dan tetap bisa diubah. Unit dari Cocokkan Brosur tetap pakai harga brosur.</p>
+        <label class="check"><input type="checkbox" id="haOn"> Isi harga jual laptop otomatis</label>
+        <label>Untung (% dari modal)</label><input id="haPersen" type="number" min="0" max="100" step="0.5" inputmode="decimal">
+        <p class="hint" id="haContoh"></p>
+      </details>
+
       <details class="card form opsi-g" data-o="akun">
         <summary><h3>🔐 Akun &amp; Keamanan</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div class="acc-row" id="accInfo"></div>

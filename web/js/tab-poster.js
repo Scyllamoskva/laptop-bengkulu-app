@@ -464,6 +464,8 @@
   document.querySelectorAll('#posterMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   // poster & katalog grid khusus kategori laptop
   const laptops = () => App.Stok.all().filter((x) => App.kat(x) === 'laptop');
+  /** unit terjual yang lu jual sendiri (yang laku di toko bos gak dipajang sebagai penjualan lu) */
+  const soldSendiri = (l) => { const ids = App.notaStokIds(); return l.filter((x) => x.status === 'terjual' && !App.lakuDiBos(x, ids)); };
   // ---------- budget konsumen: saring pilihan grid menurut rentang harga ----------
   const JT = 1e6;
   let bud = Store.LS.get('dev_grid_budget', null); // { min, max } dalam rupiah, null = semua
@@ -483,7 +485,7 @@
   const gridStok = () => {
     const all = laptops();
     if (bud) return all.filter((x) => x.status !== 'terjual' && inBud(x)).sort((a, b) => Number(a.harga) - Number(b.harga));
-    return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual'));
+    return all.filter((x) => x.status !== 'terjual').concat(soldSendiri(all));
   };
   async function gridItems() {
     const out = [];
@@ -572,7 +574,7 @@
   });
   const DAY = 864e5;
   /** unit laptop yang ditandai terjual dalam 7 hari terakhir (terbaru dulu) */
-  const soldRecent = () => laptops().filter((x) => x.status === 'terjual' && Date.now() - (x.terjualAt || x.updated || 0) <= 7 * DAY)
+  const soldRecent = () => soldSendiri(laptops()).filter((x) => Date.now() - (x.terjualAt || x.updated || 0) <= 7 * DAY)
     .sort((a, b) => (b.terjualAt || b.updated || 0) - (a.terjualAt || a.updated || 0));
   const JUDUL_DEF = 'KATALOG LAPTOP READY STOK', JUDUL_SOLD = 'ALHAMDULILLAH SUDAH TERJUAL';
   $('#gSold').addEventListener('click', () => {
@@ -672,7 +674,7 @@
   // saringan daftar batch: semua | belum (poster belum disimpan) | sudah
   let batchF = Store.LS.get('dev_batch_f', 'semua');
   // daftar batch tidak ikut saringan budget katalog grid: unit ready dulu, lalu yang terjual
-  const batchStok = () => { const all = laptops(); return all.filter((x) => x.status !== 'terjual').concat(all.filter((x) => x.status === 'terjual')); };
+  const batchStok = () => { const all = laptops(); return all.filter((x) => x.status !== 'terjual').concat(soldSendiri(all)); };
   const batchReady = () => laptops().filter((x) => (x.status || 'ready') === 'ready');
   function saveBatchSel() {
     batchSel = batchSel.filter((id) => App.Stok.get(id)).slice(0, BATCH_MAX);
@@ -875,7 +877,7 @@
     return it ? Object.assign({}, it, { photo: await App.Stok.photo(it) }) : null;
   }
   // unit terjual paling atas, lalu sisanya
-  const testiPilihan = () => { const all = laptops(); return all.filter((x) => x.status === 'terjual').concat(all.filter((x) => x.status !== 'terjual')); };
+  const testiPilihan = () => { const all = laptops(); return soldSendiri(all).concat(all.filter((x) => x.status !== 'terjual')); };
   Store.LaptopPhotos.get('testi').then((d) => { testiPhoto = d || null; });
   const notaJual = () => (Store.LS.get('lb_nota_riwayat', []) || []).filter((n) => !n.voidedAt && n.jenis !== 'servis' && n.nama).slice(-40).reverse();
   function fillTesti() {

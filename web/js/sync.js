@@ -9,7 +9,8 @@
   const EXT = '.lbupdate.json';
   const K = { state: 'dev_sync_state', log: 'dev_sync_log', peers: 'dev_peers', recv: 'dev_received_ids', pending: 'dev_pending_photos' };
   const HIST_KEY = 'lb_nota_riwayat';
-  const MODAL_FIELDS = ['hargaModal', 'modal_kib', 'hargaMin', 'sumber']; // data internal: ikut paket hanya bila "Sertakan Harga Modal"
+  // data internal: ikut paket hanya bila "Sertakan Harga Modal". hargaBos & potonganBos ikut di sini karena modal = harga toko bos - potongan
+  const MODAL_FIELDS = ['hargaModal', 'modal_kib', 'hargaMin', 'sumber', 'hargaBos', 'potonganBos'];
   const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'total', 'sub', 'hargaMin', 'hargaCoret'];
   const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID', 'SERVIS_BARU', 'SERVIS_UPDATE'];
   const CREATES = ['TAMBAH', 'NOTA_BARU', 'SERVIS_BARU'];

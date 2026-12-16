@@ -23,9 +23,10 @@
   // ---------- filter cepat (tombol) — select #stokFilter tetap jadi penyimpan nilai ----------
   const FILTER_KEY = 'dev_stok_filter';
   const LAMA_HARI = 30; // unit Ready lebih dari 30 hari diberi label umur
-  const FCHIPS = [['ready', 'Ready'], ['belumpost', 'Belum diposting'], ['bos', '🏪 Toko bos'], ['cekbos', 'Perlu dicek'], ['lama', '⏳ Lama belum laku'], ['dipesan', '📌 Dipesan (DP)'], ['terjual', 'Terjual'], ['arsip', 'Arsip'], ['semua', 'Semua']];
+  const FCHIPS = [['ready', 'Ready'], ['belumpost', 'Belum diposting'], ['bos', '🏪 Toko bos'], ['cekbos', 'Perlu dicek'], ['lama', '⏳ Lama belum laku'], ['sepi', '👀 Sepi chat'], ['dipesan', '📌 Dipesan (DP)'], ['terjual', 'Terjual'], ['arsip', 'Arsip'], ['semua', 'Semua']];
   if (![...filter.options].some((o) => o.value === 'dipesan')) filter.insertAdjacentHTML('beforeend', '<option value="dipesan">Dipesan (DP)</option>');
   if (![...filter.options].some((o) => o.value === 'lama')) filter.insertAdjacentHTML('beforeend', `<option value="lama">Ready lebih dari ${LAMA_HARI} hari</option>`);
+  if (![...filter.options].some((o) => o.value === 'sepi')) filter.insertAdjacentHTML('beforeend', '<option value="sepi">Sering dilihat di katalog, belum ada yang chat</option>');
   { const f0 = Store.LS.get(FILTER_KEY, 'ready'); if (FCHIPS.some(([k]) => k === f0)) filter.value = f0; }
   $('#stokFChips').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-f]'); if (!b) return;
@@ -39,6 +40,12 @@
     if (!isLama(it)) return '';
     return `<span class="umur" title="Masuk ${tglPendek(tglMasukOf(it))}">⏳ ${umurHari(it)} hari di stok</span>`;
   }
+  /** unit sering dibuka di katalog online tapi belum ada yang klik WA (14 hari terakhir) */
+  const sepiOf = (it) => (App.Katalog && App.Katalog.sepi ? App.Katalog.sepi(it) : null);
+  function sepiTag(it) {
+    const s = sepiOf(it); if (!s) return '';
+    return `<span class="sepi" title="14 hari terakhir di katalog online. Coba cek harga atau fotonya">👀 ${s.v}x dilihat, belum ada yang chat</span>`;
+  }
   function cocokFilter(it, f, q) {
     const arsip = isArsip(it);
     if (f === 'ready' && !App.tersedia(it)) return false;
@@ -48,6 +55,7 @@
     if (f === 'bos' && !(App.StokBos.diBos(it) && App.tersedia(it))) return false;
     if (f === 'cekbos' && !App.StokBos.perluCek(it)) return false;
     if (f === 'lama' && !isLama(it)) return false;
+    if (f === 'sepi' && !sepiOf(it)) return false;
     if (f === 'dipesan' && !(App.tersedia(it) && it.dipesanAt)) return false;
     if (f === 'semua' && arsip && !q) return false; // arsip tetap ikut bila sedang mencari (mis. SN lama)
     return true;
@@ -487,7 +495,7 @@
     const sp = spekOf(it);
     return `<button type="button" class="srow ${App.tersedia(it) ? '' : 'sold'} ${selIds.has(it.id) ? 'picked' : ''}" data-id="${it.id}">
           <span class="ic k-${App.kat(it)}">${selMode ? (selIds.has(it.id) ? '☑' : '☐') : icK(App.kat(it))}</span>${it.favorit ? '<span class="fav-mini">⭐</span>' : ''}
-          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}</span>
+          <span class="nmw"><span class="nm">${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</span>${sp ? `<span class="spk">${esc(sp)}</span>` : ''}${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}${sepiTag(it)}</span>
           <span class="prw"><span class="pr">${rp(it.harga)}</span>${stBadge(it)}</span><span class="go">${svgI('chev')}</span></button>`;
   }
   function gridHTML(it) {
@@ -499,7 +507,7 @@
         <div class="gnm">${k !== 'laptop' ? `<span class="kat-tag">${App.KATEGORI[k]}</span> ` : ''}${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''}</div>
         ${sp ? `<div class="gsp">${esc(sp)}</div>` : ''}
         <div class="gpr">${rp(it.harga)}</div>
-        ${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}
+        ${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}${sepiTag(it)}
         ${Number(it.hargaModal) ? `<div class="gmd owner-only">Modal ${rp(it.hargaModal)}</div>` : ''}
         <div class="gact">${k === 'laptop' ? `<button type="button" class="btn red small" data-a="poster" aria-label="Jadikan Poster">${svgI('poster')}</button>` : ''}<button type="button" class="btn green small" data-a="wa" aria-label="Kirim WA">${svgI('wa')}</button><button type="button" class="btn ghost small" data-a="more" aria-label="Lainnya">${svgI('more')}</button></div>
       </div>`;
@@ -518,7 +526,7 @@
             <div class="pr">${rp(it.harga)} ${g} ${stBadge(it)}</div>
             ${it.sn ? `<div class="sn">SN: ${esc(it.sn)}</div>` : ''}
             <div class="msk">Masuk ${tglPendek(tglMasukOf(it))}${it.status === 'terjual' && it.terjualAt ? ` • Terjual ${tglPendek(it.terjualAt)}` : ''}</div>
-            ${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}
+            ${postTag(it)}${App.StokBos.tag(it)}${umurTag(it)}${sepiTag(it)}
             ${marginHTML(it)}
           </div>
         </div>
@@ -564,6 +572,7 @@
     const k = App.kat(it);
     const row = (a, ic, t, c) => `<button type="button" class="mn-it ${c || ''}" data-a="${a}">${svgI(ic)}<span>${t}</span></button>`;
     App.sheet(it.nama, `<div class="mn-list">
+      ${row('balas', 'wa', 'Balas chat pembeli (jawaban siap salin)')}
       ${k === 'laptop' ? row('nota', 'nota', 'Buat Nota', 'pos-no') : ''}
       ${k === 'laptop' ? row('dup', 'dup', 'Duplikat unit') : ''}
       ${row('fav', 'fav', it.favorit ? 'Hapus dari Favorit' : 'Tandai Favorit')}
@@ -629,6 +638,7 @@
         <div><label>Harga Jual (Rp)</label><input id="eJual" type="text" inputmode="numeric" value="${f(it.harga)}"></div>
       </div>
       <div class="hint pos-no" id="eMargin"></div>
+      <div class="hint pos-no auto-jual" id="eAutoJual" hidden></div>
       <div class="owner-only int-box">
         <div class="grid2">
           <div><label>Harga Terendah (nego)</label><input id="eMin" type="text" inputmode="numeric" value="${f(it.hargaMin)}" placeholder="opsional"></div>
@@ -878,6 +888,21 @@
       App.bindRupiahInput(root.querySelector('#eModal'), upd);
       App.bindRupiahInput(root.querySelector('#eJual'), upd);
       upd();
+      // harga jual otomatis (laptop): modal + untung bawaan dari Opsi, selama harga jual masih kosong / masih hasil otomatis
+      let jualAuto = 0;
+      const autoEl = root.querySelector('#eAutoJual');
+      const autoJual = () => {
+        if (it.kategori !== 'laptop' || App.modePosting()) return;
+        const j = root.querySelector('#eJual'), cur = num(j.value);
+        if (cur && cur !== jualAuto) { autoEl.hidden = true; return; }
+        const v = App.hargaOtomatis(num(root.querySelector('#eModal').value));
+        if (!v && !cur) return;
+        jualAuto = v; j.value = v ? v.toLocaleString('id-ID').replace(/,/g, '.') : ''; upd();
+        autoEl.hidden = !v;
+        if (v) autoEl.textContent = `Harga jual diisi otomatis: modal + ${App.hargaAutoCfg().persen}%, dibulatkan ke 50 ribu. Ubah aja kalau mau, atau atur di Opsi → Harga Jual Otomatis.`;
+      };
+      root.querySelector('#eModal').addEventListener('input', autoJual);
+      root.querySelector('#eJual').addEventListener('input', () => { if (num(root.querySelector('#eJual').value) !== jualAuto) autoEl.hidden = true; });
       root.querySelector('#eSave').addEventListener('click', async () => {
         const nama = root.querySelector('#eNama').value.trim();
         if (!nama) { toast('Isi nama barang'); return; }
@@ -1004,10 +1029,11 @@
   async function act(a, id) {
     const it = App.Stok.get(id); if (!it) return;
     // barang di toko bos yang lama tidak dicek: ingatkan dulu sebelum dikirim / diposting
-    if (['wa', 'teks', 'foto'].includes(a) && !(await App.StokBos.pastikan([id]))) return;
+    if (['wa', 'teks', 'foto', 'balas'].includes(a) && !(await App.StokBos.pastikan([id]))) return;
     if (App.modePosting() && ['nota', 'del', 'bukti'].includes(a)) { toast('Bagian ini tertutup di Mode Posting'); return; }
     switch (a) {
       case 'calon': App.Calon.form(it); break;
+      case 'balas': App.Balas.buka(it); break;
       case 'edit': editSheet(it); break;
       case 'more': moreSheet(it); break;
       case 'poster': if (App.kat(it) === 'laptop') App.PosterTab.load(it); break;
@@ -1126,6 +1152,7 @@
   window.addEventListener('scroll', keAtasCek, { passive: true });
   keAtas.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   document.addEventListener('stokchange', render);
+  document.addEventListener('sepichange', render);
   document.addEventListener('datarestored', render);
   document.addEventListener('syncapplied', render);
   document.addEventListener('stokchange', renderAdv);

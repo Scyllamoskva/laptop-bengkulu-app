@@ -66,7 +66,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
 ## Versi web / desktop (PWA)
 - Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
-- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi. Statistik pengunjung katalog (anonim: kunjungan, asal, unit dilihat, klik WA, kata dicari) disimpan di Durable Object `Statistik` dan dibaca dari Opsi → Katalog Online → Statistik Pengunjung. Tiap unit dapat label **Cocok buat** (dihitung aplikasi dari spek), ulasan unit ditulis AI sebagai draf dan baru tampil setelah disetujui di Opsi → Katalog Online → Ulasan Unit, dan pengunjung bisa pakai **Bantu pilihin** (kebutuhan + budget → unit yang pas + pesan WA; link langsung `/k#bantu`).
+- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi. Statistik pengunjung katalog (anonim: kunjungan, asal, unit dilihat, klik WA, kata dicari) disimpan di Durable Object `Statistik` dan dibaca dari Opsi → Katalog Online → Statistik Pengunjung. Tiap unit dapat label **Cocok buat** (dihitung aplikasi dari spek), ulasan unit ditulis AI sebagai draf dan baru tampil setelah disetujui di Opsi → Katalog Online → Ulasan Unit, dan pengunjung bisa pakai **Bantu pilihin** (kebutuhan + budget → unit yang pas + pesan WA; link langsung `/k#bantu`). Unit yang sering dibuka di katalog tapi belum ada yang klik WA (≥ 5x dalam 14 hari) diberi tanda **👀 Sepi chat** di Stok.
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
 - Folder `web/` bisa di-host di mana saja (Cloudflare Workers/Pages static assets, server statis lain) tanpa build step.
 - Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.
@@ -90,7 +90,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 ## Sinkron HP ⇄ PC lewat WhatsApp (v1.2)
 Tanpa server/cloud. Opsi → **Sinkron HP ⇄ PC lewat WhatsApp**:
 1. Beri nama & kode tiap perangkat (mis. `HP-Pemilik`/`HP`, `PC-Toko`/`PC`).
-2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati.
+2. **Kirim Update** → file `*.lbupdate.json` berisi perubahan sejak paket terakhir (atau **Paket Penuh**), foto WebP yang baru/berubah saja, dan checksum SHA-256. Bagikan ke WhatsApp atau simpan ke Download. **Sertakan Harga Modal** default mati; selama mati, harga modal, harga terendah, sumber barang, harga toko bos, dan potongan dari bos tidak ikut paket.
 3. Di perangkat lain: **Impor Paket Update** → layar **Tinjau Update** (pengirim, waktu, jenis perubahan, nilai lama → baru). Peringatan bila nomor paket melompat/paket ganda. Nilai yang **BENTROK** dipilih: *Pakai Paket Masuk* atau *Pertahankan Lokal*.
 4. Riwayat paket masuk/keluar tampil di kartu yang sama.
 

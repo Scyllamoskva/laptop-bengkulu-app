@@ -182,7 +182,7 @@ Singkat (maks. 40 karakter per nilai). Jika model punya beberapa varian, pilih v
     App.Changes.all().filter((c) => c.entity === 'laptop' && c.entityId === it.id && c.updateType !== 'TAMBAH').forEach((c) => {
       const d = (c.diff || []).filter((x) => LBL[x.field] && x.field !== 'terjualAt');
       if (!d.length) return;
-      const owner = d.some((x) => /modal|hargaMin|potongan/i.test(x.field));
+      const owner = d.some((x) => /modal|hargaMin|potongan|hargaBos/i.test(x.field));
       ev.push({ t: Date.parse(c.changedAt), ic: c.updateType === 'UBAH_HARGA' ? '💰' : c.updateType === 'UBAH_STATUS' ? '🔄' : c.updateType === 'HAPUS' ? '🗑️' : '✏️',
         tx: `<span class="${owner ? 'owner-only' : ''}">${d.map((x) => `${LBL[x.field]}: ${esc(fv(x.field, x.before))} → <b>${esc(fv(x.field, x.after))}</b>`).join('<br>')}</span>` });
     });

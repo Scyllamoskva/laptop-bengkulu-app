@@ -401,12 +401,15 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         modal: fromPhoto ? (n.hargaModal || n.harga) : n.hargaModal, jual: fromPhoto ? 0 : n.harga, sp: (n.specs || []).map((x) => x.value).filter(Boolean).slice(0, 4).join(' • '),
         mirip: miripKey(n) };
     }).filter(Boolean);
+    // laptop tanpa harga jual: diisi otomatis dari modal (Opsi → Harga Jual Otomatis)
+    let nAuto = 0;
+    if (!cctv) rows.forEach((r) => { if (r.kategori === 'laptop' && !num(r.jual) && num(r.modal)) { const v = App.hargaOtomatis(num(r.modal)); if (v) { r.jual = v; r.auto = v; nAuto++; } } });
     if (!rows.length) { toast(fromPhoto ? 'Tidak ada data yang dikenali dari foto' : 'Tidak ada baris yang dikenali (butuh kolom nama)'); return; }
     // Stok: SN yang sudah dipakai unit aktif → DUPLIKAT (tidak dicentang otomatis)
     if (!cctv) rows.forEach((r) => { r.dbDup = r.kategori === 'laptop' && !!stokDupSN(r.sn); });
     const top = `<div class="prov-row"><span class="prov ${res.provider.toLowerCase()}">${fromPhoto ? 'Dibaca oleh ' + res.provider : res.provider === 'CSV' ? 'Dari file CSV' : 'Dari data tempel'}</span><span id="pvCount">${rows.length} baris</span></div>
       ${res.note ? `<p class="hint">⚠️ ${esc(res.note)}</p>` : ''}
-      <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : fromPhoto ? '. Harga dari foto masuk ke <b>Modal</b>; isi Harga Jual sendiri (boleh nanti)' : ''}. Hapus centang untuk melewati baris.</p>
+      <p class="hint">Periksa & perbaiki sebelum disimpan${cctv ? ', terutama <b>Kode</b>, <b>K.I.B</b> (modal) dan <b>USER</b> (harga jual). Produk dengan merek & kode sama di database akan diperbarui, bukan ditambah' : fromPhoto ? `. Harga dari foto masuk ke <b>Modal</b>; ${nAuto ? `harga jual laptop diisi otomatis (modal + ${App.hargaAutoCfg().persen}%, dibulatkan ke 50 ribu), boleh diubah` : 'isi Harga Jual sendiri (boleh nanti)'}` : nAuto ? `. Harga jual ${nAuto} laptop yang kosong diisi otomatis (modal + ${App.hargaAutoCfg().persen}%, dibulatkan ke 50 ribu)` : ''}. Hapus centang untuk melewati baris.</p>
       ${rows.length > 30 && fromPhoto ? '<p class="hint">💡 Tabel panjang lebih akurat bila difoto per 25–30 baris.</p>' : ''}
       <label class="check pv-filter"><input type="checkbox" id="pvOnlyCheck"> Cuma yang perlu dicek <span class="pv-nchk" id="pvNChk"></span></label>`;
     const body = rows.map((r, i) => cctv ? `<div class="pv-row" data-i="${i}">
@@ -439,6 +442,15 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
         <datalist id="dlPvPemasok">${(App.StokPlus ? App.StokPlus.namaPemasok() : []).map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>`) + `<button class="btn navy" id="pvSave" type="button">💾 Simpan ke ${cctv ? 'Database' : 'Stok'}</button>`;
     sheet('Pratinjau Impor Foto', `<div class="pv-list">${body}</div>`, (root, close) => {
       const rowEls = [...root.querySelectorAll('.pv-row')];
+      // modal diubah: harga jual yang masih hasil otomatis ikut dihitung ulang
+      if (!cctv) rowEls.forEach((row) => {
+        const r = rows[+row.dataset.i], mEl = row.querySelector('[data-k=modal]'), jEl = row.querySelector('[data-k=jual]');
+        if (!mEl || !jEl) return;
+        mEl.addEventListener('change', () => {
+          if (row.querySelector('[data-k=kategori]').value !== 'laptop' || (num(jEl.value) && num(jEl.value) !== r.auto)) return;
+          const v = App.hargaOtomatis(num(mEl.value)); r.auto = v; jEl.value = fmt(v);
+        });
+      });
       const g = (row, k) => { const el = row.querySelector(`[data-k=${k}]`); return el ? el.value.trim() : ''; };
       // CCTV: kunci gabung MEREK|KODE (tidak berubah). Stok: lihat stokRowKey (SN / nama+kondisi untuk non-laptop)
       const keyOf = (row) => (cctv
