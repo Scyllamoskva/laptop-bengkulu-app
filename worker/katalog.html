@@ -47,6 +47,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .chip.on small{color:rgba(255,255,255,.75)}
 .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 2px}
+.chip.lk{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.lk b{margin-left:6px;font-weight:700;opacity:.8}
 main{max-width:960px;margin:0 auto;padding:10px 12px 12px}
 .info{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;margin:2px 2px 10px}
 .urut{border:0;background:transparent;font-weight:600;color:var(--navy);font-size:14px;padding:4px 2px;cursor:pointer}
@@ -292,10 +294,23 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   var brands = {};
   units.forEach(function (u) { if (u.brand && u.status !== 'sold') brands[u.brand] = (brands[u.brand] || 0) + 1; });
   var BRAND = Object.keys(brands).sort(function (a, b) { return brands[b] - brands[a] || a.localeCompare(b); }).slice(0, 10);
-  var fBudget = '', fBrand = '';
+  var fBudget = '', fBrand = '', fKeb = '', fMaks = 0;
+  // link siap kirim dari aplikasi: /k?butuh=sekolah&budget=3-5&maks=5&merk=Lenovo&cari=i5 (filter langsung kepasang)
+  try {
+    var qp = new URLSearchParams(location.search);
+    var pb = (qp.get('butuh') || '').toLowerCase(); if (KEB[pb]) fKeb = pb;
+    var pd = qp.get('budget') || ''; if (BUDGET.some(function (x) { return x.k === pd; })) fBudget = pd;
+    var pm = parseFloat(String(qp.get('maks') || '').replace(',', '.')); if (pm > 0 && pm < 1000) fMaks = Math.round(pm * 1e6);
+    var pr = (qp.get('merk') || '').toLowerCase();
+    if (pr) Object.keys(brands).forEach(function (b) { if (b.toLowerCase() === pr) fBrand = b; });
+    var pc = (qp.get('cari') || '').trim().slice(0, 60); if (pc) { $('cari').value = pc; $('hapus').classList.add('on'); }
+  } catch (e) { /* abaikan */ }
+  var jtTx = function (n) { return String(Math.round(n / 1e5) / 10).replace('.', ','); };
   var renderChips = function () {
     var c = function (k, l, on, n) { return '<button class="chip' + (on ? ' on' : '') + '" data-k="' + esc(k) + '">' + esc(l) + (n ? '<small>' + n + '</small>' : '') + '</button>'; };
-    var h = c('all', 'Semua', !fBudget && !fBrand);
+    var lk = function (k, l) { return '<button class="chip lk" data-k="' + k + '">' + esc(l) + '<b>×</b></button>'; };
+    var h = (fKeb ? lk('x:keb', KEB_EM[fKeb] + ' ' + KEB[fKeb]) : '') + (fMaks ? lk('x:maks', 'Sampai ' + jtTx(fMaks) + ' jt') : '') + (fBrand && BRAND.indexOf(fBrand) < 0 ? lk('x:merk', fBrand) : '');
+    h += c('all', 'Semua', !fBudget && !fBrand && !fKeb && !fMaks);
     h += BUDGET.map(function (b) { return c(b.k, b.l, fBudget === b.k); }).join('');
     if (BRAND.length) h += '<span class="sep"></span>' + BRAND.map(function (b) { return c('b:' + b, b, fBrand === b, brands[b]); }).join('');
     $('chips').innerHTML = h;
@@ -308,7 +323,10 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
     var k = b.dataset.k;
-    if (k === 'all') { fBudget = ''; fBrand = ''; }
+    if (k === 'all') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; }
+    else if (k === 'x:keb') fKeb = '';
+    else if (k === 'x:maks') fMaks = 0;
+    else if (k === 'x:merk') fBrand = '';
     else if (k.indexOf('b:') === 0) { fBrand = fBrand === k.slice(2) ? '' : k.slice(2); if (fBrand) Stat.filter(k); }
     else { fBudget = fBudget === k ? '' : k; if (fBudget) Stat.filter(k); }
     renderChips(); render(); keAtas();
@@ -337,6 +355,8 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     var list = units.filter(function (u) {
       if (fBrand && u.brand !== fBrand) return false;
       if (bud && (u.status === 'sold' || !u.harga || !bud.f(u.harga))) return false;
+      if (fKeb && cocokDari(u).indexOf(fKeb) < 0) return false;
+      if (fMaks && (u.status === 'sold' || !u.harga || u.harga > fMaks)) return false;
       if (q.length) { var t = teksCari(u); for (var i = 0; i < q.length; i++) if (t.indexOf(q[i]) < 0) return false; }
       return true;
     });
@@ -348,11 +368,11 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     var nr = list.filter(function (u) { return u.status !== 'sold'; }).length;
     $('info').textContent = units.length ? nr + ' unit tersedia' + (list.length > nr ? ' · ' + (list.length - nr) + ' baru laku' : '') : '';
     Stat.cari(q.join(' '), !list.length);
-    var adaFilter = q.length || fBudget || fBrand;
+    var adaFilter = q.length || fBudget || fBrand || fKeb || fMaks;
     $('grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="kosong">' + (units.length ? 'Belum ada unit yang cocok. Coba kata lain, atau tanya langsung via WhatsApp.' + (adaFilter ? '<br><button id="resetF">Hapus filter</button>' : '') : 'Katalog sedang disiapkan. Tanya stok terbaru via WhatsApp ya.') + '</div>';
   };
   $('grid').addEventListener('click', function (e) {
-    if (e.target.id === 'resetF') { fBudget = ''; fBrand = ''; $('cari').value = ''; $('hapus').classList.remove('on'); renderChips(); render(); return; }
+    if (e.target.id === 'resetF') { fBudget = ''; fBrand = ''; fKeb = ''; fMaks = 0; $('cari').value = ''; $('hapus').classList.remove('on'); renderChips(); render(); return; }
     var c = e.target.closest('.card'); if (c) buka(c.dataset.kode, true);
   });
 

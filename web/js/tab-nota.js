@@ -721,6 +721,46 @@
   $('#nRwFilter').addEventListener('change', renderRiwayat);
   $('#nRwCari').addEventListener('input', renderRiwayat);
 
+  // ---------- garansi pembeli yang mau habis (7 hari ke depan) → tawarin cek lewat WA ----------
+  const GS_KEY = 'dev_garansi_kabar', GS_HARI = 7;
+  function garansiMauHabis() {
+    const out = [];
+    (Store.LS.get(HIST_KEY, []) || []).forEach((x) => {
+      if (notaVoid(x) || isServis(x)) return;
+      (x.items || []).forEach((it, idx) => {
+        if (!(it.nama || '').trim()) return;
+        const g = garansiItem(x, it);
+        if (g.hari && g.sisa >= 0 && g.sisa <= GS_HARI) out.push({ x, it, idx, g, key: `${x.id || x.no}:${idx}` });
+      });
+    });
+    return out.sort((a, b) => a.g.sisa - b.g.sisa);
+  }
+  function teksGaransi(r) {
+    const nm = String(r.x.nama || '').trim(), toko = (App.TOKO && App.TOKO.nama) || 'Laptop Bengkulu';
+    const kapan = r.g.sisa === 0 ? 'habis hari ini' : `tinggal ${r.g.sisa} hari lagi (sampai ${tglPendek(r.g.end)})`;
+    return `Halo${nm ? ' kak ' + nm : ' kak'}, ini dari ${toko}. Mau ngingetin, garansi ${r.it.nama} kakak ${kapan}. Kalau ada kendala, atau mau dicek dan dibersihin dulu laptopnya, bawa aja ke toko sebelum garansinya habis ya kak 🙏`;
+  }
+  function renderGaransi() {
+    const box = $('#gsCard'); if (!box) return;
+    const list = garansiMauHabis(), kb = Store.LS.get(GS_KEY, {}) || {};
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="rekap-h"><h3>🛡️ Garansi Pembeli Mau Habis</h3><span class="gs-n">${list.length}</span></div>
+      <p class="hint">Garansi yang habis dalam ${GS_HARI} hari. Kabari pembelinya buat cek unit sebelum garansinya habis.</p>
+      ${list.slice(0, 15).map((r) => `<div class="gs-row" data-k="${esc(r.key)}"><div><b>${esc(r.x.nama || 'Tanpa nama')}</b> • ${esc(r.it.nama.length > 40 ? r.it.nama.slice(0, 38) + '…' : r.it.nama)}
+        <small>${r.g.sisa === 0 ? 'Habis hari ini' : `Habis ${r.g.sisa} hari lagi, ${tglPendek(r.g.end)}`}${kb[r.key] ? ' • ✓ udah dikabari' : ''}</small></div>
+        ${String(r.x.wa || '').trim() ? `<button type="button" class="btn small green" data-gs="wa">${kb[r.key] ? 'WA lagi' : 'Kabari WA'}</button>` : '<small class="muted">no WA kosong</small>'}</div>`).join('')}
+      ${list.length > 15 ? `<p class="hint">+${list.length - 15} lainnya</p>` : ''}`;
+  }
+  $('#gsCard') && $('#gsCard').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gs=wa]'); if (!b) return;
+    const k = b.closest('.gs-row').dataset.k;
+    const r = garansiMauHabis().find((o) => o.key === k); if (!r) return;
+    App.openWA(teksGaransi(r), r.x.wa);
+    const kb = Store.LS.get(GS_KEY, {}) || {}; kb[k] = Date.now(); Store.LS.set(GS_KEY, kb);
+    setTimeout(renderGaransi, 300);
+  });
+
   // ---------- ringkasan keuangan bulanan (hanya transaksi aktif & LUNAS) ----------
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   function finInit() {
@@ -768,6 +808,37 @@
     });
     return { D, tanpaModal, potQris, biayaBonus };
   }
+  // ---------- pengeluaran kecil toko (bensin antar, iklan, pulsa...) → untung bersih ----------
+  const OPS_KEY = 'lb_pengeluaran';
+  const OPS_KAT = ['Bensin & antar', 'Iklan', 'Pulsa & kuota', 'Ongkir', 'Perlengkapan toko', 'Lainnya'];
+  const opsAll = () => (Store.LS.get(OPS_KEY, []) || []).filter((x) => x && num(x.jml) > 0);
+  const opsDari = (cocok) => opsAll().filter((x) => cocok(String(x.tgl || '')));
+  const opsTotal = (list) => list.reduce((a, x) => a + num(x.jml), 0);
+  function opsSheet(tglAwal) {
+    const kat0 = (Store.LS.get('dev_ops_kat', '') || OPS_KAT[0]);
+    App.sheet('Catat Pengeluaran', `
+      <p class="hint">Pengeluaran kecil buat jualan, misal bensin antar unit, iklan FB/IG, pulsa. Mengurangi untung bersih di Ringkasan Keuangan. Cuma kelihatan di HP pemilik.</p>
+      <label>Jenis</label><div class="ops-kat">${OPS_KAT.map((k) => `<button type="button" class="chip${k === kat0 ? ' on' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+      <div class="grid2"><div><label>Jumlah (Rp)</label><input id="opsJml" inputmode="numeric" placeholder="25.000"></div><div><label>Tanggal</label><input id="opsTgl" type="date" value="${esc(tglAwal || today())}"></div></div>
+      <label>Keterangan <small class="muted">opsional</small></label><input id="opsKet" maxlength="60" placeholder="Antar ThinkPad ke Kandang">
+      <div class="action-row mt"><button type="button" class="btn green" id="opsSimpan">Simpan</button></div>`, (root, close) => {
+      let kat = kat0;
+      const jml = root.querySelector('#opsJml');
+      App.bindRupiahInput(jml, () => {});
+      root.querySelector('.ops-kat').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-k]'); if (!b) return;
+        kat = b.dataset.k; root.querySelectorAll('.ops-kat .chip').forEach((x) => x.classList.toggle('on', x === b));
+      });
+      root.querySelector('#opsSimpan').addEventListener('click', () => {
+        const v = num(jml.value); if (!v) { toast('Isi jumlahnya dulu'); jml.focus(); return; }
+        const list = Store.LS.get(OPS_KEY, []) || [];
+        list.push({ id: 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tgl: root.querySelector('#opsTgl').value || today(), kat, ket: root.querySelector('#opsKet').value.trim(), jml: v, at: Date.now() });
+        Store.LS.set(OPS_KEY, list); Store.LS.set('dev_ops_kat', kat);
+        close(); toast(`Pengeluaran ${rp(v)} dicatat`); renderFin(); renderRekap();
+      });
+      setTimeout(() => jml.focus(), 50);
+    });
+  }
   const labaDari = (f) => f.D.laptop.o + f.D.cctv.o + f.D.servis.o - f.D.laptop.m - f.D.cctv.m - f.D.servis.m - f.potQris - f.biayaBonus;
   // ---------- 7: rekap 7 hari terakhir (bisa disalin ke WA / catatan) ----------
   function rekap7() {
@@ -789,7 +860,8 @@
     const poster = stok.filter((x) => (x.posterSimpan || 0) >= batas).length;
     const posting = stok.filter((x) => (x.diposting || 0) >= batas).length;
     const calon = (Store.LS.get('lb_calon', []) || []).filter((c) => (c.dibuat || 0) >= batas).length;
-    return { masuk, laku, lakuBos, nota: jual.length, omzet, laba: labaDari(fin), svMasuk: sv.filter((x) => (x.saved || 0) >= batas).length,
+    const biaya = opsTotal(opsDari((t) => t >= tgl0));
+    return { masuk, laku, lakuBos, nota: jual.length, omzet, laba: labaDari(fin) - biaya, biaya, svMasuk: sv.filter((x) => (x.saved || 0) >= batas).length,
       svSelesai: sv.filter((x) => x.statusKerja === 'SELESAI' || x.statusKerja === 'DIAMBIL').length, poster, posting, calon };
   }
   function renderRekap() {
@@ -800,7 +872,7 @@
       <div class="rekap-grid">
         ${it('📦', 'Unit masuk', r.masuk)}${it('✅', 'Laptop laku', r.laku)}
         ${it('🧾', 'Nota jual', r.nota)}${it('💰', 'Omzet lunas', rp(r.omzet))}
-        ${it('📈', 'Laba', rp(r.laba), 'owner-only')}${it('🔧', 'Servis masuk', r.svMasuk)}
+        ${it('📈', r.biaya ? 'Untung bersih' : 'Laba', rp(r.laba), 'owner-only')}${it('🔧', 'Servis masuk', r.svMasuk)}${r.biaya ? it('💸', 'Pengeluaran', rp(r.biaya), 'owner-only') : ''}
         ${it('🖼', 'Poster disimpan', r.poster)}${it('📢', 'Diposting', r.posting)}
         ${it('👤', 'Calon pembeli', r.calon)}${r.lakuBos ? it('🏬', 'Laku di toko bos', r.lakuBos) : ''}
       </div>
@@ -810,7 +882,7 @@
     if (!e.target.closest('#rekapSalin')) return;
     const r = rekap7();
     const L = [`*Rekap 7 hari ${App.TOKO.nama}*`, `📦 Unit masuk: ${r.masuk}`, `✅ Laptop laku: ${r.laku}${r.lakuBos ? ` (laku di toko bos: ${r.lakuBos})` : ''}`, `🧾 Nota jual: ${r.nota} • omzet lunas ${rp(r.omzet)}`];
-    if (!document.body.classList.contains('hide-modal') && !App.modePosting()) L.push(`📈 Laba: ${rp(r.laba)}`);
+    if (!document.body.classList.contains('hide-modal') && !App.modePosting()) L.push(r.biaya ? `📈 Untung bersih: ${rp(r.laba)} (sudah dikurangi pengeluaran ${rp(r.biaya)})` : `📈 Laba: ${rp(r.laba)}`);
     L.push(`🔧 Servis masuk: ${r.svMasuk} • selesai ${r.svSelesai}`, `🖼 Poster disimpan: ${r.poster} • diposting ${r.posting}`, `👤 Calon pembeli dicatat: ${r.calon}`);
     try { await navigator.clipboard.writeText(L.join('\n')); toast('Rekap disalin'); } catch (err) { toast('Gagal menyalin'); }
   });
@@ -822,7 +894,9 @@
     const aktif = notas.filter((x) => !notaVoid(x));
     const lunas = aktif.filter(notaLunas);
     const { D, tanpaModal, potQris, biayaBonus } = hitungFin(lunas);
-    const O = D.laptop.o + D.cctv.o + D.servis.o, M = D.laptop.m + D.cctv.m + D.servis.m, P = O - M - potQris - biayaBonus;
+    const ops = opsDari((t) => t.startsWith(prefix)).sort((a, b) => String(b.tgl).localeCompare(String(a.tgl)) || (b.at || 0) - (a.at || 0));
+    const biayaOps = opsTotal(ops);
+    const O = D.laptop.o + D.cctv.o + D.servis.o, M = D.laptop.m + D.cctv.m + D.servis.m, P = O - M - potQris - biayaBonus - biayaOps;
     const row = (nm, d) => `<span class="n">${nm}</span><span>${rp(d.o)}</span><span>${rp(d.m)}</span><span class="pf">${rp(d.o - d.m)}</span>`;
     const belum = aktif.length - lunas.length, nVoid = notas.length - aktif.length;
     $('#finBody').innerHTML = `
@@ -837,9 +911,24 @@
         ${row('📹 CCTV & Jasa Instalasi', D.cctv)}
         ${row('🔧 Servis', D.servis)}
       </div>
-      ${potQris || biayaBonus ? `<div class="fin-cut">${potQris ? `<div><span>Potongan QRIS (ditanggung toko)</span><b>- ${rp(potQris)}</b></div>` : ''}${biayaBonus ? `<div><span>Biaya bonus laptop</span><b>- ${rp(biayaBonus)}</b></div>` : ''}</div>` : ''}
-      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} transaksi aktif & LUNAS dihitung${belum || nVoid ? `; ${[belum && `${belum} belum lunas / DP`, nVoid && `${nVoid} nota VOID`].filter(Boolean).join(', ')} tidak dihitung` : ''}.${potQris || biayaBonus ? ' Laba bersih sudah dikurangi potongan QRIS yang ditanggung toko & biaya bonus.' : ''}${tanpaModal ? ` ⚠️ ${tanpaModal} barang/part belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>`;
+      ${potQris || biayaBonus || biayaOps ? `<div class="fin-cut">${potQris ? `<div><span>Potongan QRIS (ditanggung toko)</span><b>- ${rp(potQris)}</b></div>` : ''}${biayaBonus ? `<div><span>Biaya bonus laptop</span><b>- ${rp(biayaBonus)}</b></div>` : ''}${biayaOps ? `<div><span>Pengeluaran toko (bensin, iklan, dll)</span><b>- ${rp(biayaOps)}</b></div>` : ''}</div>` : ''}
+      <div class="fin-note">${BULAN[m]} ${y}: ${lunas.length} transaksi aktif & LUNAS dihitung${belum || nVoid ? `; ${[belum && `${belum} belum lunas / DP`, nVoid && `${nVoid} nota VOID`].filter(Boolean).join(', ')} tidak dihitung` : ''}.${potQris || biayaBonus || biayaOps ? ` Laba bersih sudah dikurangi ${[potQris && 'potongan QRIS yang ditanggung toko', biayaBonus && 'biaya bonus', biayaOps && 'pengeluaran toko'].filter(Boolean).join(', ')}.` : ''}${tanpaModal ? ` ⚠️ ${tanpaModal} barang/part belum punya harga modal (dianggap Rp 0).` : ''} Hanya untuk pemilik, tidak tampil di nota/WA.</div>
+      <div class="fin-ops">
+        <div class="fin-ops-h"><b>💸 Pengeluaran toko ${BULAN[m]}</b><button type="button" class="btn small ghost" data-ops="add">+ Catat</button></div>
+        ${ops.length ? ops.slice(0, 40).map((x) => `<div class="fin-op"><span><b>${esc(x.kat || 'Lainnya')}</b>${x.ket ? ' • ' + esc(x.ket) : ''}<small>${esc(tglText(x.tgl))}</small></span><b>${rp(x.jml)}</b><button type="button" class="x" data-ops-del="${esc(x.id)}" aria-label="Hapus">×</button></div>`).join('') + (ops.length > 40 ? `<p class="hint">+${ops.length - 40} catatan lain</p>` : '')
+          : '<p class="hint">Belum ada. Catat bensin antar, iklan, pulsa, dll. biar kelihatan untung bersihnya.</p>'}
+      </div>`;
   }
+  $('#finBody').addEventListener('click', (e) => {
+    if (e.target.closest('[data-ops=add]')) {
+      const m = +$('#finBulan').value, y = +$('#finTahun').value, d = new Date();
+      opsSheet(d.getFullYear() === y && d.getMonth() === m ? today() : `${y}-${String(m + 1).padStart(2, '0')}-01`); return;
+    }
+    const del = e.target.closest('[data-ops-del]'); if (!del) return;
+    const list = Store.LS.get(OPS_KEY, []) || [], x = list.find((o) => o.id === del.dataset.opsDel); if (!x) return;
+    if (!confirm(`Hapus pengeluaran ${x.kat} ${rp(x.jml)}?`)) return;
+    Store.LS.set(OPS_KEY, list.filter((o) => o !== x)); renderFin(); renderRekap();
+  });
   $('#finBulan').addEventListener('change', renderFin);
   $('#finTahun').addEventListener('change', renderFin);
 
@@ -950,7 +1039,7 @@
 
   document.addEventListener('stokchange', renderItems);
   document.addEventListener('payinfochange', () => render());
-  document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRekap(); renderRiwayat(); renderItems(); } });
+  document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRekap(); renderGaransi(); renderRiwayat(); renderItems(); } });
   fill(); renderRiwayat(); finInit(); renderFin();
 
   document.addEventListener('datarestored', () => { const d = Store.LS.get(DRAFT_KEY, {}) || {}; n = normalize(Object.assign(blank(d.jenis), d)); fill(); renderRiwayat(); finInit(); renderFin(); });
@@ -965,5 +1054,5 @@
     else if (adaIsi() || isServis(n)) { n = blank('jual'); fill(); }
     window.scrollTo(0, 0);
   }
-  App.NotaTab = { addFromStok, dariStok, baru, fromCCTV, bukaId, teksCari, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
+  App.NotaTab = { garansiMauHabis, teksGaransi, renderGaransi, opsSheet, OPS_KEY, addFromStok, dariStok, baru, fromCCTV, bukaId, teksCari, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
 })();
