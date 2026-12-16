@@ -41,6 +41,10 @@ async function cekKunci(req, env, bolehKlaim) {
   return true;
 }
 
+/** kebutuhan "Cocok buat" / "Bantu pilihin" (sama dengan aplikasi & halaman katalog) */
+const KEB = ['gaming', 'desain', 'coding', 'kantor', 'sekolah', 'harian'];
+const KEB_NAMA = { gaming: 'Gaming', desain: 'Desain & Editing', coding: 'Coding', kantor: 'Kantor', sekolah: 'Sekolah & Kuliah', harian: 'Browsing & Nonton' };
+
 function bersihkan(d) {
   // simpan hanya kolom publik yang dikenal (data dari aplikasi tidak boleh membawa modal)
   const s = (v, n) => String(v == null ? '' : v).slice(0, n);
@@ -54,7 +58,13 @@ function bersihkan(d) {
       imgs: (Array.isArray(u.imgs) ? u.imgs : []).filter((x) => IMG_ID.test(x)).slice(0, 5),
       mirip: (Array.isArray(u.mirip) ? u.mirip : []).map((x) => s(x, 20)).slice(0, 3),
     };
-    if (st !== 'sold') { o.harga = angka(u.harga); if (angka(u.hargaCoret) > o.harga) o.hargaCoret = angka(u.hargaCoret); if (u.promo) o.promo = s(u.promo, 30); }
+    if (st !== 'sold') {
+      o.harga = angka(u.harga); if (angka(u.hargaCoret) > o.harga) o.hargaCoret = angka(u.hargaCoret); if (u.promo) o.promo = s(u.promo, 30);
+      // "Cocok buat" (dihitung aplikasi dari spek) dan ulasan yang sudah disetujui pemilik
+      const ck = [...new Set((Array.isArray(u.cocok) ? u.cocok : []).filter((x) => KEB.includes(x)))];
+      if (ck.length) { o.cocok = ck; if (u.cocokTx) o.cocokTx = s(u.cocokTx, 220); }
+      if (u.ulasan) o.ulasan = s(u.ulasan, 600);
+    }
     if (st === 'sold' && u.soldAt) o.soldAt = s(u.soldAt, 30);
     return o;
   };
@@ -71,7 +81,7 @@ function bersihkan(d) {
 
 // ---------- statistik pengunjung (anonim) ----------
 // Tidak ada IP, nomor, nama, atau identitas pengunjung yang disimpan. Yang dicatat cuma hitungan per hari
-// (zona WIB): kunjungan, asal (IG/TikTok/FB/WA/Google/langsung), unit dilihat, klik WA, kata dicari, filter.
+// (zona WIB): kunjungan, asal (IG/TikTok/FB/WA/Google/langsung), unit dilihat, klik WA, kata dicari, filter, kebutuhan di "Bantu pilihin".
 // Disimpan di Durable Object "Statistik" (SQLite, termasuk paket gratis) supaya tidak memakai jatah tulis KV katalog.
 const SUMBER = ['ig', 'tt', 'fb', 'wa', 'google', 'lain', 'langsung'];
 const BUDGET = ['lt3', '3-5', '5-8', 'gt8'];
@@ -86,6 +96,7 @@ function saringEvent(list) {
     if (e.t === 'v' && !v) { v = 1; out.push({ t: 'v', s: SUMBER.includes(e.s) ? e.s : 'langsung' }); }
     else if ((e.t === 'u' || e.t === 'w') && KODE.test(String(e.k || ''))) out.push({ t: e.t, k: String(e.k) });
     else if (e.t === 'c') out.push({ t: 'c' });
+    else if (e.t === 'k' && KEB.includes(e.k)) out.push({ t: 'k', k: e.k });
     else if (e.t === 'q') { const q = kataCari(e.q); if (q.length >= 2) out.push({ t: 'q', q, n0: !!e.n0 }); }
     else if (e.t === 'f') {
       const f = String(e.f || '');
@@ -98,7 +109,7 @@ function saringEvent(list) {
 /** tambahkan event ke rekap satu hari */
 function rekapTambah(r, evs) {
   const naik = (obj, k) => { if (k in obj) obj[k]++; else if (Object.keys(obj).length < MAX_KUNCI) obj[k] = 1; };
-  ['src', 'u', 'w', 'q', 'q0', 'f'].forEach((k) => { r[k] = r[k] || {}; });
+  ['src', 'u', 'w', 'q', 'q0', 'f', 'k'].forEach((k) => { r[k] = r[k] || {}; });
   r.v = r.v || 0; r.c = r.c || 0;
   evs.forEach((e) => {
     if (e.t === 'v') { r.v++; naik(r.src, e.s); }
@@ -107,6 +118,7 @@ function rekapTambah(r, evs) {
     else if (e.t === 'c') r.c++;
     else if (e.t === 'q') naik(e.n0 ? r.q0 : r.q, e.q);
     else if (e.t === 'f') naik(r.f, e.f);
+    else if (e.t === 'k') naik(r.k, e.k);
   });
   return r;
 }
@@ -167,7 +179,8 @@ function halaman(data, origin, kode) {
   let title = `Katalog ${toko}`, desc = `${nReady} unit laptop ready. Pilih unitnya, langsung tanya via WhatsApp.`, img = `${origin}/img/logo-full.png`;
   if (u) {
     title = `${u.status === 'sold' ? 'SOLD • ' : ''}${u.nama} | ${toko}`;
-    desc = [u.spek, u.status === 'sold' ? 'Unit ini udah laku, lihat unit mirip yang masih ada.' : u.harga ? 'Rp ' + u.harga.toLocaleString('id-ID') : ''].filter(Boolean).join(' • ');
+    const ck = u.status !== 'sold' && u.cocok && u.cocok.length ? 'Cocok buat ' + u.cocok.slice(0, 3).map((k) => KEB_NAMA[k] || k).join(', ') : '';
+    desc = [u.spek, ck, u.status === 'sold' ? 'Unit ini udah laku, lihat unit mirip yang masih ada.' : u.harga ? 'Rp ' + u.harga.toLocaleString('id-ID') : ''].filter(Boolean).join(' • ');
     if (u.imgs[0]) img = `${origin}/img/${u.imgs[0]}`;
   } else if (a) { title = `${a.nama} (udah laku) | ${toko}`; desc = 'Unit ini udah laku. Lihat unit mirip yang masih ada.'; }
   const url = `${origin}${kode ? '/u/' + kode : '/k'}`;

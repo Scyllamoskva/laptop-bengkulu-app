@@ -51,6 +51,101 @@
       return { x, s };
     }).sort((a, b) => b.s - a.s).slice(0, 3).filter((o) => o.s > -2).map((o) => o.x.id.toLowerCase());
   }
+
+  // ---------- "Cocok buat" (otomatis dari spek, selalu tampil) ----------
+  const KEB = { gaming: 'Gaming', desain: 'Desain & Editing', coding: 'Coding', kantor: 'Kantor & Admin', sekolah: 'Sekolah & Kuliah', harian: 'Browsing & Nonton' };
+  const URUT_KEB = ['gaming', 'desain', 'coding', 'kantor', 'sekolah', 'harian'];
+  const BISA = {
+    gaming: 'lancar buat game, editing video dan kerja berat', desain: 'lancar buat Photoshop, editing foto dan video ringan, plus multitasking berat',
+    coding: 'enak buat multitasking Office, Canva dan coding', kantor: 'lancar buat Word, Excel, Zoom dan YouTube',
+    sekolah: 'cukup buat ngetik tugas, browsing dan video call', harian: 'cukup buat browsing, YouTube dan ngetik ringan',
+  };
+  const KURANG = { desain: 'game berat', coding: 'desain berat atau game', kantor: 'desain berat atau game', sekolah: 'multitasking berat, desain atau game', harian: 'kerja berat dan multitasking' };
+  function cpuNama(it) {
+    const raw = App.specVal(it, 'prosesor') || it.nama || '';
+    let c = null; try { c = App.Brosur && App.Brosur.cpuKey(raw); } catch (e) { c = null; }
+    if (!c || !c.fam) return '';
+    const f = c.fam;
+    if (/core\s*ultra/i.test(raw) && /^I\d$/.test(f)) return 'Core Ultra ' + f[1];
+    if (/^I\d$/.test(f)) return 'i' + f[1] + (c.gen ? ' gen ' + c.gen : '');
+    if (/^R\d$/.test(f)) return 'Ryzen ' + f[1];
+    if (/^M\d$/.test(f)) return 'Apple ' + f;
+    return f[0] + f.slice(1).toLowerCase();
+  }
+  /** { keys: ['coding','kantor',...] (paling berat dulu), tx: 'i5 gen 7 + RAM 8GB + SSD, enak buat …' } | null bila prosesor tak dikenal */
+  function cocokBuat(it) {
+    if (!it || App.kat(it) !== 'laptop') return null;
+    const sk = App.StokPlus && App.StokPlus.skorPerforma ? App.StokPlus.skorPerforma(it) : null;
+    if (!sk) return null;
+    const s = sk.skor, ram = ramGB(it) || 0;
+    const ssd = /ssd|nvme|m\.2/.test(String(App.specVal(it, 'penyimpanan') || '').toLowerCase());
+    const gpu = (App.specVal(it, 'grafis') + ' ' + App.specVal(it, 'prosesor') + ' ' + (it.nama || '')).toLowerCase();
+    const dgpu = /rtx|gtx|radeon\s*rx|\bmx\s?\d{3}|quadro|arc\s*a\d/.test(gpu);
+    const k = { harian: 1 };
+    if (s >= 2) k.sekolah = 1;
+    if (s >= 3) k.kantor = 1;
+    if (s >= 5 && ram >= 8) k.coding = 1;
+    if (ram >= 8 && (s >= 7 || (dgpu && s >= 6))) k.desain = 1;
+    if (dgpu && s >= 7 && ram >= 8) k.gaming = 1;
+    const keys = URUT_KEB.filter((x) => k[x]);
+    const top = keys[0];
+    const bagian = [cpuNama(it), ram ? 'RAM ' + (ram >= 1024 ? ram / 1024 + 'TB' : ram + 'GB') : '', ssd ? 'SSD' : ''].filter(Boolean).join(' + ');
+    let tx = (bagian ? bagian + ', ' : 'Spek ini ') + BISA[top] + '.';
+    if (KURANG[top]) tx += ' Kurang pas buat ' + KURANG[top] + '.';
+    return { keys, tx };
+  }
+
+  // ---------- ulasan unit: draf ditulis AI, tampil di katalog hanya setelah disetujui ----------
+  /** sidik nama + spek: ulasan yang disetujui jadi "perlu dicek ulang" bila speknya diubah */
+  function sigUnit(it) {
+    const t = [it.nama, it.kondisi].concat((it.specs || []).map((x) => (x.label || '') + ':' + (x.value || ''))).join('|').toLowerCase().replace(/\s+/g, ' ');
+    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  /** 'ok' tampil | 'ubah' spek berubah sejak disetujui | 'draf' belum dicek | '' belum ada */
+  function ulasanStatus(it) {
+    if (!it || !String(it.ulasan || '').trim()) return '';
+    if (!it.ulasanOk) return 'draf';
+    return it.ulasanSig === sigUnit(it) ? 'ok' : 'ubah';
+  }
+  /** hal yang sering dikarang AI: ditandai supaya dicek pemilik */
+  const RAWAN = [[/baterai|battery/i, 'baterai'], [/\d+\s*jam\b/i, 'lama pemakaian (jam)'], [/fps|valorant|pubg|gta|genshin|mobile legends?|free ?fire|dota|minecraft/i, 'nama game atau FPS'],
+    [/mulus|lecet|segel|like new|seperti baru|masih baru/i, 'kondisi fisik'], [/garansi/i, 'garansi'], [/rp\.?\s*\d|harga|murah|promo|diskon/i, 'harga atau promo'], [/charger|dus|box|kelengkapan|tas/i, 'kelengkapan']];
+  const rawan = (t) => RAWAN.filter(([re]) => re.test(String(t || ''))).map(([, n]) => n);
+  const bersihUlasan = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+    .replace(/\s+/g, ' ').trim().replace(/^["'“”]+|["'“”]+$/g, '').slice(0, 500).trim();
+  function promptUlasan(list) {
+    const data = list.map((it) => {
+      const c = cocokBuat(it);
+      return {
+        kode: String(it.id).toLowerCase(), nama: [it.nama, it.kondisi].filter(Boolean).join(' '),
+        spek: (it.specs || []).filter((x) => String(x.value || '').trim()).map((x) => `${x.label}: ${x.value}`),
+        cocok_buat: c ? c.keys.map((k) => KEB[k]) : [], keterangan_toko: it.deskripsi || '',
+      };
+    });
+    return `Kamu penulis katalog toko laptop bekas. Untuk SETIAP unit di data berikut, tulis ulasan singkat buat calon pembeli.
+Aturan:
+- Bahasa Indonesia santai dan sopan, sapa pembeli dengan "kamu". 2 sampai 3 kalimat, maksimal 45 kata.
+- Jelaskan laptop ini cocok buat apa dan kenapa, HANYA berdasarkan nama, spek, "cocok_buat" dan "keterangan_toko" yang diberikan.
+- DILARANG mengarang hal yang tidak tertulis di data: daya tahan baterai, lama pemakaian dalam jam, nama game atau angka FPS, kondisi fisik, kelengkapan, garansi, harga, atau promo.
+- Jangan menyebut kegunaan yang tidak ada di "cocok_buat". Jangan pakai emoji. Jangan berlebihan.
+Data unit (JSON):
+${JSON.stringify(data)}
+Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti di data","ulasan":"..."}]`;
+  }
+  /** minta draf ke AI (Gemini, cadangan Groq) per 8 unit → { kode: teks } */
+  async function bikinUlasan(list) {
+    const hasil = {};
+    for (let i = 0; i < list.length; i += 8) {
+      const bag = list.slice(i, i + 8);
+      const r = await App.askAI(promptUlasan(bag));
+      (r.list || []).forEach((o) => {
+        const k = String((o && o.kode) || '').toLowerCase().trim(), t = bersihUlasan(o && (o.ulasan || o.teks));
+        if (k && t && bag.some((it) => String(it.id).toLowerCase() === k)) hasil[k] = t;
+      });
+    }
+    return hasil;
+  }
   const garansiTx = (g) => (g === 'non' ? '' : g === '3' ? '3 Bulan' : '1 Bulan');
   function promoAktif(it) {
     if (!(Number(it.hargaCoret) > Number(it.harga))) return false;
@@ -79,6 +174,9 @@
       };
       if (st === 'sold') { u.soldAt = new Date(it.terjualAt).toISOString(); u.mirip = mirip(it, ready); }
       else {
+        const c = cocokBuat(it);
+        if (c) { u.cocok = c.keys; u.cocokTx = c.tx; }
+        if (ulasanStatus(it) === 'ok') u.ulasan = String(it.ulasan).trim();
         u.harga = Number(it.harga) || 0;
         if (promoAktif(it)) { u.hargaCoret = Number(it.hargaCoret); u.promo = it.promoLabel ? String(it.promoLabel).toUpperCase() : 'PROMO'; }
       }
@@ -196,6 +294,7 @@
     const urlEl = $('#ktUrl'); if (urlEl && document.activeElement !== urlEl) urlEl.value = c.url || urlDefault();
     const auto = $('#ktAuto'); if (auto) auto.checked = !!c.auto;
     ['#ktSalin', '#ktBuka', '#ktStat'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
+    infoUlasan();
     if (!c.at) { box.innerHTML = a ? 'Belum pernah diterbitkan.' : 'Isi alamat Cloudflare lu dulu, lalu tekan <b>Terbitkan</b>.'; return; }
     box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
     const sa = $('#ktApp');
@@ -212,10 +311,10 @@
   const jumlah = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const teratas = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
   function gabung(list) {
-    const t = { v: 0, c: 0, src: {}, u: {}, w: {}, q: {}, q0: {}, f: {} };
+    const t = { v: 0, c: 0, src: {}, u: {}, w: {}, q: {}, q0: {}, f: {}, k: {} };
     list.forEach((r) => {
       t.v += r.v || 0; t.c += r.c || 0;
-      ['src', 'u', 'w', 'q', 'q0', 'f'].forEach((k) => Object.entries(r[k] || {}).forEach(([a, n]) => { t[k][a] = (t[k][a] || 0) + n; }));
+      ['src', 'u', 'w', 'q', 'q0', 'f', 'k'].forEach((k) => Object.entries(r[k] || {}).forEach(([a, n]) => { t[k][a] = (t[k][a] || 0) + n; }));
     });
     return t;
   }
@@ -253,6 +352,8 @@
     h += daftar('Kata yang dicari', t.q);
     h += daftar('Dicari tapi gak ada hasilnya', t.q0, 'Barang yang dicari orang tapi belum ada di katalog. Bisa jadi ide stok.');
     h += daftar('Filter yang dipilih', t.f);
+    const keb = teratas(t.k, 6);
+    if (keb.length) { const m = keb[0][1]; h += `<h4 class="st-h">Kebutuhan di "Bantu pilihin"</h4><p class="hint">Laptop buat apa yang paling banyak dicari pengunjung. Bisa jadi patokan stok berikutnya.</p>${keb.map(([k, v]) => baris(KEB[k] || k, v, m)).join('')}`; }
     h += '<p class="hint mt">Data anonim: gak ada nama, nomor, atau alamat IP pengunjung. Angkanya perkiraan. Kunjungan dari HP lu sendiri (lewat tombol Buka) gak dihitung.</p>';
     return h;
   }
@@ -270,6 +371,91 @@
     }, { cls: 'st-sheet', top: '<div class="st-tab"><button type="button" data-n="7" class="on">7 hari</button><button type="button" data-n="30">30 hari</button></div>' });
   }
 
+
+  // ---------- layar Ulasan Unit ----------
+  const unitKatalog = () => { const now = Date.now(); return App.Stok.all().filter((it) => ['ready', 'dipesan'].includes(statusPublik(it, now)) && KODE.test(String(it.id).toLowerCase())); };
+  function hitungUlasan() {
+    const n = { ok: 0, ubah: 0, draf: 0, '': 0 };
+    unitKatalog().forEach((it) => { n[ulasanStatus(it)]++; });
+    return n;
+  }
+  function infoUlasan() {
+    const el = $('#ktUlasInfo'); if (!el) return;
+    const n = hitungUlasan(), cek = n.draf + n.ubah;
+    const tot = n.ok + cek + n[''];
+    el.innerHTML = !tot ? 'Belum ada unit laptop ready.' : `${n.ok} tampil${cek ? ` • <b>${cek} nunggu lu cek</b>` : ''}${n[''] ? ` • ${n['']} belum ada` : ''}`;
+  }
+  const ST_NAMA = { ok: ['Tampil di katalog', 'ok'], ubah: ['Spek berubah, cek ulang', 'warn'], draf: ['Draf, belum dicek', 'warn'], '': ['Belum ada ulasan', ''] };
+  function kartuUlasan(it, adaAI) {
+    const st = ulasanStatus(it), c = cocokBuat(it), [lbl, cls] = ST_NAMA[st];
+    const w = st && st !== 'ok' ? rawan(it.ulasan) : [];
+    return `<div class="ul-it" data-id="${esc(it.id)}">
+      <div class="ul-h"><b>${esc([it.nama, it.kondisi].filter(Boolean).join(' '))}</b><span class="ul-st ${cls}">${lbl}</span></div>
+      <div class="ul-sp">${esc(App.spekPendek(it) || '')}</div>
+      <div class="ul-ck">${c ? '<b>Cocok buat:</b> ' + c.keys.map((k) => esc(KEB[k])).join(' • ') : 'Prosesor gak dikenali, jadi label Cocok buat gak tampil. Lengkapi spek prosesornya.'}</div>
+      ${c ? `<div class="ul-tx">${esc(c.tx)}</div>` : ''}
+      <textarea rows="3" maxlength="500" placeholder="Belum ada ulasan. Tekan Bikin ulang buat draf dari AI, atau tulis sendiri.">${esc(it.ulasan || '')}</textarea>
+      ${w.length ? `<p class="ul-warn">⚠️ Cek lagi, tulisannya nyebut ${esc(w.join(', '))}. Pastikan bener, atau hapus kalimatnya.</p>` : ''}
+      <div class="ul-ak"><button type="button" class="btn small green" data-a="ok">✓ Setujui</button><button type="button" class="btn small ghost" data-a="ai"${adaAI ? '' : ' disabled'}>✨ ${it.ulasan ? 'Bikin ulang' : 'Bikin draf'}</button><button type="button" class="btn small ghost" data-a="hapus"${it.ulasan ? '' : ' disabled'}>Hapus</button></div>
+    </div>`;
+  }
+  function bukaUlasan() {
+    const urut = { ubah: 0, draf: 1, '': 2, ok: 3 };
+    const ids = unitKatalog().sort((a, b) => urut[ulasanStatus(a)] - urut[ulasanStatus(b)]).map((it) => it.id);
+    App.sheet('Ulasan Unit di Katalog', '<div id="ulIsi"></div>', (root) => {
+      const isi = root.querySelector('#ulIsi');
+      const adaAI = !!(App.AIKeys && App.AIKeys.any());
+      const gambar = () => {
+        const list = ids.map((id) => App.Stok.get(id)).filter(Boolean);
+        const kosong = list.filter((it) => !ulasanStatus(it)).length;
+        let h = '<p class="hint">Label <b>Cocok buat</b> dihitung otomatis dari spek dan langsung tampil. Paragraf ulasan ditulis AI (Gemini, cadangan Groq) sebagai draf, dan baru tampil di katalog setelah lu cek lalu tekan <b>Setujui</b>. Keterangan unit tetap tampil di bawahnya.</p>';
+        if (!list.length) h += '<p class="hint">Belum ada unit laptop ready di katalog.</p>';
+        else if (kosong) h += `<div class="action-row"><button class="btn green" id="ulSemua" type="button"${adaAI ? '' : ' disabled'}>✨ Bikin draf ${kosong} unit yang belum ada</button></div>`;
+        if (list.length && !adaAI) h += '<p class="hint">Draf otomatis butuh API Key Gemini atau Groq di tab Opsi. Tanpa itu, ulasan bisa ditulis sendiri.</p>';
+        isi.innerHTML = h + list.map((it) => kartuUlasan(it, adaAI)).join('');
+        infoUlasan();
+      };
+      const ubahUnit = (id, fn) => { const it = App.Stok.get(id); if (!it) return null; fn(it); App.Stok.upsert(it); return it; };
+      const terapkan = (hasil) => {
+        let n = 0;
+        Object.keys(hasil).forEach((k) => {
+          const id = ids.find((x) => String(x).toLowerCase() === k); if (!id) return;
+          ubahUnit(id, (it) => { it.ulasan = hasil[k]; it.ulasanOk = false; delete it.ulasanSig; }); n++;
+        });
+        return n;
+      };
+      const minta = async (list) => {
+        try {
+          const n = terapkan(await bikinUlasan(list));
+          toast(n ? `${n} draf ulasan jadi. Cek dulu, terus tekan Setujui` : 'AI gak ngasih draf. Coba lagi sebentar lagi');
+        } catch (e) { toast('Bikin draf gagal: ' + e.message); } finally { App.loading(false); }
+        gambar();
+      };
+      isi.addEventListener('change', (e) => {
+        const ta = e.target.closest('textarea'); if (!ta) return;
+        const id = ta.closest('.ul-it').dataset.id, t = bersihUlasan(ta.value);
+        const it = App.Stok.get(id); if (!it || t === String(it.ulasan || '').trim()) return;
+        ubahUnit(id, (x) => { if (t) { x.ulasan = t; x.ulasanOk = false; delete x.ulasanSig; } else { delete x.ulasan; delete x.ulasanOk; delete x.ulasanSig; } });
+        gambar();
+      });
+      isi.addEventListener('click', (e) => {
+        if (e.target.closest('#ulSemua')) { minta(ids.map((id) => App.Stok.get(id)).filter((it) => it && !ulasanStatus(it))); return; }
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        const box = b.closest('.ul-it'), id = box.dataset.id, a = b.dataset.a;
+        if (a === 'ok') {
+          const t = bersihUlasan(box.querySelector('textarea').value);
+          if (!t) { toast('Tulis ulasannya dulu, atau tekan Bikin draf'); return; }
+          ubahUnit(id, (it) => { it.ulasan = t; it.ulasanOk = true; it.ulasanSig = sigUnit(it); });
+          toast(cfg().at ? 'Disetujui. Tampil di katalog setelah terbit berikutnya' : 'Disetujui. Tampil setelah katalog diterbitkan');
+          gambar();
+        } else if (a === 'hapus') {
+          ubahUnit(id, (it) => { delete it.ulasan; delete it.ulasanOk; delete it.ulasanSig; }); gambar();
+        } else if (a === 'ai') { const it = App.Stok.get(id); if (it) minta([it]); }
+      });
+      gambar();
+    }, { cls: 'ul-sheet' });
+  }
+
   function pasang() {
     const kt = $('#ktCard'); if (!kt) return;
     $('#ktUrl').addEventListener('change', (e) => {
@@ -283,6 +469,7 @@
     // ?pemilik=1: browser HP ini ditandai sebagai milik toko, kunjungannya gak masuk statistik
     $('#ktBuka').addEventListener('click', () => { const a = alamat(); if (a) buka(a + '/k?pemilik=1'); });
     $('#ktStat').addEventListener('click', bukaStat);
+    const ul = $('#ktUlasan'); if (ul) ul.addEventListener('click', bukaUlasan);
     $('#ktSalinApp').addEventListener('click', async () => { const u = await alamatApp(); if (u) salin(u, 'Alamat rahasia aplikasi web disalin. Jangan dibagikan'); });
     $('#ktTerbit').addEventListener('click', async (e) => {
       const b = e.currentTarget, lbl = b.textContent;
@@ -300,5 +487,6 @@
   pasang();
   ['tabshow', 'stokchange'].forEach((ev) => document.addEventListener(ev, renderInfo));
 
-  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat };
+  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
+    cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan };
 })();
