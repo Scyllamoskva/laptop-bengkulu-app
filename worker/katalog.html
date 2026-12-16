@@ -83,8 +83,9 @@ footer{max-width:960px;margin:0 auto;padding:16px 12px 96px;color:var(--muted);f
 /* detail */
 .sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(10,20,50,.55)}
 .sheet.on{display:block}
-.box{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-@media(min-width:720px){.box{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3vh;border-radius:18px;max-height:94vh}}
+/* tinggi diukur dari layar yang kelihatan (bukan vh): di Chrome HP, 94vh lebih tinggi dari layar saat bilah alamat tampil, jadi bagian atas detail kepotong */
+.box{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 12px);overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:18px 18px 0 0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(min-width:720px){.box{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3%;border-radius:18px;max-height:94%}}
 .tutup{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:8px;margin-bottom:-56px;pointer-events:none}
 .tutup button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(21,24,58,.6);color:#fff;font-size:22px;line-height:1;cursor:pointer}
 .pegang{width:40px;height:4px;border-radius:4px;background:#C9D1E3;margin:8px auto 0}
@@ -113,7 +114,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
 .dpinfo{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FDEBD3;color:#6B3A00;font-weight:600;line-height:1.4}
 .aksi{position:fixed;left:0;right:0;bottom:0;z-index:21;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .sheet.on ~ .aksi{display:flex}
-@media(min-width:720px){.aksi{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3vh;border-radius:0 0 18px 18px}}
+@media(min-width:720px){.aksi{left:50%;right:auto;width:640px;transform:translateX(-50%);bottom:3%;border-radius:0 0 18px 18px}}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 12px;border-radius:12px;border:0;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
 .btn.wa{background:var(--wa);color:#fff}
 .btn.sec{flex:none;width:52px;background:var(--soft);color:var(--navy)}
