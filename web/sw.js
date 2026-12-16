@@ -3,7 +3,7 @@
  * Strategi "jaringan dulu": saat online selalu memuat versi terbaru (aman untuk hosting apa pun, mis. Cloudflare Workers
  * atau GitHub Pages, tanpa langkah build), cache hanya dipakai saat offline. */
 const VERSION = 'lb-__BUILD__';
-// daftar file opsional diisi otomatis oleh workflow pages.yml saat deploy (pra-cache); tanpa itu file di-cache saat dibuka
+// daftar file opsional untuk pra-cache (kosong = file di-cache saat dibuka)
 const ASSETS = ['./', 'index.html' /*__ASSETS__*/];
 
 self.addEventListener('install', (e) => {

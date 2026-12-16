@@ -53,7 +53,7 @@ app/build.gradle.kts               # tugas syncWebAssets: salin web/ → app/src
 app/src/main/java/id/laptopbengkulu/app/MainActivity.kt   # WebView, bridge simpan/bagikan, biometrik
 app/src/main/res/...                # ikon adaptif, tema, file_paths
 .github/workflows/build.yml        # build otomatis app-debug.apk
-.github/workflows/pages.yml        # deploy web/ ke GitHub Pages
+wrangler.jsonc, worker/            # Cloudflare: Katalog Online (/k) + aplikasi web di alamat rahasia
 ```
 `app/src/main/assets/` tidak lagi disimpan di git (dibuat otomatis saat build). Ubah kode hanya di `web/`.
 
@@ -66,10 +66,9 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 
 ## Versi web / desktop (PWA)
 - Lokal: `python3 -m http.server -d web 8000`, lalu buka `http://localhost:8000`.
-- Online: workflow **Deploy PWA (GitHub Pages)** jalan otomatis setiap ada perubahan `web/` di `main`.
-  Aktifkan sekali di **Settings → Pages → Source: GitHub Actions** (Pages untuk repo privat butuh paket GitHub berbayar; repo publik gratis).
+- Online: Cloudflare Workers men-deploy otomatis dari `main`. Alamat utama membuka **Katalog Online** (`/k`); aplikasi web hanya di alamat rahasia `/app-<kode>/` yang tampil di Opsi → Katalog Online setelah katalog diterbitkan. GitHub Pages tidak dipakai lagi.
 - Layar lebar (≥ 900px): menu samping + tata letak 2 kolom (pratinjau di kanan). Ukuran gambar ekspor (poster 1080×1440, nota, RAB) tetap sama.
-- Folder `web/` bisa di-host di mana saja (GitHub Pages, Cloudflare Workers/Pages static assets) tanpa build step.
+- Folder `web/` bisa di-host di mana saja (Cloudflare Workers/Pages static assets, server statis lain) tanpa build step.
 - Bisa di-*install* sebagai aplikasi (PWA). Service worker **network-first** untuk file statis (online selalu dapat versi terbaru, offline pakai cache); permintaan ke Gemini/Groq tidak pernah di-cache.
 - Fitur khusus Android dideteksi otomatis; di browser: login kata sandi/PIN, simpan file = unduhan biasa.
 
