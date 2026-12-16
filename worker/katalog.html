@@ -117,6 +117,27 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 12px;border-radius:12px;border:0;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
 .btn.wa{background:var(--wa);color:#fff}
 .btn.sec{flex:none;width:52px;background:var(--soft);color:var(--navy)}
+.card .ck{margin-top:5px;font-size:12px;font-weight:600;color:var(--navy2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.sold .ck{display:none}
+.ckl{display:flex;flex-wrap:wrap;gap:6px}
+.ckl span{padding:5px 11px;border-radius:999px;background:#E6ECFA;color:var(--navy);font-size:13.5px;font-weight:600}
+.cktx{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.ulas{margin-top:10px;padding:11px 13px;border-radius:12px;background:#F4F7FD;border-left:3px solid var(--navy2);font-size:14.5px;line-height:1.5}
+/* bantu pilihin */
+.bantu{width:100%;display:flex;align-items:center;gap:11px;margin:2px 0 12px;padding:11px 13px;border:1px solid #C9D6F5;border-radius:14px;background:#fff;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(10,36,114,.05)}
+.bantu .em{flex:none;width:38px;height:38px;border-radius:11px;background:#E6ECFA;display:flex;align-items:center;justify-content:center;font-size:20px}
+.bantu b{display:block;font-size:15px;color:var(--navy)}
+.bantu small{display:block;color:var(--muted);font-size:13px;line-height:1.3;margin-top:1px}
+.bantu .pan{margin-left:auto;flex:none;color:var(--navy2);font-size:22px;line-height:1}
+.bantu:active{transform:scale(.99)}
+.bp{padding-top:44px;border-top:0}
+.opsi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opsi.b{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opsi button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;font-weight:600;font-size:14.5px;cursor:pointer;text-align:center;line-height:1.25}
+.opsi button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.bph{margin:18px 0 8px;font-size:15px;font-weight:700}
+.bpk{color:var(--muted);font-size:14.5px;line-height:1.45;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.bpk button{margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15183A;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
@@ -138,6 +159,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   <div class="chips" id="chips"></div>
 </div></div>
 <main>
+  <button class="bantu" id="bantu" style="display:none"><span class="em">🤔</span><span><b>Bingung pilih yang mana?</b><small>Bantu pilihin sesuai kebutuhan dan budget kamu</small></span><span class="pan">›</span></button>
   <div class="info"><span id="info"></span><select class="urut" id="urut" aria-label="Urutkan"><option value="naik">Termurah dulu</option><option value="turun">Termahal dulu</option></select></div>
   <div class="grid" id="grid"></div>
 </main>
@@ -169,6 +191,13 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   var I_IG = ikon('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>');
   var I_TT = ikon('<path d="M14 3.5v11a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.5 2.6 2.4 4.4 5 4.6"/>');
   var I_BAGI = ikon('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>');
+
+  // ---------- kebutuhan ("Cocok buat", dihitung aplikasi dari spek) ----------
+  var KEB = { sekolah: 'Sekolah & Kuliah', kantor: 'Kantor & Admin', harian: 'Browsing & Nonton', coding: 'Coding', desain: 'Desain & Editing', gaming: 'Gaming' };
+  var KEB_PENDEK = { sekolah: 'Kuliah', kantor: 'Kantor', harian: 'Harian', coding: 'Coding', desain: 'Desain', gaming: 'Gaming' };
+  var KEB_EM = { sekolah: '🎓', kantor: '💼', harian: '🌐', coding: '👨‍💻', desain: '🎨', gaming: '🎮' };
+  var KEB_URUT = ['sekolah', 'kantor', 'harian', 'coding', 'desain', 'gaming'];
+  var cocokDari = function (u) { return (u && u.status !== 'sold' && u.cocok) ? u.cocok.filter(function (k) { return KEB[k]; }) : []; };
 
   // ---------- statistik pengunjung (anonim: cuma hitungan, tanpa IP, nama, atau nomor) ----------
   var Stat = (function () {
@@ -220,6 +249,7 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
       unit: function (k) { if (!dilihat[k]) { dilihat[k] = 1; catat({ t: 'u', k: k }); } },
       wa: function (k) { simpanCari(); catat(k ? { t: 'w', k: k } : { t: 'c' }, true); },
       filter: function (f) { catat({ t: 'f', f: f }); },
+      keb: function (k) { if (!dilihat['k:' + k]) { dilihat['k:' + k] = 1; catat({ t: 'k', k: k }); } },
       cari: function (q, kosong) {
         if (!q || q.length < 2) { cariTunda = null; clearTimeout(cariTimer); return; }
         cariTunda = { q: q, n0: !!kosong }; clearTimeout(cariTimer); cariTimer = setTimeout(simpanCari, 1500);
@@ -295,9 +325,11 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
     if (!sold && u.promo) badge += '<span class="badge promo">' + esc(u.promo) + '</span>';
     var harga = sold ? '<div class="harga laku">Udah laku</div>' : u.harga ? '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>' : '<div class="harga laku">Tanya harga</div>';
     var gar = !sold && u.garansi ? '<div class="gar">🛡️ Garansi ' + esc(u.garansi) + '</div>' : '';
-    return '<button class="card' + (sold ? ' sold' : '') + '" data-kode="' + esc(u.kode) + '"><div class="ph">' + ph + badge + '</div><div class="tx"><h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '') + '<div class="bawah">' + harga + gar + '</div></div></button>';
+    var ck = cocokDari(u); if (ck.length > 1) ck = ck.filter(function (k) { return k !== 'harian'; });
+    var ckh = ck.length ? '<div class="ck">Cocok: ' + ck.slice(0, 3).map(function (k) { return esc(KEB_PENDEK[k]); }).join(' · ') + '</div>' : '';
+    return '<button class="card' + (sold ? ' sold' : '') + '" data-kode="' + esc(u.kode) + '"><div class="ph">' + ph + badge + '</div><div class="tx"><h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '') + ckh + '<div class="bawah">' + harga + gar + '</div></div></button>';
   };
-  var teksCari = function (u) { return [u.nama, u.spek, u.brand, (u.specs || []).map(function (s) { return s.value; }).join(' ')].join(' ').toLowerCase(); };
+  var teksCari = function (u) { return [u.nama, u.spek, u.brand, (u.specs || []).map(function (s) { return s.value; }).join(' '), cocokDari(u).map(function (k) { return KEB[k]; }).join(' ')].join(' ').toLowerCase(); };
   var render = function () {
     var q = $('cari').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var bud = BUDGET.filter(function (x) { return x.k === fBudget; })[0];
@@ -351,6 +383,12 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
       if (!sold && u.harga) h += '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>';
       if (sold) h += '<div class="laku">Unit ini udah laku. Cek unit mirip di bawah, atau minta dicariin yang serupa.</div>';
       if (u.status === 'dipesan') h += '<div class="dpinfo">Unit ini lagi dipesan orang (sudah DP). Kalau batal, bisa jadi milik kamu. Tanya dulu via WhatsApp.</div>';
+      var ck = cocokDari(u);
+      if (ck.length) {
+        h += '<div class="judul">Cocok buat</div><div class="ckl">' + KEB_URUT.filter(function (k) { return ck.indexOf(k) >= 0; }).map(function (k) { return '<span>' + KEB_EM[k] + ' ' + esc(KEB[k]) + '</span>'; }).join('') + '</div>';
+        if (u.cocokTx) h += '<p class="cktx">' + esc(u.cocokTx) + '</p>';
+      }
+      if (u.ulasan && !sold) h += '<div class="ulas">' + esc(u.ulasan) + '</div>';
       if (u.specs && u.specs.length) h += '<div class="judul">Spesifikasi</div><table>' + u.specs.map(function (s) { return '<tr><td>' + esc(s.label) + '</td><td>' + esc(s.value) + '</td></tr>'; }).join('') + '</table>';
       if (u.deskripsi && !sold) h += '<div class="judul">Keterangan</div><div class="desk">' + esc(u.deskripsi) + '</div>';
       h += miripHTML(u.mirip) + '</div>';
@@ -381,13 +419,74 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
       else prompt('Salin link:', url);
     };
   };
+
+  // ---------- bantu pilihin (kebutuhan + budget → unit yang pas + pesan WA) ----------
+  var adaCocok = units.some(function (u) { return u.status === 'ready' && cocokDari(u).length; });
+  if (adaCocok || WA) $('bantu').style.display = '';
+  var bpK = '', bpB = '';
+  var bpCocok = function (k, b) {
+    var bud = BUDGET.filter(function (x) { return x.k === b; })[0];
+    return units.filter(function (u) {
+      return u.status === 'ready' && cocokDari(u).indexOf(k) >= 0 && (!bud || (u.harga && bud.f(u.harga)));
+    }).sort(function (a, c) { return ((!a.harga) - (!c.harga)) || ((a.harga || 0) - (c.harga || 0)); });
+  };
+  var bpPesan = function (list) {
+    if (!bpK) return 'Halo ' + NAMA + ', saya bingung pilih laptop. Bisa bantu rekomendasiin?';
+    var bud = BUDGET.filter(function (x) { return x.k === bpB; })[0];
+    var t = 'Halo ' + NAMA + ', saya lagi cari laptop buat ' + KEB[bpK].toLowerCase() + (bud ? ', budget ' + bud.l : '') + '.';
+    if (list.length) t += '\nDari katalog, saya lihat:\n' + list.slice(0, 3).map(function (u) { return '- ' + u.nama + ' (kode ' + u.kode + ')'; }).join('\n');
+    return t + '\nBisa bantu rekomendasiin yang paling pas?';
+  };
+  var bpGambar = function () {
+    var h = '';
+    if (bpK) {
+      var list = bpCocok(bpK, bpB);
+      if (list.length) h = '<div class="bph">' + list.length + ' unit cocok buat ' + esc(KEB[bpK].toLowerCase()) + '</div><div class="grid">' + list.slice(0, 8).map(cardHTML).join('') + '</div>';
+      else {
+        var lain = bpB ? bpCocok(bpK, '').length : 0;
+        h = '<div class="bph">Belum ada yang pas</div><div class="bpk">Belum ada unit ready buat ' + esc(KEB[bpK].toLowerCase()) + (bpB ? ' di budget ini' : '') + '. ' + (WA ? 'Tanya aja via WhatsApp, nanti dicariin yang sesuai.' : '') + (lain ? '<br><button id="bpBebas">Lihat ' + lain + ' unit di budget lain</button>' : '') + '</div>';
+      }
+      aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl(bpPesan(list)) + '">' + I_WA + 'Minta rekomendasi via WA</a>' : '');
+    } else aksi(WA ? '<a class="btn wa" target="_blank" rel="noopener" href="' + waUrl(bpPesan([])) + '">' + I_WA + 'Tanya langsung via WA</a>' : '');
+    $('bpHasil').innerHTML = h;
+  };
+  var bukaBantu = function (push) {
+    kodeBuka = '';
+    if (push && !(history.state && history.state.bantu)) history.pushState({ bantu: 1 }, '', location.pathname.replace(/^\/u\/.*/, '/k') + location.search + '#bantu');
+    var tombol = function (k, l, on) { return '<button data-k="' + esc(k) + '"' + (on ? ' class="on"' : '') + '>' + l + '</button>'; };
+    var h = '<div class="tutup"><button id="tutup" aria-label="Tutup">×</button></div><div class="pegang"></div><div class="isi bp">';
+    h += '<h2>Bantu pilihin laptop</h2><p class="sp">Pilih kebutuhan dan budget, nanti muncul unit yang pas. Masih ragu? Tanya langsung via WhatsApp.</p>';
+    h += '<div class="judul">Laptopnya buat apa?</div><div class="opsi" id="bpK">' + KEB_URUT.map(function (k) { return tombol(k, KEB_EM[k] + ' ' + esc(KEB[k]), bpK === k); }).join('') + '</div>';
+    h += '<div class="judul">Budget kamu?</div><div class="opsi b" id="bpB">' + tombol('', 'Bebas', !bpB) + BUDGET.map(function (b) { return tombol(b.k, esc(b.l), bpB === b.k); }).join('') + '</div>';
+    h += '<div id="bpHasil"></div></div>';
+    $('box').innerHTML = h; $('box').scrollTop = 0;
+    $('sheet').classList.add('on'); document.body.style.overflow = 'hidden';
+    var pilih = function (wadah, fn) {
+      $(wadah).addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        fn(b.dataset.k);
+        var bs = $(wadah).children; for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i] === b);
+        bpGambar();
+      });
+    };
+    pilih('bpK', function (k) { bpK = k; Stat.keb(k); });
+    pilih('bpB', function (k) { bpB = k; });
+    $('bpHasil').addEventListener('click', function (e) {
+      if (e.target.id !== 'bpBebas') return;
+      bpB = ''; var bs = $('bpB').children; for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', !bs[i].dataset.k);
+      bpGambar();
+    });
+    bpGambar();
+  };
+  $('bantu').addEventListener('click', function () { bukaBantu(true); });
   var tutup = function (pop) {
     $('sheet').classList.remove('on');
     document.body.style.overflow = '';
     aksi('');
     if (!pop && /^\/u\//.test(location.pathname)) {
       if (history.state && history.state.kode) history.back(); else history.replaceState(null, '', '/k');
-    }
+    } else if (!pop && history.state && history.state.bantu) history.back();
+    else if (!pop && location.hash === '#bantu') history.replaceState(null, '', location.pathname + location.search);
   };
   $('sheet').addEventListener('click', function (e) {
     if (e.target.id === 'sheet' || e.target.id === 'tutup') { tutup(false); return; }
@@ -396,13 +495,14 @@ td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('sheet').classList.contains('on')) tutup(false); });
   window.addEventListener('popstate', function () {
     var m = location.pathname.match(/^\/u\/([a-z0-9]+)/);
-    if (m) buka(m[1], false); else tutup(true);
+    if (m) buka(m[1], false); else if (history.state && history.state.bantu) bukaBantu(false); else tutup(true);
   });
 
   Stat.mulai();
   renderChips();
   render();
   if (BOOT && BOOT.fokus) buka(BOOT.fokus, false);
+  else if (location.hash === '#bantu') bukaBantu(false);
 })();
 </script>
 </body>
