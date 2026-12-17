@@ -529,3 +529,22 @@
 .poster.tm-ramadhan .p-head .ribbon, .poster.tm-lebaran .p-head .ribbon { background: #0A2472; }
 .poster.tm-ramadhan .p-head .script, .poster.tm-lebaran .p-head .script { color: #0A2472; }
 .poster.tm-ramadhan .p-head .script .red, .poster.tm-lebaran .p-head .script .red { color: #15803D; }
+
+/* ---------- POSTER JASA SERVIS ---------- */
+.poster.sv .sv-wrap { position: absolute; left: 36px; right: 36px; top: 360px; height: 944px; display: flex; flex-direction: column; }
+.poster.sv .sv-top { flex: 1 1 auto; min-height: 0; display: flex; gap: 18px; }
+.poster.sv .sv-list { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; overflow: hidden; }
+.poster.sv .sv-row { flex: 0 0 auto; display: flex; align-items: center; gap: 0.4em; background: #fff; border: 3px solid #0A2472; border-radius: 20px; padding: 0.22em 0.35em; min-height: 0; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 800; line-height: 1.05; color: #0A2472; }
+.poster.sv .sv-ic { flex: 0 0 auto; width: 1.5em; height: 1.5em; border-radius: 50%; background: #0A2472; padding: 0.26em; display: flex; }
+.poster.sv .sv-ic svg { width: 100%; height: 100%; display: block; }
+.poster.sv .sv-nm { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
+.poster.sv .sv-nm .tx { display: block; white-space: nowrap; }
+.poster.sv .sv-pr { flex: 0 0 auto; max-width: 46%; background: #D90429; color: #fff; border-radius: 14px; padding: 0.12em 0.4em 0.16em; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poster.sv .ada-img .sv-list { flex: 0 0 58%; }
+.poster.sv .sv-img { position: relative; flex: 1 1 auto; min-width: 0; }
+.poster.sv .sv-img .img { position: absolute; inset: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
+.poster.sv .sv-note { flex: 0 0 auto; margin-top: 14px; background: #0A2472; color: #fff; border-radius: 18px; padding: 12px 20px; text-align: center; font-weight: 700; font-size: 28px; line-height: 1.2; }
+.poster.tm-gold.sv .sv-row, .poster.tm-neon.sv .sv-row { background: #12100B; color: #FBE7A1; border-color: #C9A227; }
+.poster.tm-neon.sv .sv-row { background: #0C0F33; color: #E0F7FF; border-color: #22D3EE; }
+.poster.tm-gold.sv .sv-ic, .poster.tm-gold.sv .sv-note { background: #1F1A0E; box-shadow: inset 0 0 0 2px #C9A227; }
+.poster.tm-neon.sv .sv-ic, .poster.tm-neon.sv .sv-note { background: #151A52; box-shadow: inset 0 0 0 2px #22D3EE; }

@@ -95,6 +95,8 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - **Unit favorit ❤ (katalog online)**: pengunjung bisa nyimpen unit (disimpan di HP mereka) lalu buka lagi lewat chip ❤️ Disimpan. Statistik Pengunjung nampilin unit paling sering disimpan.
 - **Hasil cek unit**: di form edit laptop ada ✅ Hasil Cek Unit (baterai, layar, keyboard, touchpad, port, kamera, speaker, WiFi, charger: Normal / Ada catatan, plus kesehatan baterai % dan catatan). Tampil di detail unit katalog sebagai *Hasil cek toko* dan ikut di Bandingin 2 unit.
 - **Ambil dari kontak HP**: tombol 📇 Kontak di samping kolom No. WA (Nota, RAB CCTV, Catat yang nanya, penjual di form stok) ngisi nama & nomor dari aplikasi Kontak. Di APK tanpa izin baca kontak (cuma nomor yang dipilih yang kebaca); di versi web cuma muncul di Chrome Android.
+- **Tanda tangan di nota**: tombol ✍️ di bawah pratinjau nota. Gambar tanda tangan pakai jari, atau pakai foto tanda tangan di kertas (latar dibuang otomatis). Disimpan sekali (lb_ttd, ikut backup) dan muncul di kolom Hormat Kami di gambar & PDF nota.
+- **Poster jasa servis**: menu Poster → 🛠️ Servis. Tulis sendiri layanan & harganya (maks 10 baris, harga kosong gak ditampilkan), judul, tulisan pita, catatan bawah, plus gambar hiasan di samping daftar (bawaan img/servis-hiasan.webp dari Aldi, bisa diganti atau dihapus). Tersimpan di lb_poster_servis.
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.

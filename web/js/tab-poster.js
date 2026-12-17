@@ -121,6 +121,7 @@
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
       if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
+      if (mode === 'servis') { $('.preview-card').classList.remove('sample'); Poster.renderServis(preview, sv, svGambar()); scalePreview(); return; }
       if (mode === 'testi') { $('.preview-card').classList.remove('sample'); testiUnit().then((u) => { if (mode !== 'testi') return; Poster.renderTesti(preview, testi, testiPhoto, u); scalePreview(); }); return; }
       // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
       const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
@@ -320,6 +321,7 @@
   const posterName = () => (mode === 'grid' ? `Katalog_LaptopBengkulu_${App.fileStamp()}.png`
     : mode === 'banding' ? `Banding_${App.slug(bandingSel.map((id) => (App.Stok.get(id) || {}).nama).join('_vs_'))}_${App.fileStamp()}.png`
       : mode === 'testi' ? `Testimoni_${App.slug(testi.nama || 'Pelanggan')}_${App.fileStamp()}.png`
+      : mode === 'servis' ? `Jasa_Servis_LaptopBengkulu_${App.fileStamp()}.png`
         : `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`);
   async function makePNG() {
     if (mode === 'grid' && (gridSel.length < 2 || gridSel.length > 9)) throw new Error('Pilih 2 sampai 9 unit untuk katalog grid');
@@ -331,7 +333,10 @@
       let url;
       if (mode === 'grid') url = await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value, rasio: $('#fRasio').value }, sc);
       else if (mode === 'banding') url = await Poster.exportBandingPNG(await bandingItems(), sc);
-      else if (mode === 'testi') {
+      else if (mode === 'servis') {
+        if (!svIsi().length) throw new Error('Isi minimal 1 layanan dulu');
+        url = await Poster.exportServisPNG(sv, svGambar(), sc);
+      } else if (mode === 'testi') {
         if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) throw new Error('Isi nama & kata-kata pelanggan dulu');
         url = await Poster.exportTestiPNG(testi, testiPhoto, sc, await testiUnit());
       } else {
@@ -363,7 +368,7 @@
     return L.join('\n');
   }
   /** barang toko bos yang lama tidak dicek: ingatkan sebelum poster disimpan / dikirim */
-  const cekBosDulu = () => (mode === 'testi' ? Promise.resolve(true) : App.StokBos.pastikan(App.PosterTab.selectedIds()));
+  const cekBosDulu = () => (mode === 'testi' || mode === 'servis' ? Promise.resolve(true) : App.StokBos.pastikan(App.PosterTab.selectedIds()));
   $('#btnSavePoster').addEventListener('click', async () => {
     if (!(await cekBosDulu())) return;
     if (mode === 'batch') { runBatch('save'); return; }
@@ -399,7 +404,7 @@
     if (mode === 'batch') { runBatch('share'); return; }
     try {
       const url = await makePNG();
-      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : App.stokWAText(state));
+      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : mode === 'servis' ? servisWAText() : App.stokWAText(state));
       nudgePosted();
     } catch (e) { toast(e.message); }
   });
@@ -438,9 +443,60 @@
 
   // ---------- MODE: satuan / grid ----------
   let mode = 'satuan';
+  // ---------- POSTER JASA SERVIS: layanan & harga diisi sendiri ----------
+  const SV_KEY = 'lb_poster_servis', SV_MAKS = 10;
+  const SV_CONTOH = ['Instal Ulang Windows + Aplikasi', 'Bersihin Debu + Ganti Pasta', 'Ganti LCD / Layar', 'Ganti Keyboard', 'Ganti Baterai', 'Upgrade RAM & SSD', 'Servis Mati Total', 'Servis Printer'];
+  let sv = Object.assign({ h1: '', h2: '', ribbon: '', catatan: '', layanan: SV_CONTOH.map((nama) => ({ nama, harga: '' })) }, Store.LS.get(SV_KEY, {}));
+  let svPhoto = null; // gambar hiasan pilihan sendiri; kosong = gambar bawaan (kecuali dihapus)
+  const SV_BAWAAN = 'img/servis-hiasan.webp';
+  const svGambar = () => svPhoto || (sv.tanpaGambar ? null : SV_BAWAAN);
+  Store.LaptopPhotos.get('servis').then((d) => { svPhoto = d || null; if (mode === 'servis') { fillServis(); refresh(true); } });
+  const saveSv = () => Store.LS.set(SV_KEY, sv);
+  const svIsi = () => (sv.layanan || []).filter((x) => String(x.nama || '').trim());
+  function svRowsHTML() {
+    return sv.layanan.map((x, i) => `<div class="sv-edit" data-i="${i}"><input data-k="nama" type="text" placeholder="Nama layanan" value="${esc(x.nama)}"><input data-k="harga" type="text" placeholder="Harga" value="${esc(x.harga)}"><button type="button" data-del aria-label="Hapus layanan">✕</button></div>`).join('');
+  }
+  function fillServis() {
+    $('#svH1').value = sv.h1 || ''; $('#svH2').value = sv.h2 || ''; $('#svRibbon').value = sv.ribbon || ''; $('#svCatatan').value = sv.catatan || '';
+    $('#svRows').innerHTML = svRowsHTML();
+    $('#svTambah').hidden = sv.layanan.length >= SV_MAKS;
+    const t = $('#svThumb'), g = svGambar();
+    if (g) { t.style.backgroundImage = `url('${g}')`; t.innerHTML = ''; } else { t.style.backgroundImage = ''; t.innerHTML = '<span>Tanpa gambar</span>'; }
+    $('#svBawaan').hidden = g === SV_BAWAAN;
+    $('#svHapusFoto').hidden = !g;
+  }
+  [['#svH1', 'h1'], ['#svH2', 'h2'], ['#svRibbon', 'ribbon'], ['#svCatatan', 'catatan']].forEach(([sel, k]) => $(sel).addEventListener('input', () => { sv[k] = $(sel).value; saveSv(); refresh(); }));
+  $('#svRows').addEventListener('input', (e) => {
+    const r = e.target.closest('.sv-edit'); if (!r || !e.target.dataset.k) return;
+    sv.layanan[Number(r.dataset.i)][e.target.dataset.k] = e.target.value; saveSv(); refresh();
+  });
+  $('#svRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    sv.layanan.splice(Number(b.closest('.sv-edit').dataset.i), 1); saveSv(); fillServis(); refresh(true);
+  });
+  $('#svTambah').addEventListener('click', () => {
+    if (sv.layanan.length >= SV_MAKS) return;
+    sv.layanan.push({ nama: '', harga: '' }); saveSv(); fillServis();
+    const ins = $('#svRows').querySelectorAll('.sv-edit input[data-k="nama"]'); if (ins.length) ins[ins.length - 1].focus();
+  });
+  $('#svFoto').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { loading(true, 'Memproses gambar...'); svPhoto = await Store.compressImage(f); await Store.LaptopPhotos.put('servis', svPhoto); sv.tanpaGambar = false; saveSv(); fillServis(); refresh(true); }
+    catch (x) { toast('Gagal: ' + x.message); } finally { loading(false); }
+  });
+  $('#svHapusFoto').addEventListener('click', async () => { svPhoto = null; sv.tanpaGambar = true; saveSv(); await Store.LaptopPhotos.put('servis', null); fillServis(); refresh(true); });
+  $('#svBawaan').addEventListener('click', async () => { svPhoto = null; sv.tanpaGambar = false; saveSv(); await Store.LaptopPhotos.put('servis', null); fillServis(); refresh(true); });
+  function servisWAText() {
+    const L = [`🛠️ *${(sv.h1 || 'JASA SERVIS').toUpperCase()} ${(sv.h2 || 'LAPTOP, HP & PRINTER').toUpperCase()}* 🛠️`, ''];
+    svIsi().forEach((x) => { const h = Poster.svHarga(x.harga); L.push(`• ${x.nama.trim()}${h ? ` – *${h}*` : ''}`); });
+    if (String(sv.catatan || '').trim()) L.push('', sv.catatan.trim());
+    L.push('', `📞 Chat WA: ${App.TOKO.wa}`, `📱 TikTok & IG @${App.TOKO.tiktok}`);
+    return L.join('\n');
+  }
+
   let gridSel = Store.LS.get('lb_grid_sel', []);
   const PM_HINT = { satuan: '1 poster untuk 1 laptop.', grid: 'Beberapa unit dalam 1 gambar katalog.', batch: 'Banyak poster satuan sekali jalan.',
-    banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.' };
+    banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.', servis: 'Daftar jasa servis & harga.' };
   function setMode(m) {
     mode = m;
     $('#pmHintTx').textContent = PM_HINT[m] || '';
@@ -451,6 +507,7 @@
     $('#batchPanel').hidden = m !== 'batch';
     $('#bandingPanel').hidden = m !== 'banding';
     $('#testiPanel').hidden = m !== 'testi';
+    $('#servisPanel').hidden = m !== 'servis';
     $('#gPostRow').hidden = m !== 'grid' || !gridSel.length;
     $('#btnSavePoster').textContent = m === 'batch' ? '⬇ Simpan Semua Poster' : '⬇ Simpan Gambar Poster';
     $('#btnSharePoster').textContent = m === 'batch' ? 'Kirim Semua ke WA' : 'Kirim ke WA';
@@ -458,6 +515,7 @@
     if (m === 'batch') renderBatchList();
     if (m === 'banding') renderBandingList();
     if (m === 'testi') fillTesti();
+    if (m === 'servis') fillServis();
     fillOpt();
     refresh(true);
   }

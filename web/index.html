@@ -46,6 +46,7 @@
         <button type="button" data-mode="batch" aria-label="Banyak poster satuan sekaligus">📚 Sekaligus</button>
         <button type="button" data-mode="banding" aria-label="Bandingkan 2 unit">⚖️ Banding</button>
         <button type="button" data-mode="testi" aria-label="Poster testimoni pelanggan">⭐ Testimoni</button>
+        <button type="button" data-mode="servis" aria-label="Poster jasa servis">🛠️ Servis</button>
       </div>
       <p class="pm-hint" id="pmHint"><span id="pmHintTx">1 poster untuk 1 laptop.</span> <button type="button" class="tanya" data-tanya="poster" aria-label="Penjelasan mode poster">?</button></p>
       <div class="card hari-ini" id="hariIni" hidden></div>
@@ -201,6 +202,31 @@
         <p class="hint">Minta izin pelanggan sebelum fotonya dipakai untuk promosi.</p>
         <div class="action-row"><button type="button" class="btn navy small" id="tKatalog">🌐 Tampilkan di katalog</button></div>
         <p class="hint">Kata-katanya tampil di katalog online bagian <b>Kata pembeli</b>, cuma nama depan dan kota (tanpa foto).</p>
+      </div>
+
+      <div class="card form" id="servisPanel" hidden>
+        <div class="form-head"><h3>Poster Jasa Servis <button type="button" class="tanya" data-tanya="servis" aria-label="Penjelasan poster servis">?</button></h3></div>
+        <div class="grid2">
+          <div><label>Judul atas</label><input id="svH1" type="text" placeholder="JASA SERVIS"></div>
+          <div><label>Judul bawah</label><input id="svH2" type="text" placeholder="LAPTOP, HP &amp; PRINTER"></div>
+        </div>
+        <label>Tulisan di pita</label>
+        <input id="svRibbon" type="text" placeholder="LAPTOP BERMASALAH? SINI KAMI BANTU">
+        <label>Layanan &amp; harga <small class="muted">harga kosong = gak ditampilkan</small></label>
+        <div id="svRows"></div>
+        <button type="button" class="btn ghost small" id="svTambah">＋ Tambah layanan</button>
+        <label>Catatan bawah (opsional)</label>
+        <input id="svCatatan" type="text" placeholder="mis. Harga bisa beda tergantung kerusakan, cek dulu gratis">
+        <label>Gambar hiasan (opsional)</label>
+        <div class="photo-pick">
+          <div class="thumb" id="svThumb"><span>Tanpa gambar</span></div>
+          <div class="photo-btns">
+            <label class="btn navy file-btn">🖼️ Pilih Gambar<input id="svFoto" type="file" accept="image/*" hidden></label>
+            <button class="btn ghost" id="svBawaan" type="button" hidden>Pakai Gambar Bawaan</button>
+            <button class="btn ghost" id="svHapusFoto" type="button">Hapus Gambar</button>
+          </div>
+        </div>
+        <p class="hint">Bawaannya ilustrasi perkakas servis. Bisa diganti gambar PNG latar transparan lain, tampil di samping daftar layanan.</p>
       </div>
 
       <div class="card form" id="singlePanel">
@@ -577,6 +603,7 @@
       </div>
       <div class="dk-right dk-sticky">
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
+      <button type="button" class="ttd-link" id="nTtd" hidden>✍️ Pasang tanda tangan lu di nota</button>
       <div class="action-row">
         <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
