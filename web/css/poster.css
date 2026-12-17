@@ -540,7 +540,7 @@
 .poster.sv .sv-nm { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
 .poster.sv .sv-nm .tx { display: block; white-space: nowrap; }
 .poster.sv .sv-pr { flex: 0 0 auto; max-width: 46%; background: #D90429; color: #fff; border-radius: 14px; padding: 0.12em 0.4em 0.16em; font-family: 'Oswald', Arial, sans-serif; font-weight: 600; font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.poster.sv .ada-img .sv-list { flex: 0 0 60%; }
+.poster.sv .ada-img .sv-list { flex: 0 0 58%; }
 .poster.sv .sv-img { position: relative; flex: 1 1 auto; min-width: 0; }
 .poster.sv .sv-img .img { position: absolute; inset: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
 .poster.sv .sv-note { flex: 0 0 auto; margin-top: 14px; background: #0A2472; color: #fff; border-radius: 18px; padding: 12px 20px; text-align: center; font-weight: 700; font-size: 28px; line-height: 1.2; }
