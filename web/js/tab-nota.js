@@ -562,7 +562,7 @@
       <p class="hint">Pelanggan buka link ini buat lihat servisnya lagi <b>antre</b>, <b>dikerjakan</b>, <b>selesai</b>, atau <b>sudah diambil</b>. Yang tampil cuma unit, keluhan, pengerjaan, tanggal, dan biaya. Nama dan nomor pelanggan gak ikut.</p>
       ${err ? `<p class="isr-msg bad">⚠️ ${esc(err)} Link-nya baru bisa dibuka pelanggan setelah kekirim.</p>` : ''}
       <div class="sv-link" id="slLink">${esc(link)}</div>
-      <div class="action-row mt">${adaWA ? '<button class="btn green" id="slWA" type="button">Kirim ke WA pelanggan</button>' : ''}<button class="btn ghost" id="slSalin" type="button">📋 Salin link</button><button class="btn ghost" id="slBuka" type="button">Buka</button></div>
+      <div class="action-row mt">${adaWA ? '<button class="btn green sl-wa" id="slWA" type="button">Kirim ke WA pelanggan</button>' : ''}<button class="btn ghost" id="slSalin" type="button">📋 Salin link</button><button class="btn ghost" id="slBuka" type="button">Buka</button></div>
       ${adaWA ? '' : '<p class="hint">Nomor WA pelanggan belum diisi, jadi salin link-nya lalu kirim manual.</p>'}`,
     (root) => {
       const wa = root.querySelector('#slWA'); if (wa) wa.addEventListener('click', () => App.openWA(teks, rec.wa));
@@ -758,11 +758,11 @@
       <div class="i"><b>${esc(x.no)}</b> – ${esc(x.nama || '-')}${st}${hb >= 2 ? `<span class="rw-st lama">⏳ Belum diambil ${hb} hari</span>` : ''}
         <div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div>
         ${vd ? `<div class="vr">Dibatalkan ${esc(new Date(x.voidedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : `<div class="gl">${gl}</div>`}</div>
-      ${!vd && isServis(x) && x.statusKerja === 'SELESAI' && x.wa ? `<button class="btn small green" data-a="kabari" title="Kirim WA: servis selesai, bisa diambil">${Store.LS.get(KABARI_KEY, {})[x.id] ? 'Kabari WA lagi' : 'Kabari WA'}</button>` : ''}
+      <div class="rw-aksi">${!vd && isServis(x) && x.statusKerja === 'SELESAI' && x.wa ? `<button class="btn small green" data-a="kabari" title="Kirim WA: servis selesai, bisa diambil">${Store.LS.get(KABARI_KEY, {})[x.id] ? 'Kabari WA lagi' : 'Kabari WA'}</button>` : ''}
       ${!vd && isServis(x) && x.statusKerja !== 'DIAMBIL' ? '<button class="btn small ghost" data-a="cek" title="Link buat pelanggan cek status servisnya">🔗 Link status</button>' : ''}
       ${!vd && !isServis(x) && x.wa ? '<button class="btn small ghost" data-a="testi" title="Minta testimoni lewat WA">⭐ Testimoni</button>' : ''}
       <button class="btn small ghost" data-a="buka">${isServis(x) && !vd ? 'Buka / Update' : 'Buka'}</button>
-      ${vd ? '' : '<button class="btn small danger" data-a="void" title="Batalkan nota (VOID)">VOID</button>'}</div>`;
+      ${vd ? '' : '<button class="btn small danger" data-a="void" title="Batalkan nota (VOID)">VOID</button>'}</div></div>`;
   }
   /** teks yang dicari di riwayat: nomor, pembeli, WA, barang + SN, unit & keluhan servis */
   const teksCari = (x) => [x.no, x.nama, x.wa, App.waNumber(x.wa || ''), x.alamat, x.unit, x.keluhan, x.tindakan, x.catatan,
@@ -862,7 +862,7 @@
     const total = list.reduce((a, r) => a + r.sisa, 0);
     box.innerHTML = `<div class="rekap-h"><h3>💰 Tagihan Belum Lunas</h3><span class="gs-n">${list.length}</span></div>
       <p class="hint">Total belum dibayar <b>${rp(total)}</b>. Isinya nota DP / belum lunas dan servis yang udah diambil tapi belum lunas.</p>
-      ${list.slice(0, 15).map((r) => `<div class="gs-row" data-id="${esc(r.x.id)}"><div><b>${esc(r.x.nama || 'Tanpa nama')}</b> • ${esc(r.x.no)}
+      ${list.slice(0, 15).map((r) => `<div class="gs-row tg-row" data-id="${esc(r.x.id)}"><div><b>${esc(r.x.nama || 'Tanpa nama')}</b> • ${esc(r.x.no)}
         <small>Sisa <b>${rp(r.sisa)}</b> • ${esc(apaTagihan(r.x).slice(0, 40))} • ${r.hari ? `${r.hari} hari lalu` : 'hari ini'}${kb[r.x.id] ? ' • ✓ udah diingetin' : ''}</small></div>
         <div class="tg-aksi">${String(r.x.wa || '').trim() ? `<button type="button" class="btn small green" data-tg="wa">${kb[r.x.id] ? 'WA lagi' : 'Ingetin'}</button>` : ''}<button type="button" class="btn small ghost" data-tg="lunas">✓ Lunas</button></div></div>`).join('')}
       ${list.length > 15 ? `<p class="hint">+${list.length - 15} lainnya</p>` : ''}`;
