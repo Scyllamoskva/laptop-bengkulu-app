@@ -642,89 +642,82 @@
   }
   const exportServisPNG = (s, photo, scale) => exportWith((el) => renderServis(el, s, photo), [photo], scale);
 
-  // ======================= POSTER HASIL SERVIS (1.32.0) =======================
-  // tiap selesai servis: foto unit asli, jenis servis, nama unit, sebelum/sesudah, poin hasil, kotak Kami Melayani
+  // ======================= POSTER TESTIMONI SERVIS (1.33.0) =======================
+  // tiap selesai servis: jenis perbaikan, unit + keluhan, foto sebelum/sesudah (atau satu foto),
+  // kutipan pelanggan ASLI (kosong = bagian testimoni tidak tampil), keunggulan, layanan
   const HS_S = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
   const hs48 = (b) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%"><g ${HS_S}>${b}</g></svg>`;
   const HS_IC = {
     kunci: hs48('<path d="M31 7a9.5 9.5 0 0 0-9 12.6L8.6 33a3.8 3.8 0 0 0 5.4 5.4L27.4 25A9.5 9.5 0 0 0 40 16l-6 6-5.6-1.4L27 15l6-6a9.5 9.5 0 0 0-2-2z"/>'),
     perisai: hs48('<path d="M24 6l14 5v11c0 9.5-6 16.5-14 20-8-3.5-14-10.5-14-20V11z"/><path d="M17 24l5 5 9-10"/>'),
-    cek: hs48('<rect x="11" y="10" width="26" height="31" rx="3"/><path d="M19 10V7h10v3"/><path d="M17.5 26l4.5 4.5 8.5-9"/>'),
-    x: hs48('<path d="M15 15l18 18M33 15L15 33" stroke-width="5"/>'),
+    medali: hs48('<circle cx="24" cy="19" r="11"/><path d="M19.5 19l3.2 3.2 6-6.2"/><path d="M17 28.5L13 42l6-3 3.5 5L25 30M31 28.5L35 42l-6-3-3.5 5"/>'),
+    jam: hs48('<circle cx="26" cy="27" r="14"/><path d="M26 19v8l5 4M22 9h8M26 9v4M6 22h7M4 28h8M7 34h7"/>'),
+    koin: hs48('<ellipse cx="24" cy="12" rx="13" ry="5"/><path d="M11 12v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8M11 20v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8M11 28v8c0 2.8 5.8 5 13 5s13-2.2 13-5v-8"/>'),
     v: hs48('<path d="M12 25l8 8 16-17" stroke-width="5"/>'),
+    orang: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="18" r="9" fill="#0A2472"/><path d="M7 44c1.5-9.5 8.5-15 17-15s15.5 5.5 17 15z" fill="#0A2472"/></svg>`,
   };
-  const HS_MAP = [[/hasil|kuat|kokoh|aman|garansi|awet/i, 'perisai'], [/cek|check|quality|uji|tes\b/i, 'cek'], [/engsel|hinge|body|bodi|casing|pecah|rapi|presisi|kerja|profesional|teknisi/i, 'kunci']];
-  /** ikon poin hasil / layanan: perangkat (layar, keyboard, ...) dulu, lalu kata umum servis */
-  function hsIkon(t) {
-    const k = svIkon(t);
-    if (k !== 'fitur') return I.SPEC[k] || HS_IC.cek;
-    const h = HS_MAP.find(([re]) => re.test(t || ''));
-    return HS_IC[h ? h[1] : 'cek'];
-  }
-  const HS_WHY = [['kualitas', 'PENGERJAAN', 'RAPI'], ['original', 'SPAREPART', 'BERKUALITAS'], ['perisai', 'BERGARANSI', ''], ['harga', 'HARGA', 'TERJANGKAU'], ['pelayanan', 'BISA KONSULTASI', 'GRATIS']];
-  /** kalimat pertama merah (pertanyaan pembuka), sisanya biru tua */
-  function hsDesk(t) {
-    const m = String(t).match(/^([^.?!]*[.?!])\s*([\s\S]*)$/);
-    return m && m[2] ? `<span class="red">${esc(m[1])}</span> ${esc(m[2])}` : esc(t);
-  }
-  /** h: { jenis, unit, tagline, desk, sebelum, sesudah, poin:[{judul,ket}] }; layanan: [{nama}]; ft: { unit, sebelum, sesudah } */
+  const HS_CHEV = '<svg viewBox="0 0 60 50" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><path d="M6 6l18 19L6 44M30 6l18 19-18 19" fill="none" stroke="#D90429" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const HS_STAR = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="#fff"/></svg>';
+  const HS_UNG = [['kunci', 'Teknisi', 'Berpengalaman'], ['medali', 'Hasil Rapi', 'dan Kuat'], ['jam', 'Pengerjaan', 'Cepat'], ['perisai', 'Aman dan', 'Bergaransi'], ['koin', 'Biaya', 'Terjangkau']];
+  const hsTr = (v) => String(v == null ? '' : v).trim();
+  /** h: { banding, jenis, unit, keluhan, sebelum, sesudah, kutipan, nama, bintang }; layanan: [{nama}]
+   *  ft: { sebelum, sesudah, unit, zsebelum, zsesudah, avatar } (data URL) */
   function renderHasil(el, h, layanan, ft) {
     setCls(el, false, 'hs'); el.style.height = '';
     h = h || {}; ft = ft || {};
-    const jenis = String(h.jenis || '').trim() || 'JENIS SERVIS';
-    const unit = String(h.unit || '').trim() || 'NAMA UNIT';
-    const tag = String(h.tagline || '').trim() || 'KEMBALI NORMAL & SIAP DIGUNAKAN';
-    const desk = String(h.desk || '').trim() || `${jenis.charAt(0).toUpperCase() + jenis.slice(1).toLowerCase()} bermasalah? Percayakan perbaikannya kepada Laptop Bengkulu. Pengerjaan rapi dan sudah melalui quality check, jadi kembali nyaman digunakan.`;
-    const poin = (h.poin || []).filter((x) => String(x.judul || x.ket || '').trim()).slice(0, 6);
-    const lay = (layanan || []).filter((x) => String(x.nama || '').trim()).slice(0, 8);
+    const banding = h.banding !== false;
+    const jenis = hsTr(h.jenis) || 'Jenis Perbaikan';
+    const unit = hsTr(h.unit) || 'Nama Unit';
+    const kel = hsTr(h.keluhan), kut = hsTr(h.kutipan);
+    const n = Math.max(1, Math.min(5, Number(h.bintang) || 5));
+    const lay = (layanan || []).filter((x) => hsTr(x.nama)).slice(0, 6);
     const d = decoSet(), f = fx();
-    const bulat = (foto, ic, cls) => `<div class="hs-bl ${cls}">${foto ? `<div class="img" style="background-image:url('${foto}')"></div>` : `<span class="hs-blic">${ic}</span>`}</div>`;
+    const kol = (src, zoom, warna, label, ket, kosong) => `<div class="hs-kol">
+          <div class="hs-fb">${src ? `<div class="img" style="background-image:url('${src}')"></div>${wmHTML()}` : `<div class="ph">${kosong}</div>`}${zoom ? `<div class="hs-zoom ${warna}"><div class="img" style="background-image:url('${zoom}')"></div></div>` : ''}</div>
+          <div class="hs-lbl ${warna}">${label}</div>
+          ${ket ? `<div class="hs-ket"><span class="tx">${esc(ket)}</span></div>` : ''}
+        </div>`;
+    const foto = banding
+      ? `<div class="hs-foto dua">${kol(ft.sebelum, ft.zsebelum, 'red', 'Sebelum Service', hsTr(h.sebelum), 'FOTO SEBELUM')}<div class="hs-arr">${HS_CHEV}</div>${kol(ft.sesudah, ft.zsesudah, 'green', 'Sesudah Service', hsTr(h.sesudah), 'FOTO SESUDAH')}</div>`
+      : `<div class="hs-foto satu">${kol(ft.unit, ft.zsesudah, 'green', 'Hasil Service', hsTr(h.sesudah), 'FOTO UNIT HASIL SERVIS')}</div>`;
     el.innerHTML = `      <div class="deco deco-tl">${d.tl}</div>
+      <div class="deco deco-tr">${d.tr}</div>
       <div class="deco deco-bl">${d.bl}</div>
       <div class="deco deco-br">${d.br}</div>
       ${f.under || ''}
       <div class="p-logo">${I.LOGO_FULL}</div>
-      ${f.noDots ? '' : `<div class="p-dots">${swap(DOTS, sw('dots'))}</div>`}
-      <div class="hs-head"><div class="tilt">
-        <div class="hs-tag">HASIL SERVIS</div>
-        <div class="hs-h1"><span class="tx">${esc(jenis)}</span></div>
-        <div class="hs-h2"><span class="tx">${esc(unit)}</span></div>
-        <div class="hs-rib"><span class="tx">${esc(tag)}</span></div>
-      </div></div>
-      <div class="hs-ba">
-        <div class="hs-chip red">SEBELUM</div>
-        <div class="hs-bt">${esc(String(h.sebelum || '').trim() || 'RUSAK')}</div>
-        ${bulat(ft.sebelum, HS_IC.x, 'red')}
-        <div class="hs-arr"><svg viewBox="0 0 40 30" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><path d="M8 4l12 10 12-10M8 16l12 10 12-10" fill="none" stroke="#D90429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="hs-chip">SESUDAH</div>
-        <div class="hs-bt">${esc(String(h.sesudah || '').trim() || 'NORMAL KEMBALI')}</div>
-        ${bulat(ft.sesudah, HS_IC.v, 'navy')}
+      <div class="hs-judul">
+        <div class="hs-t1"><span>TESTIMONI</span></div>
+        <div class="hs-t2"><span>SERVICE LAPTOP</span></div>
+        <div class="hs-t3"><span class="ln"></span>Terima Kasih atas Kepercayaannya!<span class="ln"></span></div>
       </div>
-      <div class="hs-desk"><div class="tx">${hsDesk(desk)}</div></div>
-      ${poin.length ? `<div class="hs-poin">${poin.map((x) => `<div class="hs-pi"><span class="hs-pic">${hsIkon(x.judul + ' ' + x.ket)}</span><span class="hs-pt"><b>${esc(x.judul)}</b><span>${esc(x.ket)}</span></span></div>`).join('')}</div>` : ''}
-      <div class="hs-foto${poin.length ? '' : ' lebar'}${lay.length ? '' : ' tinggi'}">
-        ${ft.unit ? `<div class="img" style="background-image:url('${ft.unit}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO UNIT</div><div style="font-size:28px;font-weight:600">hasil servis yang asli</div></div>'}
-        <div class="hs-real"><span class="hs-rc">${HS_IC.v}</span><span class="hs-rt"><b>REAL</b><span>HASIL SERVIS</span></span></div>
-      </div>
-      ${lay.length ? `<div class="hs-lay${poin.length ? '' : ' lebar'}"><div class="hs-lt">KAMI MELAYANI</div><div class="hs-lg${lay.length > 4 ? '' : ' satu'}">${lay.map((x) => `<div class="hs-li"><span class="hs-lic">${hsIkon(x.nama)}</span><span class="hs-ln">${esc(x.nama)}</span></div>`).join('')}</div></div>` : ''}
-      <div class="hs-why">
-        <div class="hs-wt"><span class="hs-chip red">KENAPA SERVIS DI</span><b>LAPTOP <span class="red">BENGKULU?</span></b></div>
-        ${HS_WHY.map(([ic, a, b]) => `<div class="hs-wi"><span class="hs-wic${ic === 'perisai' ? ' bg' : ''}">${ic === 'perisai' ? HS_IC.perisai : swap(I.FEAT[ic], sw('feat'))}</span><span class="hs-wx"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</span></div>`).join('')}
+      <div class="hs-body">
+        <div class="hs-row1"><div class="hs-done">Selesai Service <span class="hs-ck">${HS_IC.v}</span></div><div class="hs-jenis"><span class="tx">${esc(jenis)}</span></div></div>
+        <div class="hs-row2${kel ? '' : ' solo'}">
+          <div class="hs-unit"><span class="tx">${esc(unit)}</span></div>
+          ${kel ? `<div class="hs-sep"></div><div class="hs-kel"><span class="hs-kic">${HS_IC.kunci}</span><div class="hs-kx"><b>Keluhan :</b><span class="tx">${esc(kel)}</span></div></div>` : ''}
+        </div>
+        ${foto}
+        ${kut ? `<div class="hs-testi">
+          <div class="hs-ava">${ft.avatar ? `<div class="img" style="background-image:url('${ft.avatar}')"></div>` : `<span class="hs-avic">${HS_IC.orang}</span>`}</div>
+          <div class="hs-bub"><span class="hs-q">&#8220;</span><div class="hs-kt"><span class="tx">${esc(kut)}</span></div>
+            <div class="hs-bw"><span class="hs-stars">${Array(n).fill(HS_STAR).join('')}</span>${hsTr(h.nama) ? `<span class="hs-nm">${esc(hsTr(h.nama))}</span>` : ''}</div></div>
+        </div>` : ''}
+        <div class="hs-ung">${HS_UNG.map(([ic, a, b]) => `<div class="hs-ui"><span class="hs-uic">${HS_IC[ic]}</span><span class="hs-ut">${a}<br>${b}</span></div>`).join('')}</div>
+        ${lay.length ? `<div class="hs-lay"><div class="hs-lt"><span class="hs-lic">${HS_IC.kunci}</span><span>Melayani Berbagai<br>Service Laptop :</span></div><div class="hs-lg">${lay.map((x) => `<div class="hs-li"><span class="hs-lck">${HS_IC.v}</span><span class="tx">${esc(hsTr(x.nama))}</span></div>`).join('')}</div></div>` : ''}
       </div>
 ${footerHTML(true)}`;
-    // judul: satu baris sebesar mungkin
-    el.querySelectorAll('.hs-head .tx').forEach((t) => {
-      const box = t.parentElement; let fs = parseFloat(getComputedStyle(t).fontSize) || 60;
-      while (fs > 18 && t.scrollWidth > box.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; }
-    });
-    const fit = (box, inner, max, min) => { let fs = max; inner.style.fontSize = fs + 'px'; while (fs > min && box.scrollHeight > box.clientHeight + 1) { fs--; inner.style.fontSize = fs + 'px'; } };
-    fit(el.querySelector('.hs-desk'), el.querySelector('.hs-desk .tx'), 27, 16);
-    el.querySelectorAll('.hs-ba .hs-bt').forEach((t) => { let fs = 22; t.style.fontSize = fs + 'px'; while (fs > 13 && t.scrollHeight > 52) { fs--; t.style.fontSize = fs + 'px'; } });
-    const P = el.querySelector('.hs-poin');
-    if (P) fit(P, P, 25, 14);
-    el.querySelectorAll('.hs-ln').forEach((t) => { let fs = 21; t.style.fontSize = fs + 'px'; while (fs > 13 && (t.scrollHeight > fs * 1.12 * 2 + 2 || t.scrollWidth > t.clientWidth + 1)) { fs--; t.style.fontSize = fs + 'px'; } });
+    // teks satu baris sebesar mungkin
+    const satuBaris = (t, min) => { const box = t.parentElement; let fs = parseFloat(getComputedStyle(t).fontSize) || 40; while (fs > min && t.scrollWidth > box.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; } };
+    el.querySelectorAll('.hs-jenis .tx, .hs-unit .tx').forEach((t) => satuBaris(t, 18));
+    el.querySelectorAll('.hs-li .tx').forEach((t) => { let fs = 24; while (fs > 13 && t.scrollWidth > t.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; } });
+    // teks beberapa baris: kecilkan sampai muat di kotaknya
+    const muat = (box, t, max, min) => { let fs = max; t.style.fontSize = fs + 'px'; while (fs > min && box.scrollHeight > box.clientHeight + 1) { fs--; t.style.fontSize = fs + 'px'; } };
+    const kx = el.querySelector('.hs-kx'); if (kx) muat(kx, kx.querySelector('.tx'), 26, 14);
+    el.querySelectorAll('.hs-ket').forEach((k) => muat(k, k.querySelector('.tx'), 24, 14));
+    const kt = el.querySelector('.hs-kt'); if (kt) muat(kt, kt.querySelector('.tx'), 30, 16);
   }
-  const exportHasilPNG = (h, layanan, ft, scale) => exportWith((el) => renderHasil(el, h, layanan, ft), [ft && ft.unit, ft && ft.sebelum, ft && ft.sesudah], scale);
+  const exportHasilPNG = (h, layanan, ft, scale) => exportWith((el) => renderHasil(el, h, layanan, ft), ft ? [ft.unit, ft.sebelum, ft.sesudah, ft.zsebelum, ft.zsesudah, ft.avatar] : [], scale);
 
   // ======================= PR 12: UKURAN GAMBAR (4:5 feed, 1:1, 9:16 status/story) =======================
   const RASIO = { asli: null, '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
