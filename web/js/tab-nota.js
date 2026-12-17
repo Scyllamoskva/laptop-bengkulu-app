@@ -511,7 +511,7 @@
     const t = totals();
     if (n.statusKerja === 'DIAMBIL' && !n.tglDiambil) n.tglDiambil = today();
     if (n.statusKerja !== 'DIAMBIL') delete n.tglDiambil;
-    if (n.statusKerja === 'SELESAI' && !n.tglSelesai) n.tglSelesai = today();
+    if ((n.statusKerja === 'SELESAI' || n.statusKerja === 'DIAMBIL') && !n.tglSelesai) n.tglSelesai = n.tglDiambil || today();
     if (n.statusKerja !== 'SELESAI' && n.statusKerja !== 'DIAMBIL') delete n.tglSelesai;
     const lunas = n.statusBayar === 'LUNAS';
     const adaPart = (n.stokIds || []).some((id) => { const s = App.Stok.get(id); return s && App.kat(s) !== 'laptop'; });
@@ -520,8 +520,10 @@
       saved: before ? before.saved : Date.now(), updatedAt: Date.now() })));
     if (tawar) rec.stokDitawarkan = true;
     if (!rec.cekKode) rec.cekKode = kodeCek(); // kode link cek status servis buat pelanggan
-    if (!rec.tglDiambil) delete rec.tglDiambil;
-    if (!rec.tglSelesai) delete rec.tglSelesai;
+    // status mundur (mis. DIAMBIL → SELESAI): tanggal & tanda lunas lama jangan kebawa dari record sebelumnya
+    if (!rec.tglDiambil || rec.statusKerja !== 'DIAMBIL') delete rec.tglDiambil;
+    if (!rec.tglSelesai || (rec.statusKerja !== 'SELESAI' && rec.statusKerja !== 'DIAMBIL')) delete rec.tglSelesai;
+    if (!lunas) delete rec.lunasAt;
     rec.items.forEach((x) => { x.div = 'servis'; });
     if (before) { hist[i] = rec; App.Changes.log('nota', rec.id, rec.no, before, rec, 'SERVIS_UPDATE'); }
     else { hist.unshift(rec); App.Changes.log('nota', rec.id, rec.no, null, rec, 'SERVIS_BARU'); }
@@ -1201,9 +1203,9 @@
   }
   function bukaNota(x) {
     n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
-    if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; if (isServis(x)) n.no = nextNo('servis'); }
+    if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; if (isServis(x)) n.no = nextNo('servis'); }
     fill(); window.scrollTo(0, 0);
-    toast(isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
+    toast(notaVoid(x) ? 'Nota VOID dibuka (simpan ulang = nota baru)' : isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
   }
   // ---------- tawarin stok mirip ke pembeli lama (WA satu-satu, dari HP Aldi sendiri) ----------
   const TAWAR_KEY = 'lb_ks_tawar';
