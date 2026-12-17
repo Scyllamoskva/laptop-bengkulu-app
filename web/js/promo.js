@@ -213,7 +213,11 @@
   const specIc = (s) => { const k = String(s.icon || ''); return IC.SPEC ? IC.SPEC[k] || IC.SPEC.fitur : null; };
 
   // ---------- LABEL HARGA QR (etalase) ----------
-  async function labelCanvas(it, logo, foto) {
+  /** isi QR label: 'katalog' = halaman unit di katalog online (kalau unitnya punya link), selain itu chat WhatsApp toko */
+  const LQ_KEY = 'lb_label_qr';
+  const qrMode = () => { const m = Store.LS.get(LQ_KEY, ''); return m === 'wa' || m === 'katalog' ? m : (App.Katalog && App.Katalog.cfg().at ? 'katalog' : 'wa'); };
+  const linkKatalog = (it) => (App.Katalog && App.Katalog.linkUnit ? App.Katalog.linkUnit(it) : '');
+  async function labelCanvas(it, logo, foto, mode) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const W = 950, H = 590;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -241,13 +245,14 @@
     // QR kanan
     const tile = 222, tx = W - 24 - tile, ty = 124;
     rrect(g, tx, ty, tile, tile, 18); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#0A2472'; g.stroke();
-    const q = qrCanvas(waLink(`Halo ${T.nama}, saya mau tanya unit *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}*${it.sn ? ' (SN ' + it.sn + ')' : ''} – ${rp(it.harga)}. Masih ada?`), 200);
+    const lk = (mode || qrMode()) === 'katalog' ? linkKatalog(it) : '';
+    const q = qrCanvas(lk || waLink(`Halo ${T.nama}, saya mau tanya unit *${it.nama}${it.kondisi ? ' ' + it.kondisi : ''}*${it.sn ? ' (SN ' + it.sn + ')' : ''} – ${rp(it.harga)}. Masih ada?`), 200);
     g.drawImage(q, tx + 11, ty + 11, 200, 200);
-    const wa = await svgImg(IC.BRAND && IC.BRAND.wa);
+    const wa = lk ? null : await svgImg(IC.BRAND && IC.BRAND.wa);
     g.font = '700 23px Barlow, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const st = 'Scan & chat WA', sw = g.measureText(st).width, sx0 = tx + tile / 2 - (sw + 38) / 2;
+    const st = lk ? 'Scan: foto & spek' : 'Scan & chat WA', sw = g.measureText(st).width, sx0 = tx + tile / 2 - (sw + (wa ? 38 : 0)) / 2;
     if (wa) g.drawImage(wa, sx0, ty + tile + 14, 30, 30);
-    g.fillStyle = '#0A2472'; g.fillText(st, sx0 + 38, ty + tile + 30);
+    g.fillStyle = '#0A2472'; g.fillText(st, sx0 + (wa ? 38 : 0), ty + tile + 30);
     g.fillStyle = '#D90429'; g.font = '800 25px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(T.wa, tx + tile / 2, ty + tile + 64);
 
     // nama unit
@@ -318,7 +323,10 @@
     const pre = new Set((preIds || []).filter((id) => all.some((x) => x.id === id)));
     if (!pre.size) all.filter((x) => App.kat(x) === 'laptop').slice(0, 8).forEach((x) => pre.add(x.id));
     App.sheet('Label Harga QR (Etalase)', `
-      <p class="hint">Label 95 × 59 mm, 8 per lembar A4. QR membuka chat WhatsApp toko dengan nama unit &amp; harga (tanpa harga modal). Tempel di etalase / di unit.</p>
+      <p class="hint">Label 95 × 59 mm, 8 per lembar A4. Tempel di etalase / di unit. Harga modal gak pernah ikut.</p>
+      <label>QR di label membuka</label>
+      <div class="seg lq-mode" id="lqMode"><button type="button" data-m="katalog">🌐 Halaman unit di katalog</button><button type="button" data-m="wa">💬 Chat WhatsApp</button></div>
+      <p class="hint" id="lqModeInfo"></p>
       <div class="action-row"><button type="button" class="btn ghost small" id="lqAll">Pilih semua</button><button type="button" class="btn ghost small" id="lqNone">Kosongkan</button><span class="chip" id="lqN"></span></div>
       <div class="lq-list">${all.map((it) => `<label class="check"><input type="checkbox" value="${it.id}" ${pre.has(it.id) ? 'checked' : ''}> ${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''} <small class="muted">${rp(it.harga)}</small></label>`).join('')}</div>
       <div class="lq-prev" id="lqPrev"></div>
@@ -328,13 +336,21 @@
         <button type="button" class="btn ghost" id="lqPng">Gambar label 1</button>
       </div>`, (root) => {
       const sel = () => [...root.querySelectorAll('.lq-list input:checked')].map((x) => App.Stok.get(x.value)).filter(Boolean);
-      let logo = null;
+      let logo = null, mode = qrMode();
+      const modeUI = () => {
+        root.querySelectorAll('#lqMode button').forEach((b) => b.classList.toggle('active', b.dataset.m === mode));
+        const siap = App.Katalog && App.Katalog.cfg().at, tanpa = sel().filter((it) => !linkKatalog(it)).length;
+        root.querySelector('#lqModeInfo').textContent = mode === 'wa' ? 'Pembeli langsung chat WA toko dengan nama unit & harganya.'
+          : !siap ? 'Katalog online belum diterbitkan, jadi QR sementara tetap ke chat WhatsApp. Terbitkan dulu di Opsi → Katalog Online.'
+            : `Pembeli scan, langsung lihat foto, spek, harga, dan tombol WA unit itu.${tanpa ? ` ${tanpa} barang (printer/part) tetap ke chat WhatsApp karena gak ada di katalog.` : ''}`;
+      };
+      root.querySelector('#lqMode').addEventListener('click', (e) => { const b = e.target.closest('button[data-m]'); if (!b) return; mode = b.dataset.m; Store.LS.set(LQ_KEY, mode); modeUI(); prev(); });
       const prev = async () => {
-        const l = sel(); root.querySelector('#lqN').textContent = `${l.length} label • ${Math.ceil(l.length / 8) || 0} lembar`;
+        const l = sel(); root.querySelector('#lqN').textContent = `${l.length} label • ${Math.ceil(l.length / 8) || 0} lembar`; modeUI();
         const box = root.querySelector('#lqPrev'); box.innerHTML = '';
         if (!l.length) return;
         if (!logo) logo = await loadImg('img/logo-lb.png').catch(() => null);
-        const cv = await labelCanvas(l[0], logo, await fotoOf(l[0])); cv.className = 'lq-cv'; box.appendChild(cv);
+        const cv = await labelCanvas(l[0], logo, await fotoOf(l[0]), mode); cv.className = 'lq-cv'; box.appendChild(cv);
       };
       root.querySelector('.lq-list').addEventListener('change', prev);
       root.querySelector('#lqAll').addEventListener('click', () => { root.querySelectorAll('.lq-list input').forEach((x) => { x.checked = true; }); prev(); });
@@ -349,7 +365,7 @@
         for (let i = 0; i < l.length; i++) {
           if (i && i % 8 === 0) doc.addPage();
           const k = i % 8, col = k % 2, row = Math.floor(k / 2);
-          const cv = await labelCanvas(l[i], logo, await fotoOf(l[i]));
+          const cv = await labelCanvas(l[i], logo, await fotoOf(l[i]), mode);
           doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', x0 + col * (w + gx), y0 + row * (h + gy), w, h);
         }
         return doc.output('datauristring');
@@ -359,7 +375,7 @@
       root.querySelector('#lqShare').addEventListener('click', async () => { try { App.loading(true, 'Membuat PDF label...'); const d = await pdf(); App.loading(false); await App.shareFile(d, name(), 'Label harga Laptop Bengkulu'); } catch (e) { toast(e.message); } finally { App.loading(false); } });
       root.querySelector('#lqPng').addEventListener('click', async () => {
         const l = sel(); if (!l.length) { toast('Pilih minimal 1 unit'); return; }
-        const cv = await labelCanvas(l[0], logo || await loadImg('img/logo-lb.png').catch(() => null), await fotoOf(l[0]));
+        const cv = await labelCanvas(l[0], logo || await loadImg('img/logo-lb.png').catch(() => null), await fotoOf(l[0]), mode);
         await App.saveImage(cv.toDataURL('image/png'), `Label_${App.slug(l[0].nama)}.png`);
       });
       prev();

@@ -397,12 +397,23 @@
     new MutationObserver(sinkron).observe(post, { attributes: true, attributeFilter: ['hidden', 'class'] });
     new MutationObserver(sinkron).observe($('#btnSavePoster'), { childList: true, characterData: true, subtree: true });
     sinkron();
+    // sembunyi juga saat lagi ngetik di form, biar gak nutup tombol di tepi kanan (mis. ✕ hapus baris)
+    let lewat = false, ngetik = false;
+    const tampil = () => {
+      const on = lewat && !ngetik;
+      box.classList.toggle('show', on);
+      document.body.classList.toggle('fab-on', lewat);
+      box.setAttribute('aria-hidden', on ? 'false' : 'true');
+      box.querySelectorAll('.fab').forEach((b) => { b.tabIndex = on ? 0 : -1; });
+    };
+    const isian = (t) => t && t.matches && t.matches('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea, select');
+    const tab = $('#tab-poster');
+    tab.addEventListener('focusin', (e) => { if (isian(e.target)) { ngetik = true; tampil(); } });
+    tab.addEventListener('focusout', () => { setTimeout(() => { ngetik = isian(document.activeElement) && tab.contains(document.activeElement); tampil(); }, 0); });
     if (!('IntersectionObserver' in window)) return;
     new IntersectionObserver(([e]) => {
-      const lewat = !e.isIntersecting && e.boundingClientRect.top < 60; // sudah di atas layar, bukan belum terlihat di bawah
-      box.classList.toggle('show', lewat);
-      box.setAttribute('aria-hidden', lewat ? 'false' : 'true');
-      box.querySelectorAll('.fab').forEach((b) => { b.tabIndex = lewat ? 0 : -1; });
+      lewat = !e.isIntersecting && e.boundingClientRect.top < 60; // sudah di atas layar, bukan belum terlihat di bawah
+      tampil();
     }, { rootMargin: '-60px 0px 0px 0px' }).observe(row);
   })();
   $('#btnSharePoster').addEventListener('click', async () => {

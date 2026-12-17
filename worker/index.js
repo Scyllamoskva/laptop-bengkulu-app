@@ -6,6 +6,8 @@
  *  - /api/katalog  : GET data publik; POST terbitkan dari aplikasi (butuh kunci)
  *  - /api/katalog/img[/<id>] : daftar foto (GET) / unggah foto (PUT), butuh kunci
  *  - /api/katalog/stat : POST catatan pengunjung anonim dari halaman katalog; GET rekap harian (butuh kunci)
+ *  - /api/katalog/servis : POST daftar servis aktif dari aplikasi (butuh kunci), tanpa nama & nomor pelanggan
+ *  - /s/<kode>     : halaman cek status servis buat pelanggan (kode acak 10 huruf, tidak diindeks Google)
  *  - /app-<kode>/   : aplikasi web (alamat rahasia, kode = 16 huruf awal hash kunci katalog). Alamat lain → /k
  * Kunci: secret KATALOG_KUNCI bila diisi di Cloudflare; kalau tidak, kunci dari terbitan pertama disimpan (hash) di KV. */
 import PAGE from './katalog.html';
@@ -18,7 +20,8 @@ const CORS = {
 };
 const MAX_JSON = 2 * 1024 * 1024, MAX_IMG = 3 * 1024 * 1024;
 const TGL = /^\d{4}-\d{2}-\d{2}$/;
-const IMG_ID = /^ph_[a-f0-9]{24}t?$/, IMG_DASAR = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/;
+const IMG_ID = /^ph_[a-f0-9]{24}t?$/, IMG_DASAR = /^ph_[a-f0-9]{24}$/, KODE = /^[a-z0-9]{6,20}$/, SV_KODE = /^[a-z0-9]{10}$/;
+const MAX_SERVIS = 300, SV_STATUS = ['ANTRI', 'PROSES', 'SELESAI', 'DIAMBIL'];
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS, extra),
@@ -94,9 +97,100 @@ function bersihkan(d) {
     bintang: Math.min(5, Math.max(1, Math.round(Number(x && x.bintang) || 5))), unit: s(x && x.unit, 60).trim(),
   })).filter((x) => x.teks && x.nama);
   return {
-    toko: { nama: s(t.nama, 60) || 'Laptop Bengkulu', wa: s(t.wa, 20).replace(/\D/g, ''), waTampil: s(t.waTampil, 30), ig: s(t.ig, 40), tiktok: s(t.tiktok, 40), alamat: s(t.alamat, 160) },
+    toko: Object.assign({ nama: s(t.nama, 60) || 'Laptop Bengkulu', wa: s(t.wa, 20).replace(/\D/g, ''), waTampil: s(t.waTampil, 30), ig: s(t.ig, 40), tiktok: s(t.tiktok, 40), alamat: s(t.alamat, 160) },
+      // DP minimal (persen) yang diterima toko; 0 / kosong = tidak ditampilkan
+      (() => { const p = Math.round(Number(t.dp)); return p >= 1 && p <= 90 ? { dp: p } : {}; })()),
     units, arsip, testi, at: new Date().toISOString(),
   };
+}
+
+// ---------- cek status servis (buat pelanggan) ----------
+/** daftar servis dari aplikasi → cuma kolom publik. Nama & nomor WA pelanggan tidak pernah disimpan. */
+function bersihkanServis(d) {
+  const s = (v, n) => String(v == null ? '' : v).slice(0, n).trim();
+  const angka = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : 0);
+  const tgl = (v) => (TGL.test(String(v || '')) ? String(v) : '');
+  const out = {};
+  (Array.isArray(d && d.list) ? d.list : []).slice(0, MAX_SERVIS).forEach((x) => {
+    const k = s(x && x.k, 10).toLowerCase();
+    if (!SV_KODE.test(k)) return;
+    const total = angka(x.total);
+    out[k] = {
+      no: s(x.no, 40), perangkat: s(x.perangkat, 20), unit: s(x.unit, 80), keluhan: s(x.keluhan, 300), tindakan: s(x.tindakan, 300),
+      status: SV_STATUS.includes(x.status) ? x.status : 'ANTRI', masuk: tgl(x.masuk), selesai: tgl(x.selesai), diambil: tgl(x.diambil),
+      total, dibayar: Math.min(total, angka(x.dibayar)), garansi: Math.min(365, angka(x.garansi)),
+    };
+  });
+  return { at: new Date().toISOString(), list: out };
+}
+
+const SV_LANGKAH = [['ANTRI', 'Diterima'], ['PROSES', 'Dikerjakan'], ['SELESAI', 'Selesai'], ['DIAMBIL', 'Diambil']];
+const SV_PESAN = {
+  ANTRI: ['Unit Kakak sudah kami terima', 'Lagi antre buat dicek dan dikerjakan. Kami kabari lagi kalau ada perkembangan.'],
+  PROSES: ['Unit Kakak lagi dikerjakan', 'Teknisi kami sedang menangani unitnya. Halaman ini ikut berubah begitu servisnya selesai.'],
+  SELESAI: ['Servis selesai, unit siap diambil', 'Silakan ambil unitnya di toko. Kalau mau tanya dulu, chat kami lewat WhatsApp.'],
+  DIAMBIL: ['Unit sudah diambil', 'Terima kasih sudah servis di tempat kami. Semoga laptopnya awet dan lancar dipakai.'],
+};
+const rpTx = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const tglTx = (t) => {
+  if (!TGL.test(String(t || ''))) return '';
+  const B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const [y, m, d] = t.split('-').map(Number); return `${d} ${B[m - 1]} ${y}`;
+};
+function halamanServis(toko, r, origin) {
+  const nama = (toko && toko.nama) || 'Laptop Bengkulu', wa = (toko && toko.wa) || '';
+  const unit = r ? [r.perangkat, r.unit].filter(Boolean).join(' ') || 'Unit servis' : '';
+  const tanya = r ? `Halo ${nama}, saya mau tanya status servis ${r.no || unit}.` : `Halo ${nama}, saya mau tanya status servis saya.`;
+  const waBtn = wa ? `<a class="wa" href="https://wa.me/${esc(wa)}?text=${esc(encodeURIComponent(tanya))}" target="_blank" rel="noopener">Tanya via WhatsApp</a>` : '';
+  let isi;
+  if (!r) {
+    isi = `<div class="kartu"><h1>Status servis gak ketemu</h1><p class="sub">Link ini mungkin salah ketik, atau servisnya sudah lama selesai. Tanyakan langsung ke kami ya.</p>${waBtn}</div>`;
+  } else {
+    const idx = SV_LANGKAH.findIndex((x) => x[0] === r.status);
+    const [judul, ket] = SV_PESAN[r.status] || SV_PESAN.ANTRI;
+    const langkah = SV_LANGKAH.map(([k, l], i) => `<li class="${i < idx ? 'lewat' : i === idx ? 'kini' : ''}"><i>${i < idx ? '✓' : i + 1}</i><span>${l}</span></li>`).join('');
+    const baris = [];
+    if (r.keluhan) baris.push(['Keluhan', esc(r.keluhan)]);
+    if (r.tindakan) baris.push(['Pengerjaan', esc(r.tindakan)]);
+    if (r.masuk) baris.push(['Masuk', tglTx(r.masuk)]);
+    if (r.selesai) baris.push(['Selesai', tglTx(r.selesai)]);
+    if (r.diambil) baris.push(['Diambil', tglTx(r.diambil)]);
+    if (r.total) baris.push(['Biaya', r.dibayar >= r.total ? `${rpTx(r.total)} <b class="ok">LUNAS</b>` : `${rpTx(r.total)}${r.dibayar ? `<br><small>sudah dibayar ${rpTx(r.dibayar)}, sisa <b>${rpTx(r.total - r.dibayar)}</b></small>` : ''}`]);
+    else if (r.status === 'ANTRI' || r.status === 'PROSES') baris.push(['Biaya', 'Dikabari setelah dicek']);
+    if (r.garansi) baris.push(['Garansi servis', `${r.garansi} hari, mulai saat unit diambil`]);
+    if (r.no) baris.push(['No. servis', esc(r.no)]);
+    isi = `<div class="kartu"><p class="unit">${esc(unit)}</p><h1>${judul}</h1><p class="sub">${ket}</p>
+      <ol class="langkah">${langkah}</ol>
+      <table>${baris.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${waBtn}</div>`;
+  }
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Status Servis | ${esc(nama)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0A2472">
+<style>
+@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format('woff2')}
+:root{--navy:#0A2472;--red:#D90429;--wa:#1DA851;--bg:#F1F4FA;--card:#fff;--line:#DCE2EF;--text:#15183A;--muted:#69718C;--soft:#E9EEF8;--ok:#15803D}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1023;--card:#141B36;--line:#26305A;--text:#E8ECFA;--muted:#9AA3C4;--soft:#1C2548;--ok:#4ADE80}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.45 'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+.top{background:linear-gradient(160deg,#0A2472,#13318F);color:#fff;padding:16px;display:flex;align-items:center;gap:10px}
+.top img{width:40px;height:40px;border-radius:10px;background:#fff}.top b{font-size:18px}.top small{display:block;opacity:.8;font-size:13px}
+main{max-width:560px;margin:0 auto;padding:16px}
+.kartu{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px}
+.unit{margin:0 0 4px;color:var(--muted);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.03em}
+h1{margin:0;font-size:24px;line-height:1.2}.sub{margin:8px 0 0;color:var(--muted)}
+.langkah{list-style:none;margin:20px 0 18px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.langkah:before{content:'';position:absolute;left:12.5%;right:12.5%;top:17px;height:3px;background:var(--line)}
+.langkah li{position:relative;text-align:center;font-size:13px;color:var(--muted);font-weight:700}
+.langkah i{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 auto 6px;border-radius:50%;background:var(--soft);border:3px solid var(--line);font-style:normal;position:relative}
+.langkah li.lewat i{background:var(--navy);border-color:var(--navy);color:#fff}
+.langkah li.kini{color:var(--text)}.langkah li.kini i{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 5px rgba(217,4,41,.18)}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--muted);width:40%;padding-right:10px}.ok{color:var(--ok)}small{color:var(--muted)}
+.wa{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:18px;border-radius:14px;background:var(--wa);color:#fff;font-weight:700;text-decoration:none;font-size:17px}
+.kat{display:block;text-align:center;margin:18px 0 8px;color:var(--muted);font-size:14px}.kat a{color:inherit;font-weight:700}
+</style></head><body>
+<header class="top"><img src="/img/logo-lb.png" alt=""><div><b>${esc(nama)}</b><small>Cek status servis</small></div></header>
+<main>${isi}<p class="kat">Lagi cari laptop? <a href="${esc(origin)}/k">Lihat katalog kami</a></p></main>
+</body></html>`;
 }
 
 // ---------- statistik pengunjung (anonim) ----------
@@ -229,6 +323,17 @@ export default {
       const data = siap ? await bacaData(env) : null;
       return new Response(halaman(data, url.origin, kode), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
     }
+    if (p.startsWith('/s/')) {
+      const kode = decodeURIComponent(p.slice(3)).replace(/\/$/, '').toLowerCase();
+      let rec = null, toko = null;
+      if (siap && SV_KODE.test(kode)) {
+        const sv = await env.KATALOG.get('servis', 'json');
+        rec = (sv && sv.list && sv.list[kode]) || null;
+      }
+      if (siap) { const d = await bacaData(env); toko = d && d.toko; }
+      return new Response(halamanServis(toko, rec, url.origin), { status: rec ? 200 : 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    }
     if (p.startsWith('/img/ph_')) {
       const id = p.slice(5);
       if (!siap || !IMG_ID.test(id)) return new Response('Tidak ada', { status: 404 });
@@ -273,6 +378,15 @@ export default {
         for (const k of list.keys) { if (!pakai.has(k.name.slice(4))) { await env.KATALOG.delete(k.name); hapus++; } }
         return json({ ok: true, at: data.at, units: data.units.length, hapusFoto: hapus });
       }
+      if (p === '/api/katalog/servis' && req.method === 'POST') {
+        if (!(await cekKunci(req, env, false))) return json({ error: 'Kunci katalog salah.' }, 403);
+        const txt = await req.text();
+        if (txt.length > 512 * 1024) return json({ error: 'Data terlalu besar.' }, 413);
+        let d; try { d = JSON.parse(txt); } catch (e) { return json({ error: 'Data tidak valid.' }, 400); }
+        const sv = bersihkanServis(d);
+        await env.KATALOG.put('servis', JSON.stringify(sv));
+        return json({ ok: true, n: Object.keys(sv.list).length });
+      }
       if (p === '/api/katalog/img' && req.method === 'GET') {
         if (!(await cekKunci(req, env, false))) return json({ error: 'Kunci katalog salah.' }, 403);
         const ada = []; let cursor;
@@ -292,7 +406,7 @@ export default {
       }
       return json({ error: 'Tidak ditemukan.' }, 404);
     }
-    if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /api/\n', { headers: { 'Content-Type': 'text/plain' } });
+    if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /api/\nDisallow: /s/\n', { headers: { 'Content-Type': 'text/plain' } });
     if (ASET_PUBLIK.test(p)) return env.ASSETS.fetch(req);
     // aplikasi web hanya di alamat rahasia; alamat utama & lainnya diarahkan ke katalog
     const awalan = p.startsWith('/app-') ? await awalanApp(env) : '';

@@ -12,7 +12,7 @@
   // data internal: ikut paket hanya bila "Sertakan Harga Modal". hargaBos & potonganBos ikut di sini karena modal = harga toko bos - potongan
   const MODAL_FIELDS = ['hargaModal', 'modal_kib', 'hargaMin', 'sumber', 'hargaBos', 'potonganBos'];
   const PRICE_FIELDS = ['harga', 'hargaModal', 'modal_kib', 'harga_user', 'total', 'sub', 'hargaMin', 'hargaCoret'];
-  const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID', 'SERVIS_BARU', 'SERVIS_UPDATE'];
+  const TYPES = ['TAMBAH', 'UBAH_HARGA', 'UBAH_STATUS', 'UBAH_SPEK', 'HAPUS', 'NOTA_BARU', 'NOTA_VOID', 'SERVIS_BARU', 'SERVIS_UPDATE', 'NOTA_LUNAS'];
   const CREATES = ['TAMBAH', 'NOTA_BARU', 'SERVIS_BARU'];
   K.last = 'dev_last_packet';
 
@@ -239,10 +239,10 @@
   const LABEL = { kategori: 'Kategori', qty: 'Qty', jenis: 'Jenis', perangkat: 'Perangkat', unit: 'Unit', keluhan: 'Keluhan', tindakan: 'Tindakan', jasa: 'Biaya Jasa', garansiServis: 'Garansi Servis (hari)', statusKerja: 'Status Kerja', statusBayar: 'Status Bayar', tglDiambil: 'Tgl Diambil', nama: 'Nama', kondisi: 'Kondisi', harga: 'Harga Jual', hargaModal: 'Harga Modal', modal_kib: 'Modal K.I.B', harga_user: 'Harga USER',
     status: 'Status', sn: 'SN', specs: 'Spesifikasi', deskripsi: 'Deskripsi', garansi: 'Garansi', part: 'Part Garansi', photoHash: 'Foto', deletedAt: 'Dihapus',
     merek: 'Merek', kode: 'Kode', tipe: 'Tipe', satuan: 'Satuan', no: 'No. Nota', tanggal: 'Tanggal', total: 'Total', sub: 'Subtotal', items: 'Item',
-    voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', tukar: 'Tukar Tambah', tukarNama: 'Laptop Tukar Tambah', catatan: 'Catatan',
+    voidedAt: 'Dibatalkan', voidReason: 'Alasan', lunas: 'Lunas', lunasAt: 'Dilunasi', cekKode: 'Kode Cek Status', bayar: 'Dibayar', metode: 'Metode', wa: 'WA', alamat: 'Alamat', diskon: 'Diskon', tukar: 'Tukar Tambah', tukarNama: 'Laptop Tukar Tambah', catatan: 'Catatan',
     tglMasuk: 'Tgl Masuk', favorit: 'Favorit', hargaMin: 'Harga Terendah', sumber: 'Sumber Barang', tampilSkor: 'Skor di Poster', terjualAt: 'Waktu Terjual', lakuDi: 'Laku Di', hargaBos: 'Harga Toko Bos', potonganBos: 'Potongan dari Bos', lokasi: 'Lokasi Stok', cekAt: 'Terakhir Dicek', diposting: 'Diposting', brand: 'Brand', hargaCoret: 'Harga Coret', promoLabel: 'Label Promo', promoSampai: 'Promo s/d', dipesanAt: 'Dipesan (DP)' };
   const HIDE_IN_REVIEW = ['warnaJudul', 'nonText', 'zoom', 'geserY', 'stokIds', 'saved', 'editingId', 'updatedAt', 'stokDitawarkan'];
-  const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS' };
+  const UT_LABEL = { TAMBAH: 'TAMBAH', UBAH_HARGA: 'UBAH HARGA', UBAH_STATUS: 'UBAH STATUS', UBAH_SPEK: 'UBAH SPEK', HAPUS: 'HAPUS', NOTA_BARU: 'NOTA BARU', NOTA_VOID: 'NOTA VOID', SERVIS_BARU: 'SERVIS BARU', SERVIS_UPDATE: 'UPDATE SERVIS', NOTA_LUNAS: 'NOTA LUNAS' };
   const ENT_IC = { laptop: '💻', cctv: '📹', nota: '🧾' };
   const tgl = (iso) => { const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   function fv(field, v) {

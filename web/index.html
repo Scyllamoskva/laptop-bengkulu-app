@@ -658,8 +658,10 @@
 
       </div>
       </div>
+      <div class="card gs-card tg-card pos-no" id="tgCard" hidden></div>
       <div class="card gs-card pos-no" id="gsCard" hidden></div>
       <div class="card rekap-card" id="rekapCard"></div>
+      <div class="card laku-card pos-no" id="lakuCard" hidden></div>
       <div class="card owner-card owner-only" id="finCard">
         <div class="form-head"><h3>📊 Ringkasan Keuangan</h3>
           <div class="fin-filter"><select id="finBulan"></select><select id="finTahun"></select></div>
@@ -809,6 +811,9 @@
         </div>
         <label class="switch-row"><span><b>Perbarui otomatis</b><small>Setelah terbit pertama, katalog ikut berubah sendiri tiap stok laptop disimpan (butuh internet)</small></span>
           <input type="checkbox" id="ktAuto" class="tgl" checked></label>
+        <label for="ktDp">DP minimal (%)</label>
+        <input id="ktDp" type="number" inputmode="numeric" min="1" max="90" step="1" placeholder="Kosongin kalau gak terima DP">
+        <p class="hint">Kalau diisi, halaman unit di katalog nampilin <b>Bisa DP mulai Rp …, sisanya Rp …</b> dihitung dari harga unitnya (DP dibulatkan ke atas per Rp 10.000).</p>
         <div class="bk-info" id="ktInfo"></div>
         <div class="action-row"><button class="btn navy" id="ktStat" type="button" disabled>📊 Statistik Pengunjung</button><button class="btn ghost" id="ktLinkPilih" type="button" disabled>🔗 Link Siap Kirim</button></div>
         <p class="hint">Kunjungan, asal pengunjung (IG, TikTok, WA), unit paling sering dilihat, klik WhatsApp, kata yang dicari, dan yang dicari tapi stoknya kosong. Anonim, tanpa data pribadi pengunjung. <b>Link Siap Kirim</b> bikin link katalog yang langsung kesaring kebutuhan, budget, atau merek, buat dibales ke DM / WA.</p>

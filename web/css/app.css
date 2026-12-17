@@ -1131,7 +1131,7 @@ html[data-theme=dark] .lok.basi { color: #FCD34D; }
 .fab-aksi { position: fixed; right: 10px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); z-index: 40; display: flex; flex-direction: column; gap: 10px;
   opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity .18s, transform .18s; }
 .fab-aksi.show { opacity: 1; transform: none; pointer-events: auto; }
-.fab { width: 46px; height: 46px; border: 0; border-radius: 50%; color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer;
+.fab { width: 48px; height: 48px; border: 0; border-radius: 50%; color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer;
   box-shadow: 0 3px 10px rgba(0,0,0,.28); }
 .fab[hidden] { display: none; }
 .fab.red { background: var(--red); }
@@ -1141,6 +1141,8 @@ html[data-theme=dark] .lok.basi { color: #FCD34D; }
 .fab.nudge { animation: pmNudge 1s ease-in-out 3; }
 @media (prefers-reduced-motion: reduce) { .fab-aksi { transition: none; } .fab.nudge { animation: none; outline: 3px solid #F59E0B; } }
 @media (min-width: 900px) { .fab-aksi { display: none; } }
+/* ruang di bawah form poster supaya baris terakhir (dan tombol ✕-nya) bisa digulung di atas tombol mengambang */
+@media (max-width: 899px) { body.fab-on #tab-poster { padding-bottom: 124px; } }
 
 /* ---------- tab Opsi: tiap bagian bisa dibuka/ditutup ---------- */
 .opsi-tip { margin: 0 2px 8px; }
@@ -1402,7 +1404,13 @@ html[data-theme=dark] .tema-info .linkbtn { color: #93C5FD; }
 
 /* ===== 1.18.0: Mode Posting, panduan, tombol ?, posting hari ini, calon pembeli, rekap 7 hari ===== */
 .pm-seg button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; font-size: calc(12px * var(--fz, 1)); line-height: 1.1; min-width: 0; }
-.pm-seg button svg, .pm-seg button .i { width: 20px; height: 20px; }
+.pm-seg button svg, .pm-seg button .i { width: 20px; height: 20px; margin: 0; }
+.pm-seg button { justify-content: center; min-height: 54px; white-space: nowrap; }
+.pm-seg button svg.i { vertical-align: 0; }
+/* tombol pilihan di form (gaya poster, jenis foto): penuh selebar kartu, sama besar, ikon & teks sejajar */
+#svGaya, #hsBanding { display: flex; width: 100%; margin-bottom: 12px; }
+#svGaya button, #hsBanding button { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+#svGaya button svg.i, #hsBanding button svg.i { margin: 0; vertical-align: 0; flex: none; }
 .pm-hint { margin: -4px 2px 10px; font-size: calc(13px * var(--fz, 1)); color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .tanya { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-weight: 800; font-size: 13px; line-height: 1; padding: 0; cursor: pointer; vertical-align: middle; flex: 0 0 auto; }
 .form-head h3 .tanya { margin-left: 4px; }
@@ -1601,6 +1609,28 @@ html[data-theme=dark] .ops-kat .chip.on { background: #1D4ED8; }
 .gs-card .gs-n { background: #F59E0B; color: #fff; border-radius: 999px; padding: 2px 9px; font-weight: 700; font-size: 13px; }
 .gs-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .gs-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+/* tagihan belum lunas */
+.tg-card .gs-n { background: var(--red); }
+.tg-aksi { display: flex; gap: 6px; flex-shrink: 0; }
+.tg-aksi .btn { min-height: 40px; }
+/* laptop paling laku */
+.laku-card .rekap-h select { width: auto; min-height: 40px; padding: 6px 10px; }
+.lk-sub { margin: 12px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.lk-row { display: grid; grid-template-columns: minmax(84px, 32%) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+.lk-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-row .bar { height: 10px; border-radius: 6px; background: var(--soft, #E9EEF8); overflow: hidden; }
+.lk-row .bar i { display: block; height: 100%; border-radius: 6px; background: var(--navy, #0A2472); }
+.lk-row .v { font-size: 13px; color: var(--muted); white-space: nowrap; min-width: 58px; text-align: right; }
+.lk-row .v b { color: var(--text); font-size: 14px; }
+.lk-cepat { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+.lk-cepat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-cepat b { flex-shrink: 0; }
+.lk-bos { margin-top: 10px; font-size: 14px; }
+html[data-theme=dark] .lk-row .bar { background: #16233F; }
+html[data-theme=dark] .lk-row .bar i { background: #5B7CFA; }
+/* link status servis */
+.sv-link { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; font-weight: 700; word-break: break-all; font-size: 15px; background: var(--soft, #F3F6FC); }
+html[data-theme=dark] .sv-link { background: #16233F; }
 
 /* tukar tambah */
 .tukar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
@@ -1665,7 +1695,8 @@ html[data-theme=dark] .ttd-link{color:#9DB4FF}
 .ttd-link[hidden]{display:none}
 
 /* form poster jasa servis */
-.sv-edit { display: grid; grid-template-columns: 1fr 34% 34px; gap: 6px; margin-bottom: 6px; }
+.sv-edit { display: grid; grid-template-columns: 1fr 32% 44px; gap: 6px; margin-bottom: 6px; }
+.sv-edit button { min-height: 44px; }
 .sv-edit input { padding: 8px !important; min-width: 0; width: 100%; }
 .sv-edit button { border: 0; background: #FDE7EA; color: var(--red); border-radius: 8px; font-weight: 700; }
 html[data-theme=dark] .sv-edit button { background: #4C1D27; color: #FCA5B4; }

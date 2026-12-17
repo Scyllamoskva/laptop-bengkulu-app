@@ -519,6 +519,7 @@
     const rec = JSON.parse(JSON.stringify(Object.assign({}, before || {}, n, { jenis: 'servis', id: before ? before.id : Store.uid(), total: t.total, sub: t.sub, lunas,
       saved: before ? before.saved : Date.now(), updatedAt: Date.now() })));
     if (tawar) rec.stokDitawarkan = true;
+    if (!rec.cekKode) rec.cekKode = kodeCek(); // kode link cek status servis buat pelanggan
     if (!rec.tglDiambil) delete rec.tglDiambil;
     if (!rec.tglSelesai) delete rec.tglSelesai;
     rec.items.forEach((x) => { x.div = 'servis'; });
@@ -527,10 +528,47 @@
     Store.LS.set(HIST_KEY, hist);
     n = Object.assign({}, rec);
     fill(); renderRiwayat(); renderFin();
+    if (App.Katalog && App.Katalog.servisBerubah) App.Katalog.servisBerubah();
     if (tawar && tawarStok(rec)) return;
     const baruSelesai = rec.statusKerja === 'SELESAI' && (!before || before.statusKerja !== 'SELESAI') && String(rec.wa || '').trim();
+    const kirimLink = !before && !baruSelesai && String(rec.wa || '').trim() && App.Katalog && App.Katalog.siapServis && App.Katalog.siapServis();
     toast(before ? `Servis ${rec.no} diperbarui (${rec.statusKerja} • ${rec.statusBayar})` : `Servis ${rec.no} disimpan • status bisa diperbarui kapan saja`,
-      null, baruSelesai ? { teks: 'Kabari WA', fn: () => kabariSelesai(rec) } : null);
+      null, baruSelesai ? { teks: 'Kabari WA', fn: () => kabariSelesai(rec) } : kirimLink ? { teks: 'Kirim link status', fn: () => linkStatusSheet(rec) } : null);
+  }
+
+  // ---------- link cek status servis buat pelanggan (halaman /s/<kode> di server katalog) ----------
+  const kodeCek = () => {
+    if (App.Katalog && App.Katalog.kodeServis) return App.Katalog.kodeServis();
+    const a = new Uint8Array(10); crypto.getRandomValues(a); return [...a].map((x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+  };
+  async function linkStatusSheet(x0) {
+    const K = App.Katalog;
+    if (!K || !K.siapServis()) { toast('Terbitkan Katalog Online dulu (Opsi → Katalog Online), baru link status servis bisa dipakai'); return; }
+    const hist = Store.LS.get(HIST_KEY, []);
+    const rec = hist.find((h) => h.id === x0.id); if (!rec) return;
+    if (!rec.cekKode) {
+      rec.cekKode = kodeCek(); rec.updatedAt = Date.now(); Store.LS.set(HIST_KEY, hist);
+      App.Changes.log('nota', rec.id, rec.no, { cekKode: null }, { cekKode: rec.cekKode }, 'SERVIS_UPDATE');
+      if (n.id === rec.id) n.cekKode = rec.cekKode;
+    }
+    const link = K.linkServis(rec);
+    let err = '';
+    App.loading(true, 'Menyiapkan link status…');
+    try { await K.kirimServis(); } catch (e) { err = e.message; } finally { App.loading(false); }
+    const unit = [PERANGKAT[rec.perangkat] || 'Unit', rec.unit].filter(Boolean).join(' ');
+    const teks = `Halo ${String(rec.nama || '').trim() || 'Kak'}, ini link buat cek status servis ${unit} di ${App.TOKO.nama}:\n${link}\n\nHalamannya ikut berubah sendiri waktu unitnya dikerjakan dan selesai. Terima kasih 🙏`;
+    const adaWA = !!String(rec.wa || '').trim();
+    App.sheet('🔗 Link Status Servis', `
+      <p class="hint">Pelanggan buka link ini buat lihat servisnya lagi <b>antre</b>, <b>dikerjakan</b>, <b>selesai</b>, atau <b>sudah diambil</b>. Yang tampil cuma unit, keluhan, pengerjaan, tanggal, dan biaya. Nama dan nomor pelanggan gak ikut.</p>
+      ${err ? `<p class="isr-msg bad">⚠️ ${esc(err)} Link-nya baru bisa dibuka pelanggan setelah kekirim.</p>` : ''}
+      <div class="sv-link" id="slLink">${esc(link)}</div>
+      <div class="action-row mt">${adaWA ? '<button class="btn green" id="slWA" type="button">Kirim ke WA pelanggan</button>' : ''}<button class="btn ghost" id="slSalin" type="button">📋 Salin link</button><button class="btn ghost" id="slBuka" type="button">Buka</button></div>
+      ${adaWA ? '' : '<p class="hint">Nomor WA pelanggan belum diisi, jadi salin link-nya lalu kirim manual.</p>'}`,
+    (root) => {
+      const wa = root.querySelector('#slWA'); if (wa) wa.addEventListener('click', () => App.openWA(teks, rec.wa));
+      root.querySelector('#slSalin').addEventListener('click', () => K.salin(teks, 'Pesan + link status disalin'));
+      root.querySelector('#slBuka').addEventListener('click', () => K.buka(link));
+    });
   }
 
   /** Pesan WA ke pelanggan servis: unit sudah selesai & bisa diambil (dikirim manual lewat WhatsApp) */
@@ -721,6 +759,7 @@
         <div>${esc(tglText(x.tanggal))} • ${rp(x.total)}</div>
         ${vd ? `<div class="vr">Dibatalkan ${esc(new Date(x.voidedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : `<div class="gl">${gl}</div>`}</div>
       ${!vd && isServis(x) && x.statusKerja === 'SELESAI' && x.wa ? `<button class="btn small green" data-a="kabari" title="Kirim WA: servis selesai, bisa diambil">${Store.LS.get(KABARI_KEY, {})[x.id] ? 'Kabari WA lagi' : 'Kabari WA'}</button>` : ''}
+      ${!vd && isServis(x) && x.statusKerja !== 'DIAMBIL' ? '<button class="btn small ghost" data-a="cek" title="Link buat pelanggan cek status servisnya">🔗 Link status</button>' : ''}
       ${!vd && !isServis(x) && x.wa ? '<button class="btn small ghost" data-a="testi" title="Minta testimoni lewat WA">⭐ Testimoni</button>' : ''}
       <button class="btn small ghost" data-a="buka">${isServis(x) && !vd ? 'Buka / Update' : 'Buka'}</button>
       ${vd ? '' : '<button class="btn small danger" data-a="void" title="Batalkan nota (VOID)">VOID</button>'}</div>`;
@@ -740,6 +779,7 @@
   function renderRiwayat() {
     const hist = Store.LS.get(HIST_KEY, []);
     badgeServis(hist);
+    renderTagihan();
     const f = $('#nRwFilter').value;
     const q = $('#nRwCari').value.trim().toLowerCase();
     const list = hist.map((x, i) => [x, i]).filter(([x]) => (!f || (f === 'jual' ? !isServis(x) : f === 'servis' ? isServis(x) : isServis(x) && !notaVoid(x) && x.statusKerja !== 'DIAMBIL')) && cocokCari(x, q));
@@ -788,6 +828,127 @@
     App.openWA(teksGaransi(r), r.x.wa);
     const kb = Store.LS.get(GS_KEY, {}) || {}; kb[k] = Date.now(); Store.LS.set(GS_KEY, kb);
     setTimeout(renderGaransi, 300);
+  });
+
+  // ---------- daftar tagihan: nota DP / belum lunas, dan servis yang udah diambil tapi belum lunas ----------
+  const TG_KEY = 'dev_tagihan_kabar';
+  /** sisa yang belum dibayar (0 bila lunas / VOID / servis yang belum diambil) */
+  function sisaTagihan(x) {
+    if (!x || notaVoid(x) || notaLunas(x)) return 0;
+    const total = num(x.total);
+    if (isServis(x)) return x.statusKerja === 'DIAMBIL' ? Math.max(0, total - (x.statusBayar === 'DP' ? Math.min(total, num(x.bayar)) : 0)) : 0;
+    return Math.max(0, total - (x.bayar === '' || x.bayar == null ? total : num(x.bayar)));
+  }
+  function daftarTagihan() {
+    return (Store.LS.get(HIST_KEY, []) || []).map((x) => ({ x, sisa: sisaTagihan(x) })).filter((r) => r.sisa > 0).map((r) => {
+      const t0 = Date.parse(((isServis(r.x) && r.x.tglDiambil) || r.x.tanggal || '') + 'T00:00:00') || r.x.saved || Date.now();
+      return Object.assign(r, { hari: Math.max(0, Math.floor((Date.now() - t0) / DAY)) });
+    }).sort((a, b) => b.hari - a.hari || b.sisa - a.sisa);
+  }
+  function apaTagihan(x) {
+    if (isServis(x)) return `servis ${[PERANGKAT[x.perangkat] || 'unit', x.unit].filter(Boolean).join(' ')}`;
+    const it = (x.items || []).filter((i) => (i.nama || '').trim());
+    return it.length ? it[0].nama + (it.length > 1 ? ` dan ${it.length - 1} barang lain` : '') : 'pembelian';
+  }
+  function teksTagihan(r) {
+    const nm = String(r.x.nama || '').trim(), toko = (App.TOKO && App.TOKO.nama) || 'Laptop Bengkulu';
+    return `Halo${nm ? ' kak ' + nm : ' kak'}, ini dari ${toko}. Mau ngingetin sisa pembayaran ${apaTagihan(r.x)} sebesar *${rp(r.sisa)}* (No. ${r.x.no}, ${tglText(r.x.tanggal)}). Kalau sudah dibayar, abaikan pesan ini ya kak. Terima kasih 🙏`;
+  }
+  function renderTagihan() {
+    const box = $('#tgCard'); if (!box) return;
+    const list = daftarTagihan(), kb = Store.LS.get(TG_KEY, {}) || {};
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ''; return; }
+    const total = list.reduce((a, r) => a + r.sisa, 0);
+    box.innerHTML = `<div class="rekap-h"><h3>💰 Tagihan Belum Lunas</h3><span class="gs-n">${list.length}</span></div>
+      <p class="hint">Total belum dibayar <b>${rp(total)}</b>. Isinya nota DP / belum lunas dan servis yang udah diambil tapi belum lunas.</p>
+      ${list.slice(0, 15).map((r) => `<div class="gs-row" data-id="${esc(r.x.id)}"><div><b>${esc(r.x.nama || 'Tanpa nama')}</b> • ${esc(r.x.no)}
+        <small>Sisa <b>${rp(r.sisa)}</b> • ${esc(apaTagihan(r.x).slice(0, 40))} • ${r.hari ? `${r.hari} hari lalu` : 'hari ini'}${kb[r.x.id] ? ' • ✓ udah diingetin' : ''}</small></div>
+        <div class="tg-aksi">${String(r.x.wa || '').trim() ? `<button type="button" class="btn small green" data-tg="wa">${kb[r.x.id] ? 'WA lagi' : 'Ingetin'}</button>` : ''}<button type="button" class="btn small ghost" data-tg="lunas">✓ Lunas</button></div></div>`).join('')}
+      ${list.length > 15 ? `<p class="hint">+${list.length - 15} lainnya</p>` : ''}`;
+  }
+  function tandaiLunas(id) {
+    const hist = Store.LS.get(HIST_KEY, []);
+    const rec = hist.find((h) => h.id === id); if (!rec) return;
+    const sisa = sisaTagihan(rec); if (!sisa) return;
+    if (!confirm(`Tandai ${rec.no} LUNAS? Sisa ${rp(sisa)} dianggap sudah dibayar.`)) return;
+    const at = new Date().toISOString();
+    if (isServis(rec)) {
+      const before = { statusBayar: rec.statusBayar, lunas: rec.lunas == null ? null : rec.lunas, lunasAt: null };
+      Object.assign(rec, { statusBayar: 'LUNAS', lunas: true, lunasAt: at, updatedAt: Date.now() });
+      App.Changes.log('nota', rec.id, rec.no, before, { statusBayar: 'LUNAS', lunas: true, lunasAt: at }, 'SERVIS_UPDATE');
+    } else {
+      const before = { lunas: rec.lunas == null ? null : rec.lunas, bayar: rec.bayar == null ? null : rec.bayar, lunasAt: null };
+      Object.assign(rec, { lunas: true, bayar: num(rec.total), lunasAt: at });
+      App.Changes.log('nota', rec.id, rec.no, before, { lunas: true, bayar: num(rec.total), lunasAt: at }, 'NOTA_LUNAS');
+    }
+    Store.LS.set(HIST_KEY, hist);
+    if (n.id === rec.id) { n = normalize(Object.assign(blank(rec.jenis), JSON.parse(JSON.stringify(rec)))); fill(); }
+    if (isServis(rec) && App.Katalog && App.Katalog.servisBerubah) App.Katalog.servisBerubah();
+    renderRiwayat(); renderFin(); toast(`${rec.no} ditandai LUNAS`);
+  }
+  $('#tgCard') && $('#tgCard').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tg]'); if (!b) return;
+    const id = b.closest('.gs-row').dataset.id;
+    if (b.dataset.tg === 'lunas') { tandaiLunas(id); return; }
+    const r = daftarTagihan().find((o) => o.x.id === id); if (!r) return;
+    App.openWA(teksTagihan(r), r.x.wa);
+    const kb = Store.LS.get(TG_KEY, {}) || {}; kb[id] = Date.now(); Store.LS.set(TG_KEY, kb);
+    setTimeout(renderTagihan, 300);
+  });
+
+  // ---------- laptop paling laku: merek & kisaran harga dari laptop yang udah terjual ----------
+  const LAKU_KEY = 'dev_laku_opsi';
+  const KISARAN = [['< Rp 3 jt', 0, 3e6], ['Rp 3–5 jt', 3e6, 5e6], ['Rp 5–8 jt', 5e6, 8e6], ['> Rp 8 jt', 8e6, Infinity]];
+  const lakuOpsi = () => Object.assign({ bulan: 6, bos: false }, Store.LS.get(LAKU_KEY, {}) || {});
+  function dataLaku(o) {
+    const batas = o.bulan ? Date.now() - o.bulan * 30 * DAY : 0;
+    const semua = App.Stok.all().filter((it) => App.kat(it) === 'laptop' && it.status === 'terjual' && it.terjualAt && it.terjualAt >= batas);
+    const bos = semua.filter((it) => it.lakuDi === 'bos').length;
+    const sold = o.bos ? semua : semua.filter((it) => it.lakuDi !== 'bos');
+    const awalHari = (ms) => new Date(ms).setHours(0, 0, 0, 0);
+    const lama = (it) => {
+      const m = Date.parse((it.tglMasuk || '') + 'T00:00:00') || (Number(it.created) ? awalHari(Number(it.created)) : 0);
+      const t = awalHari(it.terjualAt);
+      return m && t >= m ? Math.round((t - m) / DAY) : null;
+    };
+    const grup = (keyOf) => {
+      const g = new Map();
+      sold.forEach((it) => {
+        const k = keyOf(it); if (!k) return;
+        const r = g.get(k) || { k, n: 0, hari: [] }; r.n++; const h = lama(it); if (h != null) r.hari.push(h); g.set(k, r);
+      });
+      return [...g.values()].map((r) => Object.assign(r, { rata: r.hari.length ? Math.round(r.hari.reduce((a, b) => a + b, 0) / r.hari.length) : null }))
+        .sort((a, b) => b.n - a.n || (a.rata == null ? 1e9 : a.rata) - (b.rata == null ? 1e9 : b.rata));
+    };
+    const merek = grup((it) => App.brandOf(it));
+    const kisaran = grup((it) => { const h = num(it.harga); if (!h) return ''; const k = KISARAN.find(([, lo, hi]) => h >= lo && h < hi); return k ? k[0] : ''; });
+    const urutKis = KISARAN.map(([l]) => kisaran.find((r) => r.k === l)).filter(Boolean);
+    const semuaHari = sold.map(lama).filter((h) => h != null);
+    const cepat = sold.map((it) => ({ it, h: lama(it) })).filter((r) => r.h != null).sort((a, b) => a.h - b.h).slice(0, 3);
+    return { n: sold.length, bos, adaSemua: App.Stok.all().some((it) => App.kat(it) === 'laptop' && it.status === 'terjual' && it.terjualAt),
+      rata: semuaHari.length ? Math.round(semuaHari.reduce((a, b) => a + b, 0) / semuaHari.length) : null, merek, kisaran: urutKis, cepat };
+  }
+  function renderLaku() {
+    const box = $('#lakuCard'); if (!box) return;
+    const o = lakuOpsi(), d = dataLaku(o);
+    box.hidden = !d.adaSemua;
+    if (!d.adaSemua) { box.innerHTML = ''; return; }
+    const bar = (rows) => { const mx = Math.max(1, ...rows.map((r) => r.n)); return rows.map((r) => `<div class="lk-row"><span class="nm">${esc(r.k)}</span><span class="bar"><i style="width:${Math.max(6, Math.round(r.n / mx * 100))}%"></i></span><span class="v"><b>${r.n}</b>${r.rata != null ? ` • ${r.rata} hr` : ''}</span></div>`).join(''); };
+    box.innerHTML = `<div class="rekap-h"><h3>🏆 Laptop Paling Laku</h3><select id="lkBulan" aria-label="Periode">${[[3, '3 bulan'], [6, '6 bulan'], [12, '12 bulan'], [0, 'Semua']].map(([v, l]) => `<option value="${v}" ${o.bulan === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${d.n ? `<p class="hint"><b>${d.n} laptop laku</b>${d.rata != null ? `, rata-rata <b>${d.rata} hari</b> dari masuk stok sampai laku` : ''}. Angka "hr" = rata-rata hari sampai laku.</p>
+      <div class="lk-sub">Merek</div>${bar(d.merek.slice(0, 6))}
+      ${d.kisaran.length ? `<div class="lk-sub">Kisaran harga jual</div>${bar(d.kisaran)}` : ''}
+      ${d.cepat.length ? `<div class="lk-sub">Paling cepat laku</div>${d.cepat.map((r) => `<div class="lk-cepat"><span>${esc([r.it.nama, r.it.kondisi].filter(Boolean).join(' '))}</span><b>${r.h ? r.h + ' hari' : 'hari itu juga'}</b></div>`).join('')}` : ''}`
+        : '<p class="hint">Belum ada laptop laku di periode ini.</p>'}
+      ${d.bos || o.bos ? `<label class="check lk-bos"><input type="checkbox" id="lkBos" ${o.bos ? 'checked' : ''}> Ikut hitung yang laku di toko bos${d.bos ? ` (${d.bos})` : ''}</label>` : ''}`;
+  }
+  $('#lakuCard') && $('#lakuCard').addEventListener('change', (e) => {
+    const o = lakuOpsi();
+    if (e.target.id === 'lkBulan') o.bulan = +e.target.value;
+    else if (e.target.id === 'lkBos') o.bos = e.target.checked;
+    else return;
+    Store.LS.set(LAKU_KEY, o); renderLaku();
   });
 
   // ---------- ringkasan keuangan bulanan (hanya transaksi aktif & LUNAS) ----------
@@ -968,10 +1129,11 @@
     const x = hist[i]; if (!x) return;
     if (b.dataset.a === 'kabari') { kabariSelesai(x); return; }
     if (b.dataset.a === 'testi') { testiSheet(x); return; }
+    if (b.dataset.a === 'cek') { linkStatusSheet(x); return; }
     if (b.dataset.a === 'buka') {
       n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
       // nota penjualan dibuka sebagai salinan (simpan = nota baru); servis aktif tetap record yang sama (simpan = update status)
-      if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; if (isServis(x)) n.no = nextNo('servis'); }
+      if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; if (isServis(x)) n.no = nextNo('servis'); }
       fill(); window.scrollTo(0, 0);
       toast(notaVoid(x) ? 'Nota VOID dibuka (simpan ulang = nota baru)' : isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
     } else voidSheet(x);
@@ -991,6 +1153,7 @@
         Store.LS.set(HIST_KEY, hist);
         App.Changes.log('nota', rec.id, rec.no, { voidedAt: null, voidReason: null }, { voidedAt: rec.voidedAt, voidReason: rec.voidReason || null }, 'NOTA_VOID');
         if (n.id === rec.id) { n = blank(n.jenis); fill(); }
+        if (isServis(rec) && App.Katalog && App.Katalog.servisBerubah) App.Katalog.servisBerubah();
         close(); renderRiwayat(); renderFin(); toast(`${rec.no} dibatalkan (VOID)`);
       });
     });
@@ -1142,12 +1305,13 @@
   });
 
   document.addEventListener('stokchange', renderItems);
+  document.addEventListener('stokchange', () => { if (!$('#lakuCard').hidden || App.Stok.all().some((it) => it.status === 'terjual')) renderLaku(); });
   document.addEventListener('payinfochange', () => render());
-  document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRekap(); renderGaransi(); renderRiwayat(); renderItems(); } });
+  document.addEventListener('tabshow', (e) => { if (e.detail === 'nota') { finInit(); renderFin(); renderRekap(); renderGaransi(); renderLaku(); renderRiwayat(); renderItems(); } });
   fill(); renderRiwayat(); finInit(); renderFin();
 
   document.addEventListener('datarestored', () => { const d = Store.LS.get(DRAFT_KEY, {}) || {}; n = normalize(Object.assign(blank(d.jenis), d)); fill(); renderRiwayat(); finInit(); renderFin(); });
-  document.addEventListener('syncapplied', () => { renderRiwayat(); finInit(); renderFin(); renderItems(); });
+  document.addEventListener('syncapplied', () => { renderRiwayat(); finInit(); renderFin(); renderItems(); renderLaku(); });
 
   /** buka satu nota dari Cari Semua */
   function bukaId(id) { const x = Store.LS.get(HIST_KEY, []).find((h) => h.id === id); if (x) { App.show('nota'); bukaNota(x); } }
@@ -1158,5 +1322,5 @@
     else if (adaIsi() || isServis(n)) { n = blank('jual'); fill(); }
     window.scrollTo(0, 0);
   }
-  App.NotaTab = { garansiMauHabis, teksGaransi, renderGaransi, opsSheet, OPS_KEY, addFromStok, dariStok, baru, fromCCTV, bukaId, teksCari, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
+  App.NotaTab = { daftarTagihan, sisaTagihan, teksTagihan, tandaiLunas, renderTagihan, dataLaku, renderLaku, linkStatusSheet, garansiMauHabis, teksGaransi, renderGaransi, opsSheet, OPS_KEY, addFromStok, dariStok, baru, fromCCTV, bukaId, teksCari, reset() { n = blank('jual'); fill(); renderRiwayat(); finInit(); renderFin(); } };
 })();

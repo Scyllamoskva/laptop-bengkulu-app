@@ -671,7 +671,6 @@
     const kel = hsTr(h.keluhan), kut = hsTr(h.kutipan);
     const n = Math.max(1, Math.min(5, Number(h.bintang) || 5));
     const lay = (layanan || []).filter((x) => hsTr(x.nama)).slice(0, 6);
-    const d = decoSet(), f = fx();
     const kol = (src, zoom, warna, label, ket, kosong) => `<div class="hs-kol">
           <div class="hs-fb">${src ? `<div class="img" style="background-image:url('${src}')"></div>${wmHTML()}` : `<div class="ph">${kosong}</div>`}${zoom ? `<div class="hs-zoom ${warna}"><div class="img" style="background-image:url('${zoom}')"></div></div>` : ''}</div>
           <div class="hs-lbl ${warna}">${label}</div>
@@ -680,17 +679,9 @@
     const foto = banding
       ? `<div class="hs-foto dua">${kol(ft.sebelum, ft.zsebelum, 'red', 'Sebelum Service', hsTr(h.sebelum), 'FOTO SEBELUM')}<div class="hs-arr">${HS_CHEV}</div>${kol(ft.sesudah, ft.zsesudah, 'green', 'Sesudah Service', hsTr(h.sesudah), 'FOTO SESUDAH')}</div>`
       : `<div class="hs-foto satu">${kol(ft.unit, ft.zsesudah, 'green', 'Hasil Service', hsTr(h.sesudah), 'FOTO UNIT HASIL SERVIS')}</div>`;
-    el.innerHTML = `      <div class="deco deco-tl">${d.tl}</div>
-      <div class="deco deco-tr">${d.tr}</div>
-      <div class="deco deco-bl">${d.bl}</div>
-      <div class="deco deco-br">${d.br}</div>
-      ${f.under || ''}
-      <div class="p-logo">${I.LOGO_FULL}</div>
-      <div class="hs-judul">
-        <div class="hs-t1"><span>TESTIMONI</span></div>
-        <div class="hs-t2"><span>SERVICE LAPTOP</span></div>
-        <div class="hs-t3"><span class="ln"></span>Terima Kasih atas Kepercayaannya!<span class="ln"></span></div>
-      </div>
+    el.innerHTML = `${headerHTML({ h1: 'TESTIMONI', h2: 'SERVICE LAPTOP', ribbon: 'TERIMA KASIH ATAS KEPERCAYAANNYA', script: 'Laptop <span class="red">Sehat</span>, Kerja Lancar' })}
+      <div class="p-badge non"><div class="in"><div class="t1">HASIL</div><div class="t2">NYATA</div></div></div>
+      <div class="p-plane">${planeHTML()}</div>
       <div class="hs-body">
         <div class="hs-row1"><div class="hs-done">Selesai Service <span class="hs-ck">${HS_IC.v}</span></div><div class="hs-jenis"><span class="tx">${esc(jenis)}</span></div></div>
         <div class="hs-row2${kel ? '' : ' solo'}">
@@ -707,6 +698,8 @@
         ${lay.length ? `<div class="hs-lay"><div class="hs-lt"><span class="hs-lic">${HS_IC.kunci}</span><span>Melayani Berbagai<br>Service Laptop :</span></div><div class="hs-lg">${lay.map((x) => `<div class="hs-li"><span class="hs-lck">${HS_IC.v}</span><span class="tx">${esc(hsTr(x.nama))}</span></div>`).join('')}</div></div>` : ''}
       </div>
 ${footerHTML(true)}`;
+    // judul kepala tetap 1 baris (SERVICE LAPTOP lebih panjang dari BERKUALITAS)
+    el.querySelectorAll('.p-head .h1, .p-head .h2').forEach((t) => { const box = el.querySelector('.p-head'); let fs = parseFloat(getComputedStyle(t).fontSize) || 90; while (fs > 40 && t.scrollWidth > box.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; } });
     // teks satu baris sebesar mungkin
     const satuBaris = (t, min) => { const box = t.parentElement; let fs = parseFloat(getComputedStyle(t).fontSize) || 40; while (fs > min && t.scrollWidth > box.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; } };
     el.querySelectorAll('.hs-jenis .tx, .hs-unit .tx').forEach((t) => satuBaris(t, 18));

@@ -552,14 +552,8 @@
 /* ---------- POSTER TESTIMONI SERVIS (1080 x 1620) ---------- */
 .poster.hs { height: 1620px; }
 .poster.hs:not(.tm-gold):not(.tm-neon) { background: linear-gradient(170deg, #ffffff 0%, #F3F7FF 55%, #ffffff 100%); }
-.poster.hs .hs-judul { position: absolute; left: 270px; right: 110px; top: 30px; height: 256px; display: flex; flex-direction: column; align-items: center; transform: rotate(-3deg); }
-.poster.hs .hs-t1 { background: linear-gradient(180deg, #FF2A2A, #C00018); border-radius: 18px; padding: 6px 34px 10px; transform: skewX(-8deg); box-shadow: 0 6px 0 #8A0010; }
-.poster.hs .hs-t1 span { display: block; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-style: italic; font-size: 104px; line-height: 1; color: #fff; letter-spacing: 1px; }
-.poster.hs .hs-t2 { margin-top: -6px; background: linear-gradient(180deg, #1E4FE0, #0A2472); border-radius: 16px; padding: 6px 30px 8px; transform: skewX(-8deg); box-shadow: 0 5px 0 #061650; }
-.poster.hs .hs-t2 span { display: block; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-style: italic; font-size: 64px; line-height: 1; color: #fff; }
-.poster.hs .hs-t3 { margin-top: 16px; display: flex; align-items: center; gap: 12px; font-family: 'Barlow', Arial, sans-serif; font-weight: 800; font-style: italic; font-size: 30px; color: #0A2472; white-space: nowrap; }
-.poster.hs .hs-t3 .ln { width: 44px; height: 4px; border-radius: 2px; background: #D90429; }
-.poster.hs .hs-body { position: absolute; left: 34px; right: 34px; top: 300px; bottom: 128px; display: flex; flex-direction: column; gap: 14px; }
+.poster.hs .p-head .h1, .poster.hs .p-head .h2 { white-space: nowrap; }
+.poster.hs .hs-body { position: absolute; left: 34px; right: 34px; top: 356px; bottom: 128px; display: flex; flex-direction: column; gap: 14px; }
 .poster.hs .hs-row1 { flex: 0 0 74px; display: flex; border: 3px solid #0A2472; border-radius: 40px; overflow: hidden; background: #fff; }
 .poster.hs .hs-done { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; background: #D90429; color: #fff; padding: 0 22px 0 30px; border-radius: 0 40px 40px 0; font-family: 'Oswald', Impact, sans-serif; font-weight: 700; font-style: italic; font-size: 40px; }
 .poster.hs .hs-ck { width: 46px; height: 46px; border-radius: 50%; background: #fff; padding: 6px; display: block; }
