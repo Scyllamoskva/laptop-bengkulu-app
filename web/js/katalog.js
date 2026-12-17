@@ -8,8 +8,11 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const toast = (m, u, a) => App.toast(m, u, a);
+  const num = (v) => App.num(v);
 
-  const cfg = () => Object.assign({ url: '', kunci: '', auto: true, at: '', n: 0, err: '', kotor: false }, Store.LS.get(K, {}) || {});
+  const cfg = () => Object.assign({ url: '', kunci: '', auto: true, at: '', n: 0, err: '', kotor: false, dp: 0, svAt: '', svErr: '', svKotor: false }, Store.LS.get(K, {}) || {});
+  /** DP minimal (persen) yang ditampilkan di katalog; 0 = tidak ditampilkan */
+  const dpPersen = () => { const p = Math.round(Number(cfg().dp) || 0); return p >= 1 && p <= 90 ? p : 0; };
   const simpan = (patch) => { const c = Object.assign(cfg(), patch); Store.LS.set(K, c); return c; };
 
   /** alamat → origin bersih (https://x.workers.dev), '' bila tidak valid */
@@ -234,7 +237,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       units.push(u);
     });
     const T = App.TOKO || {};
-    return { toko: { nama: T.nama || 'Laptop Bengkulu', wa: T.waIntl || '', waTampil: T.wa || '', ig: T.ig || '', tiktok: T.tiktok || '' }, units, arsip,
+    return { toko: { nama: T.nama || 'Laptop Bengkulu', wa: T.waIntl || '', waTampil: T.wa || '', ig: T.ig || '', tiktok: T.tiktok || '', dp: dpPersen() }, units, arsip,
       testi: testiKatalog().slice(0, TESTI_MAKS).map((x) => ({ nama: namaDepan(x.nama), kota: x.kota || '', teks: x.teks, bintang: x.bintang || 5, unit: x.unit || '' })) };
   }
   /** alamat rahasia aplikasi web di server katalog: /app- + 16 huruf awal SHA-256 kunci */
@@ -331,12 +334,61 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
         try { await panggil('/api/katalog/img/' + kirim[i], { method: 'PUT', headers: { 'Content-Type': blob.type, 'X-Katalog-Kunci': c.kunci }, body: blob }); foto++; } catch (e) { gagal++; }
       }
       const n = data.units.filter((u) => u.status !== 'sold').length;
+      if (cfg().svKotor && servisPublik().length) setTimeout(() => servisBerubah(500), 0);
       simpan({ at: new Date().toISOString(), n, err: gagal ? `${gagal} foto gagal diunggah` : '', kotor: ubah !== ubah0, url: c.url || alamat() });
       if (ubah !== ubah0) setTimeout(() => jadwal(), 0);
       return { n, foto, gagalFoto: gagal, sold: data.units.length - n };
     })();
     try { return await jalan; } finally { jalan = null; }
   }
+
+  // ---------- cek status servis (link buat pelanggan) ----------
+  // Yang dikirim ke server cuma unit, keluhan, pengerjaan, status, tanggal & biaya. Nama dan nomor WA pelanggan tidak ikut.
+  const SV_HIST = 'lb_nota_riwayat', SV_HARI = 14, SV_MAKS = 300;
+  const SV_PERANGKAT = { laptop: 'Laptop', hp: 'HP', printer: 'Printer' };
+  /** kode acak 10 huruf buat link /s/<kode> */
+  const kodeServis = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return [...a].map((x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); };
+  const siapServis = () => { const c = cfg(); return !!(alamat() && c.at && c.kunci); };
+  const linkServis = (x) => (siapServis() && x && x.cekKode ? `${alamat()}/s/${x.cekKode}` : '');
+  function servisPublik() {
+    const batas = Date.now() - SV_HARI * DAY;
+    return (Store.LS.get(SV_HIST, []) || []).filter((x) => x && x.jenis === 'servis' && x.cekKode && !x.voidedAt
+      && (x.statusKerja !== 'DIAMBIL' || (Date.parse((x.tglDiambil || '') + 'T00:00:00') || x.updatedAt || 0) >= batas))
+      .slice(0, SV_MAKS).map((x) => {
+        const total = num(x.total), dibayar = x.statusBayar === 'LUNAS' ? total : x.statusBayar === 'DP' ? Math.min(total, num(x.bayar)) : 0;
+        return { k: x.cekKode, no: x.no || '', perangkat: SV_PERANGKAT[x.perangkat] || '', unit: x.unit || '', keluhan: x.keluhan || '', tindakan: x.tindakan || '',
+          status: x.statusKerja || 'ANTRI', masuk: x.tanggal || '', selesai: x.tglSelesai || '', diambil: x.tglDiambil || '', total, dibayar, garansi: Number(x.garansiServis) || 0 };
+      });
+  }
+  let svTimer = null, svJalan = null;
+  /** kirim daftar servis aktif ke server katalog (seluruh daftar diganti tiap kirim) */
+  async function kirimServis() {
+    if (!siapServis()) return null;
+    if (svJalan) { try { await svJalan; } catch (e) { /* diulang di bawah */ } }
+    svJalan = (async () => {
+      const list = servisPublik();
+      try {
+        const r = await panggil('/api/katalog/servis', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Katalog-Kunci': cfg().kunci }, body: JSON.stringify({ list }) });
+        simpan({ svAt: new Date().toISOString(), svErr: '', svKotor: false });
+        return r;
+      } catch (e) {
+        const pesan = /belum punya katalog/.test(e.message) ? 'Server katalog belum versi terbaru, jadi link status servis belum aktif.' : e.message;
+        simpan({ svErr: pesan, svKotor: true });
+        throw new Error(pesan);
+      }
+    })();
+    try { return await svJalan; } finally { svJalan = null; }
+  }
+  /** dipanggil tiap servis disimpan / dibatalkan / disinkron: kirim ulang beberapa detik kemudian */
+  function servisBerubah(ms) {
+    if (!siapServis()) return;
+    simpan({ svKotor: true });
+    clearTimeout(svTimer);
+    svTimer = setTimeout(() => { svTimer = null; if (navigator.onLine === false) return; kirimServis().catch(() => {}); }, ms == null ? 3000 : ms);
+  }
+  ['syncapplied', 'datarestored'].forEach((ev) => document.addEventListener(ev, () => { if (servisPublik().length || cfg().svAt) servisBerubah(); }));
+  window.addEventListener('online', () => { if (cfg().svKotor) servisBerubah(2000); });
+  setTimeout(() => { if (cfg().svKotor) servisBerubah(6000); }, 4000);
 
   // ---------- perbarui otomatis ----------
   let timer = null;
@@ -371,11 +423,12 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
     const box = $('#ktInfo'); if (!box) return;
     const c = cfg(), a = alamat();
     const urlEl = $('#ktUrl'); if (urlEl && document.activeElement !== urlEl) urlEl.value = c.url || urlDefault();
+    const dpEl = $('#ktDp'); if (dpEl && document.activeElement !== dpEl) dpEl.value = dpPersen() || '';
     const auto = $('#ktAuto'); if (auto) auto.checked = !!c.auto;
     ['#ktSalin', '#ktBuka', '#ktStat', '#ktLinkPilih'].forEach((s) => { const b = $(s); if (b) b.disabled = !(a && c.at); });
     infoUlasan();
     if (!c.at) { box.innerHTML = a ? 'Belum pernah diterbitkan.' : 'Isi alamat Cloudflare lu dulu, lalu tekan <b>Terbitkan</b>.'; return; }
-    box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
+    box.innerHTML = `Terakhir terbit ${tglTx(c.at)} • ${c.n} unit tampil${c.kotor ? ' • <b>ada perubahan, nunggu dikirim</b>' : ''}${c.err ? `<br><span class="bad">⚠️ ${esc(c.err)}</span>` : ''}${c.svErr ? `<br><span class="bad">⚠️ Status servis: ${esc(c.svErr)}</span>` : ''}<br>Link: <b>${esc(a)}/k</b>`;
     const sa = $('#ktApp');
     if (sa) alamatApp().then((u) => { sa.hidden = !u; const t = $('#ktAppUrl'); if (t) t.textContent = u; });
   }
@@ -681,6 +734,15 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       if (u && cfg().url && u !== cfg().url) simpan({ url: u, at: '', n: 0, err: '' }); else simpan({ url: u });
       e.target.value = u; renderInfo();
     });
+    const dpIn = $('#ktDp');
+    if (dpIn) dpIn.addEventListener('change', (e) => {
+      const raw = String(e.target.value || '').trim(), v = Math.round(Number(raw) || 0);
+      if (raw && !(v >= 1 && v <= 90)) { toast('DP minimal diisi 1 sampai 90 persen, atau kosongin'); e.target.value = dpPersen() || ''; return; }
+      simpan({ dp: v }); e.target.value = v || '';
+      const c = cfg();
+      if (bolehOtomatis()) { jadwal(2000); toast(v ? `Katalog bakal nampilin contoh DP ${v}%` : 'Contoh DP gak ditampilkan lagi di katalog'); }
+      else toast(c.at ? 'Tersimpan. Tekan Terbitkan Katalog biar ikut berubah' : 'Tersimpan. Muncul di katalog setelah diterbitkan');
+    });
     $('#ktAuto').addEventListener('change', (e) => { simpan({ auto: e.target.checked }); toast(e.target.checked ? 'Katalog diperbarui otomatis tiap stok berubah' : 'Perbarui otomatis dimatikan'); renderInfo(); });
     $('#ktSalin').addEventListener('click', () => { const a = alamat(); if (a) salin(a + '/k', 'Link katalog disalin. Tempel di bio IG / TikTok'); });
     // ?pemilik=1: browser HP ini ditandai sebagai milik toko, kunjungannya gak masuk statistik
@@ -710,7 +772,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
   document.addEventListener('tabshow', () => { segarkanSepi(); });
   setTimeout(() => segarkanSepi(), 5000);
 
-  App.Katalog = { cfg, bangun, terbitkan, linkUnit, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
+  App.Katalog = { buka, cfg, bangun, terbitkan, linkUnit, dpPersen, kodeServis, siapServis, linkServis, servisPublik, kirimServis, servisBerubah, statusPublik, mirip, normUrl, alamat, alamatApp, salin, KEY: K, _otomatis: otomatis, bukaStat, htmlStat,
     cocokBuat, KEB, sigUnit, ulasanStatus, rawan, bersihUlasan, promptUlasan, bikinUlasan, bukaUlasan, hitungUlasan,
     sepi, simpanSepi, segarkanSepi, tambahTesti, hapusTesti, testiKatalog, bukaTesti, cekPublik, TESTI_KEY, SEPI_KEY, cocokFilter, linkFilter, judulFilter, bukaLinkPilihan, dicariVsStok, htmlDicari, BUDGET };
 })();

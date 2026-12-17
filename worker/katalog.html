@@ -124,6 +124,8 @@ tr:last-child td{border-bottom:0}
 td:first-child{color:var(--muted);width:38%;background:#F8FAFD}
 .desk{white-space:pre-line;font-size:14.5px;line-height:1.5}
 .laku{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FDE0E5;color:#7A0218;font-weight:600;line-height:1.4}
+.dpok{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--soft);color:var(--navy);font-size:14.5px;line-height:1.45}
+.dpok b{font-weight:700}
 .dpinfo{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FDEBD3;color:#6B3A00;font-weight:600;line-height:1.4}
 .aksi{position:fixed;left:0;right:0;bottom:0;z-index:21;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .sheet.on ~ .aksi{display:flex}
@@ -194,6 +196,7 @@ html.gelap .bdu .ph{background:#222D4A}
 html.gelap .bdt td,html.gelap .bdt td:first-child{background:transparent}
 html.gelap .bdt tr.lb td{background:#18203A}
 html.gelap .bdpil select{background:var(--card)}
+html.gelap .dpok{background:#16234A;color:#C9D6FF}
 html.gelap .tag.dp,html.gelap .dpinfo{background:#3D2A10;color:#FFCB85}
 html.gelap .tag.sold,html.gelap .laku{background:#421320;color:#FFB3C0}
 html.gelap .sheet{background:rgba(0,0,0,.6)}
@@ -276,6 +279,12 @@ html.gelap .ts{background:var(--card)}
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
+  /** contoh DP: persen dari toko (T.dp), dibulatkan ke atas per Rp 10.000 */
+  function dpHTML(harga) {
+    var p = Number(T.dp) || 0; if (!(p >= 1 && p <= 90) || !(harga > 0)) return '';
+    var dp = Math.min(harga, Math.ceil(harga * p / 100 / 10000) * 10000);
+    return '<div class="dpok">💳 Bisa DP mulai <b>' + rp(dp) + '</b>, sisanya <b>' + rp(harga - dp) + '</b> dibayar pas ambil unit.</div>';
+  }
   var link = function (u) { return location.origin + '/u/' + u.kode; };
   var waUrl = function (teks) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(teks); };
   // ---------- unit baru masuk (≤ 5 hari, hitungan WIB) ----------
@@ -571,6 +580,7 @@ html.gelap .ts{background:var(--card)}
       if (baru(u)) h += '<span class="tag baru">🆕 Baru masuk</span>';
       h += '<h2>' + esc(u.nama) + '</h2>' + (u.spek ? '<p class="sp">' + esc(u.spek) + '</p>' : '');
       if (!sold && u.harga) h += '<div class="harga">' + (u.hargaCoret ? '<s>' + rp(u.hargaCoret) + '</s>' : '') + rp(u.harga) + '</div>';
+      if (u.status === 'ready' && u.harga) h += dpHTML(u.harga);
       if (sold) h += '<div class="laku">Unit ini udah laku. Cek unit mirip di bawah, atau minta dicariin yang serupa.</div>';
       if (!sold && bisaBanding()) h += '<button class="bdb" id="bdBuka" type="button">⚖️ Bandingin sama unit lain</button>';
       if (u.status === 'dipesan') h += '<div class="dpinfo">Unit ini lagi dipesan orang (sudah DP). Kalau batal, bisa jadi milik kamu. Tanya dulu via WhatsApp.</div>';

@@ -69,6 +69,8 @@
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
     link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
     square: '<rect x="4" y="4" width="16" height="16" rx="2.5"/>',
+    wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22"/><path d="M14 14.7V17c0 .6.5 1 1 1.2 1.1.6 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   };
   // emoji di depan teks → nama ikon (variation selector U+FE0F diabaikan)
   const MAP = {
@@ -82,6 +84,7 @@
     '📦': 'box', '📢': 'mega', '🔔': 'bell', '🧰': 'tools', '💧': 'drop', '🎮': 'game', '🛡': 'shield', '⏳': 'hourglass', '📅': 'calendar',
     '👤': 'user', '❓': 'help', '📋': 'copy', '💬': 'chat', '⬜': 'square',
     '🛠': 'wrench', '🔁': 'sync', '✂': 'scissors', '🔗': 'link', '✍': 'note',
+    '💰': 'wallet', '💳': 'wallet', '🏆': 'trophy',
   };
   const SEL = 'h3, .btn, .seg button, summary, .sheet-head b, .st-grid > span, .st-line, .tabs button, .alat-b .ai, .alat-h, .bpick button, .linkbtn, label.check, .opsi-grp, .hi-h';
   const SKIP = '#exportStage, #notaPreview, #rabSheet, .nota, .poster, [data-noicon]';

@@ -1609,6 +1609,28 @@ html[data-theme=dark] .ops-kat .chip.on { background: #1D4ED8; }
 .gs-card .gs-n { background: #F59E0B; color: #fff; border-radius: 999px; padding: 2px 9px; font-weight: 700; font-size: 13px; }
 .gs-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .gs-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+/* tagihan belum lunas */
+.tg-card .gs-n { background: var(--red); }
+.tg-aksi { display: flex; gap: 6px; flex-shrink: 0; }
+.tg-aksi .btn { min-height: 40px; }
+/* laptop paling laku */
+.laku-card .rekap-h select { width: auto; min-height: 40px; padding: 6px 10px; }
+.lk-sub { margin: 12px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.lk-row { display: grid; grid-template-columns: minmax(84px, 32%) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+.lk-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-row .bar { height: 10px; border-radius: 6px; background: var(--soft, #E9EEF8); overflow: hidden; }
+.lk-row .bar i { display: block; height: 100%; border-radius: 6px; background: var(--navy, #0A2472); }
+.lk-row .v { font-size: 13px; color: var(--muted); white-space: nowrap; min-width: 58px; text-align: right; }
+.lk-row .v b { color: var(--text); font-size: 14px; }
+.lk-cepat { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+.lk-cepat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-cepat b { flex-shrink: 0; }
+.lk-bos { margin-top: 10px; font-size: 14px; }
+html[data-theme=dark] .lk-row .bar { background: #16233F; }
+html[data-theme=dark] .lk-row .bar i { background: #5B7CFA; }
+/* link status servis */
+.sv-link { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; font-weight: 700; word-break: break-all; font-size: 15px; background: var(--soft, #F3F6FC); }
+html[data-theme=dark] .sv-link { background: #16233F; }
 
 /* tukar tambah */
 .tukar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
