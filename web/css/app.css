@@ -1670,3 +1670,10 @@ html[data-theme=dark] .ttd-link{color:#9DB4FF}
 .sv-edit button { border: 0; background: #FDE7EA; color: var(--red); border-radius: 8px; font-weight: 700; }
 html[data-theme=dark] .sv-edit button { background: #4C1D27; color: #FCA5B4; }
 #svTambah { margin: 2px 0 6px; }
+
+#svGaya { margin-bottom: 10px; }
+.hs-ba-foto { margin-top: 8px; }
+.hs-ba-foto .photo-pick { flex-direction: column; align-items: stretch; gap: 6px; }
+.hs-ba-foto .photo-pick .thumb { width: 100%; height: 72px; }
+.hs-ba-foto .photo-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.hs-edit { grid-template-columns: 38% 1fr 34px; }
