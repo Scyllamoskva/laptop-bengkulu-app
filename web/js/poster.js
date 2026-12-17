@@ -156,17 +156,17 @@
         <div class="h1">${o.h1 || 'KOLEKSI LAPTOP'}</div>
         <div class="h2">${o.h2 || 'BERKUALITAS'}</div>
         <div class="ribbon">${t.ribbon || o.ribbon || 'PERFORMA TERBAIK, HARGA BERSAHABAT'}</div>
-        <div class="script">${t.script || 'Untuk Kerja, <span class="red">Belajar</span> &amp; Hiburan'}</div>
+        <div class="script">${t.script || o.script || 'Untuk Kerja, <span class="red">Belajar</span> &amp; Hiburan'}</div>
       </div></div>`;
   }
-  function footerHTML() {
+  function footerHTML(tanpaFeat) {
     const ft = (k) => swap(I.FEAT[k], sw('feat'));
-    return `      <div class="p-feat">
+    return `      ${tanpaFeat ? '' : `<div class="p-feat">
         <div class="it"><div class="fi">${ft('original')}</div><div class="ft"><b>PRODUK ORIGINAL</b><span>100% Original</span></div></div>
         <div class="it"><div class="fi">${ft('kualitas')}</div><div class="ft"><b>KUALITAS TERJAMIN</b><span>Produk Berkualitas<br>dan Tahan Lama</span></div></div>
         <div class="it"><div class="fi">${ft('harga')}</div><div class="ft"><b>HARGA TERBAIK</b><span>Bersaing &amp;<br>Bersahabat</span></div></div>
         <div class="it"><div class="fi">${ft('pelayanan')}</div><div class="ft"><b>PELAYANAN RAMAH</b><span>Siap Membantu<br>Kebutuhan Anda</span></div></div>
-      </div>
+      </div>`}
 
       <div class="p-foot">
         <div class="p-contact">
@@ -593,6 +593,55 @@
   const exportBandingPNG = (items, scale) => exportWith((el) => renderBanding(el, items), items.map((x) => x.photo), scale);
   const exportTestiPNG = (t, photo, scale, unitIt) => exportWith((el) => renderTesti(el, t, photo, unitIt), [photo, unitIt && unitIt.photo], scale);
 
+  // ======================= POSTER JASA SERVIS (1.31.0) =======================
+  // daftar layanan & harga diisi sendiri di aplikasi; harga kosong = tidak ditampilkan (tidak ada harga karangan)
+  const SV_IKON = [
+    [/windows|instal|install|software|aplikasi|\bos\b|virus|format/i, 'os'],
+    [/lcd|layar|screen|led|display/i, 'layar'],
+    [/keyboard|tombol|touchpad/i, 'keyboard'],
+    [/baterai|battery|charger|cas\b|adaptor/i, 'baterai'],
+    [/\bram\b|memori/i, 'ram'],
+    [/ssd|hdd|hardisk|harddisk|upgrade|penyimpanan|data/i, 'ssd'],
+    [/wifi|bluetooth|sinyal/i, 'wifi'],
+    [/kamera|webcam/i, 'webcam'],
+    [/\bhp\b|handphone|android|iphone|smartphone/i, 'touch'],
+    [/port|usb|hdmi|jack|soket/i, 'port'],
+    [/bersih|cleaning|pasta|kipas|fan|panas|mati|mainboard|motherboard|\bic\b|lemot/i, 'cpu'],
+  ];
+  const svIkon = (nama) => { const h = SV_IKON.find(([re]) => re.test(nama || '')); return h ? h[1] : 'fitur'; };
+  /** "150000" / "150.000" → "Rp 150.000"; teks bebas ("mulai 150rb") tampil apa adanya */
+  function svHarga(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    if (/^(rp\.?\s*)?[\d.,\s]+$/i.test(s)) { const n = Number(s.replace(/[^\d]/g, '')); return n ? 'Rp ' + rupiah(n) : s; }
+    return s;
+  }
+  function renderServis(el, s, photoUrl) {
+    setCls(el, false, 'sv'); el.style.height = '';
+    const rows = (s.layanan || []).filter((x) => String(x.nama || '').trim()).slice(0, 10);
+    const list = rows.length ? rows : [{ nama: 'Tulis layanan di form', harga: '' }];
+    const ada = !!photoUrl;
+    el.innerHTML = `${headerHTML({ h1: esc(s.h1 || 'JASA SERVIS'), h2: esc(s.h2 || 'LAPTOP, HP & PRINTER'), ribbon: esc(s.ribbon || 'LAPTOP BERMASALAH? SINI KAMI BANTU'), script: 'Laptop <span class="red">Sehat</span>, Kerja Lancar' })}
+      <div class="p-badge"><div class="in"><div class="t1">CHAT</div><div class="t2">WA</div></div></div>
+      <div class="p-plane">${planeHTML()}</div>
+      <div class="sv-wrap${ada ? ' ada-img' : ''}">
+        <div class="sv-top">
+          <div class="sv-list">${list.map((x) => { const h = svHarga(x.harga); return `<div class="sv-row"><span class="sv-ic">${I.SPEC[svIkon(x.nama)] || I.SPEC.fitur}</span><span class="sv-nm"><span class="tx">${esc(x.nama)}</span></span>${h ? `<span class="sv-pr">${esc(h)}</span>` : ''}</div>`; }).join('')}</div>
+          ${ada ? `<div class="sv-img"><div class="img" style="background-image:url('${photoUrl}')"></div></div>` : ''}
+        </div>
+        ${String(s.catatan || '').trim() ? `<div class="sv-note">${esc(s.catatan)}</div>` : ''}
+      </div>
+      ${footerHTML(true)}`;
+    // nama layanan satu baris sebesar mungkin
+    const L = el.querySelector('.sv-list'), R = [...el.querySelectorAll('.sv-row')];
+    let fs = Math.min(46, Math.max(26, Math.floor(560 / Math.max(5, R.length)) - 10));
+    const apply = () => R.forEach((r) => { r.style.fontSize = fs + 'px'; });
+    apply();
+    while (fs > 20 && (L.scrollHeight > L.clientHeight + 1 || R.some((r) => { const t = r.querySelector('.tx'), n = r.querySelector('.sv-nm'); return t.scrollWidth > n.clientWidth + 1; }))) { fs--; apply(); }
+    R.forEach((r) => { const t = r.querySelector('.tx'), n = r.querySelector('.sv-nm'); if (t.scrollWidth > n.clientWidth + 1) t.style.whiteSpace = 'normal'; });
+  }
+  const exportServisPNG = (s, photo, scale) => exportWith((el) => renderServis(el, s, photo), [photo], scale);
+
   // ======================= PR 12: UKURAN GAMBAR (4:5 feed, 1:1, 9:16 status/story) =======================
   const RASIO = { asli: null, '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('gambar gagal dimuat')); i.src = src; }); }
@@ -632,5 +681,5 @@
   }
 
   window.Poster = { render, exportPNG, renderGrid, exportGridPNG, gridHeight, rupiah, autoTagline, captionOf,
-    TEMA, setOpt, getOpt: () => Object.assign({}, OPT), renderBanding, exportBandingPNG, renderTesti, exportTestiPNG, compose, RASIO, singkatRp };
+    TEMA, setOpt, getOpt: () => Object.assign({}, OPT), renderBanding, exportBandingPNG, renderTesti, exportTestiPNG, renderServis, exportServisPNG, svHarga, svIkon, compose, RASIO, singkatRp };
 })();

@@ -1663,3 +1663,10 @@ html[data-theme=dark] .ttd-link{color:#9DB4FF}
 .ttd-skrg{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
 .ttd-skrg img{max-height:54px;max-width:60%;background:#fff;border-radius:8px;padding:4px}
 .ttd-link[hidden]{display:none}
+
+/* form poster jasa servis */
+.sv-edit { display: grid; grid-template-columns: 1fr 34% 34px; gap: 6px; margin-bottom: 6px; }
+.sv-edit input { padding: 8px !important; min-width: 0; width: 100%; }
+.sv-edit button { border: 0; background: #FDE7EA; color: var(--red); border-radius: 8px; font-weight: 700; }
+html[data-theme=dark] .sv-edit button { background: #4C1D27; color: #FCA5B4; }
+#svTambah { margin: 2px 0 6px; }
