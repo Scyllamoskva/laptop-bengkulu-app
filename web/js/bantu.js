@@ -239,12 +239,12 @@
 
   // ---------------- 4. Tombol "?" ----------------
   const TANYA = {
-    poster: ['Jenis poster', '<b>Satuan</b>: 1 poster untuk 1 laptop.<br><b>Katalog</b>: 2–9 unit dalam 1 gambar.<br><b>Sekaligus</b>: banyak poster satuan dibuat sekali jalan.<br><b>Banding</b>: 2 laptop berdampingan, cocok buat pembeli yang ragu.<br><b>Testimoni</b>: poster ulasan pembeli.<br><b>Servis</b>: poster daftar jasa servis & harganya.'],
+    poster: ['Jenis poster', '<b>Satuan</b>: 1 poster untuk 1 laptop.<br><b>Katalog</b>: 2–9 unit dalam 1 gambar.<br><b>Sekaligus</b>: banyak poster satuan dibuat sekali jalan.<br><b>Banding</b>: 2 laptop berdampingan, cocok buat pembeli yang ragu.<br><b>Testimoni</b>: poster ulasan pembeli.<br><b>Servis</b>: poster hasil servis pelanggan, atau daftar jasa & harga.'],
     grid: ['Katalog', 'Pilih 2 sampai 9 unit, jadi 1 gambar katalog. Cocok buat status WA atau postingan "stok minggu ini". Tombol <b>Belum post</b> memilih unit yang belum diposting.'],
     batch: ['Sekaligus', 'Pilih sampai 10 unit, lalu semua poster satuannya dibuat sekali jalan dan bisa langsung disimpan atau dibagikan. Tombol <b>Caption</b> memberi teks siap salin untuk tiap unit.'],
     banding: ['Banding', 'Pilih 2 unit, poster menampilkan keduanya berdampingan dengan spek & harga. Kirim ke pembeli yang masih bingung pilih.'],
     testi: ['Testimoni', 'Tulis atau tempel ulasan pembeli, tambah foto, jadi poster. Bisa juga dari Riwayat Nota: tombol <b>⭐ Testimoni</b> untuk minta ulasan lewat WA.'],
-    servis: ['Poster Jasa Servis', 'Tulis layanan servis dan harganya sendiri, maksimal 10 baris. Harga boleh angka (150000) atau teks (mulai 150rb). Harga yang dikosongkan gak muncul di poster. Bisa tambah gambar hiasan PNG di samping daftar.'],
+    servis: ['Poster Servis', '<b>Hasil Servis</b>: tiap selesai servis, isi jenis servis, nama unit, foto unit asli, sebelum/sesudah dan poin hasilnya. Daftar layanan di bawahnya jadi kotak Kami Melayani.<br><b>Daftar Harga</b>: tulis layanan servis dan harganya sendiri, maksimal 10 baris. Harga yang dikosongkan gak muncul di poster.'],
     sinkron: ['Sinkron antar HP', 'Perubahan stok dikemas jadi 1 file lalu dikirim lewat WhatsApp. Di HP pengirim tekan <b>Kirim Update</b>. Di HP penerima, simpan file dari WA, tekan <b>Impor Paket Update</b>, tinjau, lalu terapkan. Harga modal tidak ikut kecuali dinyalakan.'],
     ai: ['Impor via Foto (AI)', 'Foto daftar harga atau spek laptop dibaca AI dan diubah jadi data stok otomatis. Perlu API Key Gemini atau Groq. Tanpa kunci, semua fitur lain tetap jalan.'],
   };

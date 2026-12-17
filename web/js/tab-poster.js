@@ -121,7 +121,7 @@
       if (mode === 'grid') { renderGridPreview().then(scalePreview); return; }
       if (mode === 'batch') { renderBatchPreview().then(scalePreview); return; }
       if (mode === 'banding') { renderBandingPreview().then(scalePreview); return; }
-      if (mode === 'servis') { $('.preview-card').classList.remove('sample'); Poster.renderServis(preview, sv, svGambar()); scalePreview(); return; }
+      if (mode === 'servis') { $('.preview-card').classList.remove('sample'); if (svHasil()) Poster.renderHasil(preview, sv.hs, svIsi(), hsFt); else Poster.renderServis(preview, sv, svGambar()); scalePreview(); return; }
       if (mode === 'testi') { $('.preview-card').classList.remove('sample'); testiUnit().then((u) => { if (mode !== 'testi') return; Poster.renderTesti(preview, testi, testiPhoto, u); scalePreview(); }); return; }
       // stok/form masih kosong → tampilkan contoh di layar saja (tidak disimpan ke database)
       const sample = isBlank() && (window.POSTER_SAMPLE || [])[0];
@@ -321,7 +321,7 @@
   const posterName = () => (mode === 'grid' ? `Katalog_LaptopBengkulu_${App.fileStamp()}.png`
     : mode === 'banding' ? `Banding_${App.slug(bandingSel.map((id) => (App.Stok.get(id) || {}).nama).join('_vs_'))}_${App.fileStamp()}.png`
       : mode === 'testi' ? `Testimoni_${App.slug(testi.nama || 'Pelanggan')}_${App.fileStamp()}.png`
-      : mode === 'servis' ? `Jasa_Servis_LaptopBengkulu_${App.fileStamp()}.png`
+      : mode === 'servis' ? (svHasil() ? `Hasil_Servis_${App.slug(sv.hs.unit || sv.hs.jenis || 'Laptop')}_${App.fileStamp()}.png` : `Jasa_Servis_LaptopBengkulu_${App.fileStamp()}.png`)
         : `Poster_${App.slug(state.nama)}_${App.fileStamp()}.png`);
   async function makePNG() {
     if (mode === 'grid' && (gridSel.length < 2 || gridSel.length > 9)) throw new Error('Pilih 2 sampai 9 unit untuk katalog grid');
@@ -334,8 +334,14 @@
       if (mode === 'grid') url = await Poster.exportGridPNG(await gridItems(), { judul: $('#gJudul').value, rasio: $('#fRasio').value }, sc);
       else if (mode === 'banding') url = await Poster.exportBandingPNG(await bandingItems(), sc);
       else if (mode === 'servis') {
-        if (!svIsi().length) throw new Error('Isi minimal 1 layanan dulu');
-        url = await Poster.exportServisPNG(sv, svGambar(), sc);
+        if (svHasil()) {
+          if (!String(sv.hs.jenis || '').trim() || !String(sv.hs.unit || '').trim()) throw new Error('Isi jenis servis & nama unit dulu');
+          if (!hsFt.unit) throw new Error('Pasang foto unit hasil servis dulu');
+          url = await Poster.exportHasilPNG(sv.hs, svIsi(), hsFt, sc);
+        } else {
+          if (!svIsi().length) throw new Error('Isi minimal 1 layanan dulu');
+          url = await Poster.exportServisPNG(sv, svGambar(), sc);
+        }
       } else if (mode === 'testi') {
         if (!String(testi.nama || '').trim() || !String(testi.teks || '').trim()) throw new Error('Isi nama & kata-kata pelanggan dulu');
         url = await Poster.exportTestiPNG(testi, testiPhoto, sc, await testiUnit());
@@ -404,7 +410,7 @@
     if (mode === 'batch') { runBatch('share'); return; }
     try {
       const url = await makePNG();
-      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : mode === 'servis' ? servisWAText() : App.stokWAText(state));
+      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : mode === 'servis' ? (svHasil() ? hasilWAText() : servisWAText()) : App.stokWAText(state));
       nudgePosted();
     } catch (e) { toast(e.message); }
   });
@@ -446,7 +452,15 @@
   // ---------- POSTER JASA SERVIS: layanan & harga diisi sendiri ----------
   const SV_KEY = 'lb_poster_servis', SV_MAKS = 10;
   const SV_CONTOH = ['Instal Ulang Windows + Aplikasi', 'Bersihin Debu + Ganti Pasta', 'Ganti LCD / Layar', 'Ganti Keyboard', 'Ganti Baterai', 'Upgrade RAM & SSD', 'Servis Mati Total', 'Servis Printer'];
-  let sv = Object.assign({ h1: '', h2: '', ribbon: '', catatan: '', layanan: SV_CONTOH.map((nama) => ({ nama, harga: '' })) }, Store.LS.get(SV_KEY, {}));
+  const HS_POIN = [['Kerusakan', 'Berhasil diperbaiki'], ['Body', 'Rapi & presisi'], ['Hasil', 'Kuat & awet'], ['Pengerjaan', 'Profesional'], ['Quality Check', 'Sudah dicek & aman']];
+  const HS_MAKS = 6;
+  let sv = Object.assign({ gaya: 'hasil', h1: '', h2: '', ribbon: '', catatan: '', layanan: SV_CONTOH.map((nama) => ({ nama, harga: '' })) }, Store.LS.get(SV_KEY, {}));
+  sv.hs = Object.assign({ jenis: '', unit: '', tagline: '', desk: '', sebelum: '', sesudah: '', poin: HS_POIN.map(([judul, ket]) => ({ judul, ket })) }, sv.hs || {});
+  const svHasil = () => sv.gaya !== 'daftar';
+  // foto hasil servis: unit (wajib saat simpan), sebelum & sesudah (opsional)
+  const hsFt = { unit: null, sebelum: null, sesudah: null };
+  const HS_FOTO = { unit: 'servis-unit', sebelum: 'servis-sebelum', sesudah: 'servis-sesudah' };
+  Object.keys(HS_FOTO).forEach((k) => Store.LaptopPhotos.get(HS_FOTO[k]).then((d) => { hsFt[k] = d || null; if (mode === 'servis') { fillServis(); refresh(true); } }));
   let svPhoto = null; // gambar hiasan pilihan sendiri; kosong = gambar bawaan (kecuali dihapus)
   const SV_BAWAAN = 'img/servis-hiasan.webp';
   const svGambar = () => svPhoto || (sv.tanpaGambar ? null : SV_BAWAAN);
@@ -456,7 +470,27 @@
   function svRowsHTML() {
     return sv.layanan.map((x, i) => `<div class="sv-edit" data-i="${i}"><input data-k="nama" type="text" placeholder="Nama layanan" value="${esc(x.nama)}"><input data-k="harga" type="text" placeholder="Harga" value="${esc(x.harga)}"><button type="button" data-del aria-label="Hapus layanan">✕</button></div>`).join('');
   }
+  function hsPoinHTML() {
+    return sv.hs.poin.map((x, i) => `<div class="sv-edit hs-edit" data-i="${i}"><input data-k="judul" type="text" placeholder="Judul (mis. Engsel)" value="${esc(x.judul)}"><input data-k="ket" type="text" placeholder="Keterangan" value="${esc(x.ket)}"><button type="button" data-del aria-label="Hapus poin">✕</button></div>`).join('');
+  }
+  function fillHasil() {
+    const h = sv.hs;
+    [['#hsJenis', 'jenis'], ['#hsUnit', 'unit'], ['#hsTag', 'tagline'], ['#hsDesk', 'desk'], ['#hsSebelum', 'sebelum'], ['#hsSesudah', 'sesudah']].forEach(([sel, k]) => { $(sel).value = h[k] || ''; });
+    $('#hsPoin').innerHTML = hsPoinHTML();
+    $('#hsTambahPoin').hidden = h.poin.length >= HS_MAKS;
+    [['unit', 'Unit', 'Belum ada foto'], ['sebelum', 'Sebelum', 'Foto sebelum (opsional)'], ['sesudah', 'Sesudah', 'Foto sesudah (opsional)']].forEach(([k, N, kosong]) => {
+      const th = $('#hsThumb' + N), d = hsFt[k];
+      if (d) { th.style.backgroundImage = `url('${d}')`; th.innerHTML = ''; } else { th.style.backgroundImage = ''; th.innerHTML = `<span>${kosong}</span>`; }
+      $('#hsHapus' + N).hidden = !d;
+    });
+  }
   function fillServis() {
+    const hasil = svHasil();
+    document.querySelectorAll('#svGaya button').forEach((b) => b.classList.toggle('active', (b.dataset.g === 'hasil') === hasil));
+    $('#svHasil').hidden = !hasil;
+    document.querySelectorAll('#servisPanel .sv-daftar').forEach((d) => { d.hidden = hasil; });
+    $('#svLayLbl').innerHTML = hasil ? 'Kotak Kami Melayani <small class="muted">8 teratas, harga gak ditampilkan</small>' : 'Layanan &amp; harga <small class="muted">harga kosong = gak ditampilkan</small>';
+    if (hasil) fillHasil();
     $('#svH1').value = sv.h1 || ''; $('#svH2').value = sv.h2 || ''; $('#svRibbon').value = sv.ribbon || ''; $('#svCatatan').value = sv.catatan || '';
     $('#svRows').innerHTML = svRowsHTML();
     $('#svTambah').hidden = sv.layanan.length >= SV_MAKS;
@@ -485,6 +519,44 @@
     catch (x) { toast('Gagal: ' + x.message); } finally { loading(false); }
   });
   $('#svHapusFoto').addEventListener('click', async () => { svPhoto = null; sv.tanpaGambar = true; saveSv(); await Store.LaptopPhotos.put('servis', null); fillServis(); refresh(true); });
+  $('#svGaya').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-g]'); if (!b) return;
+    sv.gaya = b.dataset.g; saveSv(); fillServis(); refresh(true);
+  });
+  [['#hsJenis', 'jenis'], ['#hsUnit', 'unit'], ['#hsTag', 'tagline'], ['#hsDesk', 'desk'], ['#hsSebelum', 'sebelum'], ['#hsSesudah', 'sesudah']].forEach(([sel, k]) => $(sel).addEventListener('input', () => { sv.hs[k] = $(sel).value; saveSv(); refresh(); }));
+  $('#hsPoin').addEventListener('input', (e) => {
+    const r = e.target.closest('.hs-edit'); if (!r || !e.target.dataset.k) return;
+    sv.hs.poin[Number(r.dataset.i)][e.target.dataset.k] = e.target.value; saveSv(); refresh();
+  });
+  $('#hsPoin').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    sv.hs.poin.splice(Number(b.closest('.hs-edit').dataset.i), 1); saveSv(); fillHasil(); refresh(true);
+  });
+  $('#hsTambahPoin').addEventListener('click', () => {
+    if (sv.hs.poin.length >= HS_MAKS) return;
+    sv.hs.poin.push({ judul: '', ket: '' }); saveSv(); fillHasil();
+    const ins = $('#hsPoin').querySelectorAll('.hs-edit input[data-k="judul"]'); if (ins.length) ins[ins.length - 1].focus();
+  });
+  [['unit', 'Unit'], ['sebelum', 'Sebelum'], ['sesudah', 'Sesudah']].forEach(([k, N]) => {
+    $('#hsFoto' + N).addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { loading(true, 'Memproses foto...'); hsFt[k] = await Store.compressImage(f); await Store.LaptopPhotos.put(HS_FOTO[k], hsFt[k]); fillHasil(); refresh(true); }
+      catch (x) { toast('Gagal: ' + x.message); } finally { loading(false); }
+    });
+    $('#hsHapus' + N).addEventListener('click', async () => { hsFt[k] = null; await Store.LaptopPhotos.put(HS_FOTO[k], null); fillHasil(); refresh(true); });
+  });
+  function hasilWAText() {
+    const h = sv.hs, L = [`✅ *HASIL SERVIS ${String(h.jenis || '').trim().toUpperCase()} ${String(h.unit || '').trim().toUpperCase()}* ✅`];
+    if (String(h.tagline || '').trim()) L.push(h.tagline.trim());
+    if (String(h.desk || '').trim()) L.push('', h.desk.trim());
+    if (String(h.sebelum || '').trim() || String(h.sesudah || '').trim()) L.push('', `Sebelum: ${String(h.sebelum || '').trim() || 'rusak'} ➡️ Sesudah: ${String(h.sesudah || '').trim() || 'normal kembali'}`);
+    const p = h.poin.filter((x) => String(x.judul || x.ket || '').trim());
+    if (p.length) { L.push(''); p.forEach((x) => L.push(`✔️ ${[x.judul, x.ket].map((v) => String(v || '').trim()).filter(Boolean).join(' ')}`)); }
+    const lay = svIsi().slice(0, 8);
+    if (lay.length) L.push('', '🛠️ Kami melayani: ' + lay.map((x) => x.nama.trim()).join(', '));
+    L.push('', `📞 Chat WA: ${App.TOKO.wa}`, `📱 TikTok & IG @${App.TOKO.tiktok}`);
+    return L.join('\n');
+  }
   $('#svBawaan').addEventListener('click', async () => { svPhoto = null; sv.tanpaGambar = false; saveSv(); await Store.LaptopPhotos.put('servis', null); fillServis(); refresh(true); });
   function servisWAText() {
     const L = [`🛠️ *${(sv.h1 || 'JASA SERVIS').toUpperCase()} ${(sv.h2 || 'LAPTOP, HP & PRINTER').toUpperCase()}* 🛠️`, ''];
@@ -496,7 +568,7 @@
 
   let gridSel = Store.LS.get('lb_grid_sel', []);
   const PM_HINT = { satuan: '1 poster untuk 1 laptop.', grid: 'Beberapa unit dalam 1 gambar katalog.', batch: 'Banyak poster satuan sekali jalan.',
-    banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.', servis: 'Daftar jasa servis & harga.' };
+    banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.', servis: 'Hasil servis pelanggan, atau daftar jasa & harga.' };
   function setMode(m) {
     mode = m;
     $('#pmHintTx').textContent = PM_HINT[m] || '';

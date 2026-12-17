@@ -46,7 +46,7 @@
         <button type="button" data-mode="batch" aria-label="Banyak poster satuan sekaligus">📚 Sekaligus</button>
         <button type="button" data-mode="banding" aria-label="Bandingkan 2 unit">⚖️ Banding</button>
         <button type="button" data-mode="testi" aria-label="Poster testimoni pelanggan">⭐ Testimoni</button>
-        <button type="button" data-mode="servis" aria-label="Poster jasa servis">🛠️ Servis</button>
+        <button type="button" data-mode="servis" aria-label="Poster servis: hasil servis atau daftar harga">🛠️ Servis</button>
       </div>
       <p class="pm-hint" id="pmHint"><span id="pmHintTx">1 poster untuk 1 laptop.</span> <button type="button" class="tanya" data-tanya="poster" aria-label="Penjelasan mode poster">?</button></p>
       <div class="card hari-ini" id="hariIni" hidden></div>
@@ -205,16 +205,52 @@
       </div>
 
       <div class="card form" id="servisPanel" hidden>
-        <div class="form-head"><h3>Poster Jasa Servis <button type="button" class="tanya" data-tanya="servis" aria-label="Penjelasan poster servis">?</button></h3></div>
-        <div class="grid2">
-          <div><label>Judul atas</label><input id="svH1" type="text" placeholder="JASA SERVIS"></div>
-          <div><label>Judul bawah</label><input id="svH2" type="text" placeholder="LAPTOP, HP &amp; PRINTER"></div>
+        <div class="form-head"><h3>Poster Servis <button type="button" class="tanya" data-tanya="servis" aria-label="Penjelasan poster servis">?</button></h3></div>
+        <div class="seg" id="svGaya" role="group" aria-label="Gaya poster servis">
+          <button type="button" data-g="hasil" class="active">✅ Hasil Servis</button>
+          <button type="button" data-g="daftar">📋 Daftar Harga</button>
         </div>
-        <label>Tulisan di pita</label>
-        <input id="svRibbon" type="text" placeholder="LAPTOP BERMASALAH? SINI KAMI BANTU">
-        <label>Layanan &amp; harga <small class="muted">harga kosong = gak ditampilkan</small></label>
+        <div id="svHasil">
+          <div class="grid2">
+            <div><label>Jenis servis</label><input id="hsJenis" type="text" placeholder="Engsel Laptop"></div>
+            <div><label>Nama unit</label><input id="hsUnit" type="text" placeholder="Axioo Hype 1"></div>
+          </div>
+          <label>Tulisan di pita</label>
+          <input id="hsTag" type="text" placeholder="KEMBALI KOKOH &amp; SIAP DIGUNAKAN">
+          <label>Foto unit hasil servis</label>
+          <div class="photo-pick">
+            <div class="thumb" id="hsThumbUnit"><span>Belum ada foto</span></div>
+            <div class="photo-btns">
+              <label class="btn navy file-btn">📷 Pilih Foto<input id="hsFotoUnit" type="file" accept="image/*" hidden></label>
+              <button class="btn ghost" id="hsHapusUnit" type="button" hidden>Hapus Foto</button>
+            </div>
+          </div>
+          <div class="grid2">
+            <div><label>Sebelum</label><input id="hsSebelum" type="text" placeholder="Engsel rusak"></div>
+            <div><label>Sesudah</label><input id="hsSesudah" type="text" placeholder="Kokoh kembali"></div>
+          </div>
+          <div class="grid2 hs-ba-foto">
+            <div class="photo-pick"><div class="thumb" id="hsThumbSebelum"><span>Foto sebelum (opsional)</span></div><div class="photo-btns"><label class="btn ghost small file-btn">📷 Pilih<input id="hsFotoSebelum" type="file" accept="image/*" hidden></label><button class="btn ghost small" id="hsHapusSebelum" type="button" hidden>Hapus</button></div></div>
+            <div class="photo-pick"><div class="thumb" id="hsThumbSesudah"><span>Foto sesudah (opsional)</span></div><div class="photo-btns"><label class="btn ghost small file-btn">📷 Pilih<input id="hsFotoSesudah" type="file" accept="image/*" hidden></label><button class="btn ghost small" id="hsHapusSesudah" type="button" hidden>Hapus</button></div></div>
+          </div>
+          <label>Penjelasan singkat <small class="muted">kosong = dibuatin otomatis</small></label>
+          <textarea id="hsDesk" rows="3" placeholder="Engsel laptop rusak, patah, atau seret saat dibuka? Percayakan perbaikannya kepada Laptop Bengkulu..."></textarea>
+          <label>Poin hasil <small class="muted">maks 6, tampil di kiri poster</small></label>
+          <div id="hsPoin"></div>
+          <button type="button" class="btn ghost small" id="hsTambahPoin">＋ Tambah poin</button>
+        </div>
+        <div class="sv-daftar" hidden>
+          <div class="grid2">
+            <div><label>Judul atas</label><input id="svH1" type="text" placeholder="JASA SERVIS"></div>
+            <div><label>Judul bawah</label><input id="svH2" type="text" placeholder="LAPTOP, HP &amp; PRINTER"></div>
+          </div>
+          <label>Tulisan di pita</label>
+          <input id="svRibbon" type="text" placeholder="LAPTOP BERMASALAH? SINI KAMI BANTU">
+        </div>
+        <label id="svLayLbl">Layanan &amp; harga <small class="muted">harga kosong = gak ditampilkan</small></label>
         <div id="svRows"></div>
         <button type="button" class="btn ghost small" id="svTambah">＋ Tambah layanan</button>
+        <div class="sv-daftar" hidden>
         <label>Catatan bawah (opsional)</label>
         <input id="svCatatan" type="text" placeholder="mis. Harga bisa beda tergantung kerusakan, cek dulu gratis">
         <label>Gambar hiasan (opsional)</label>
@@ -227,6 +263,7 @@
           </div>
         </div>
         <p class="hint">Bawaannya ilustrasi perkakas servis. Bisa diganti gambar PNG latar transparan lain, tampil di samping daftar layanan.</p>
+        </div>
       </div>
 
       <div class="card form" id="singlePanel">

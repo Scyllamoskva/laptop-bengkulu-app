@@ -642,6 +642,90 @@
   }
   const exportServisPNG = (s, photo, scale) => exportWith((el) => renderServis(el, s, photo), [photo], scale);
 
+  // ======================= POSTER HASIL SERVIS (1.32.0) =======================
+  // tiap selesai servis: foto unit asli, jenis servis, nama unit, sebelum/sesudah, poin hasil, kotak Kami Melayani
+  const HS_S = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+  const hs48 = (b) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%"><g ${HS_S}>${b}</g></svg>`;
+  const HS_IC = {
+    kunci: hs48('<path d="M31 7a9.5 9.5 0 0 0-9 12.6L8.6 33a3.8 3.8 0 0 0 5.4 5.4L27.4 25A9.5 9.5 0 0 0 40 16l-6 6-5.6-1.4L27 15l6-6a9.5 9.5 0 0 0-2-2z"/>'),
+    perisai: hs48('<path d="M24 6l14 5v11c0 9.5-6 16.5-14 20-8-3.5-14-10.5-14-20V11z"/><path d="M17 24l5 5 9-10"/>'),
+    cek: hs48('<rect x="11" y="10" width="26" height="31" rx="3"/><path d="M19 10V7h10v3"/><path d="M17.5 26l4.5 4.5 8.5-9"/>'),
+    x: hs48('<path d="M15 15l18 18M33 15L15 33" stroke-width="5"/>'),
+    v: hs48('<path d="M12 25l8 8 16-17" stroke-width="5"/>'),
+  };
+  const HS_MAP = [[/hasil|kuat|kokoh|aman|garansi|awet/i, 'perisai'], [/cek|check|quality|uji|tes\b/i, 'cek'], [/engsel|hinge|body|bodi|casing|pecah|rapi|presisi|kerja|profesional|teknisi/i, 'kunci']];
+  /** ikon poin hasil / layanan: perangkat (layar, keyboard, ...) dulu, lalu kata umum servis */
+  function hsIkon(t) {
+    const k = svIkon(t);
+    if (k !== 'fitur') return I.SPEC[k] || HS_IC.cek;
+    const h = HS_MAP.find(([re]) => re.test(t || ''));
+    return HS_IC[h ? h[1] : 'cek'];
+  }
+  const HS_WHY = [['kualitas', 'PENGERJAAN', 'RAPI'], ['original', 'SPAREPART', 'BERKUALITAS'], ['perisai', 'BERGARANSI', ''], ['harga', 'HARGA', 'TERJANGKAU'], ['pelayanan', 'BISA KONSULTASI', 'GRATIS']];
+  /** kalimat pertama merah (pertanyaan pembuka), sisanya biru tua */
+  function hsDesk(t) {
+    const m = String(t).match(/^([^.?!]*[.?!])\s*([\s\S]*)$/);
+    return m && m[2] ? `<span class="red">${esc(m[1])}</span> ${esc(m[2])}` : esc(t);
+  }
+  /** h: { jenis, unit, tagline, desk, sebelum, sesudah, poin:[{judul,ket}] }; layanan: [{nama}]; ft: { unit, sebelum, sesudah } */
+  function renderHasil(el, h, layanan, ft) {
+    setCls(el, false, 'hs'); el.style.height = '';
+    h = h || {}; ft = ft || {};
+    const jenis = String(h.jenis || '').trim() || 'JENIS SERVIS';
+    const unit = String(h.unit || '').trim() || 'NAMA UNIT';
+    const tag = String(h.tagline || '').trim() || 'KEMBALI NORMAL & SIAP DIGUNAKAN';
+    const desk = String(h.desk || '').trim() || `${jenis.charAt(0).toUpperCase() + jenis.slice(1).toLowerCase()} bermasalah? Percayakan perbaikannya kepada Laptop Bengkulu. Pengerjaan rapi dan sudah melalui quality check, jadi kembali nyaman digunakan.`;
+    const poin = (h.poin || []).filter((x) => String(x.judul || x.ket || '').trim()).slice(0, 6);
+    const lay = (layanan || []).filter((x) => String(x.nama || '').trim()).slice(0, 8);
+    const d = decoSet(), f = fx();
+    const bulat = (foto, ic, cls) => `<div class="hs-bl ${cls}">${foto ? `<div class="img" style="background-image:url('${foto}')"></div>` : `<span class="hs-blic">${ic}</span>`}</div>`;
+    el.innerHTML = `      <div class="deco deco-tl">${d.tl}</div>
+      <div class="deco deco-bl">${d.bl}</div>
+      <div class="deco deco-br">${d.br}</div>
+      ${f.under || ''}
+      <div class="p-logo">${I.LOGO_FULL}</div>
+      ${f.noDots ? '' : `<div class="p-dots">${swap(DOTS, sw('dots'))}</div>`}
+      <div class="hs-head"><div class="tilt">
+        <div class="hs-tag">HASIL SERVIS</div>
+        <div class="hs-h1"><span class="tx">${esc(jenis)}</span></div>
+        <div class="hs-h2"><span class="tx">${esc(unit)}</span></div>
+        <div class="hs-rib"><span class="tx">${esc(tag)}</span></div>
+      </div></div>
+      <div class="hs-ba">
+        <div class="hs-chip red">SEBELUM</div>
+        <div class="hs-bt">${esc(String(h.sebelum || '').trim() || 'RUSAK')}</div>
+        ${bulat(ft.sebelum, HS_IC.x, 'red')}
+        <div class="hs-arr"><svg viewBox="0 0 40 30" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><path d="M8 4l12 10 12-10M8 16l12 10 12-10" fill="none" stroke="#D90429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="hs-chip">SESUDAH</div>
+        <div class="hs-bt">${esc(String(h.sesudah || '').trim() || 'NORMAL KEMBALI')}</div>
+        ${bulat(ft.sesudah, HS_IC.v, 'navy')}
+      </div>
+      <div class="hs-desk"><div class="tx">${hsDesk(desk)}</div></div>
+      ${poin.length ? `<div class="hs-poin">${poin.map((x) => `<div class="hs-pi"><span class="hs-pic">${hsIkon(x.judul + ' ' + x.ket)}</span><span class="hs-pt"><b>${esc(x.judul)}</b><span>${esc(x.ket)}</span></span></div>`).join('')}</div>` : ''}
+      <div class="hs-foto${poin.length ? '' : ' lebar'}${lay.length ? '' : ' tinggi'}">
+        ${ft.unit ? `<div class="img" style="background-image:url('${ft.unit}')"></div>${wmHTML()}` : '<div class="ph"><div>FOTO UNIT</div><div style="font-size:28px;font-weight:600">hasil servis yang asli</div></div>'}
+        <div class="hs-real"><span class="hs-rc">${HS_IC.v}</span><span class="hs-rt"><b>REAL</b><span>HASIL SERVIS</span></span></div>
+      </div>
+      ${lay.length ? `<div class="hs-lay${poin.length ? '' : ' lebar'}"><div class="hs-lt">KAMI MELAYANI</div><div class="hs-lg${lay.length > 4 ? '' : ' satu'}">${lay.map((x) => `<div class="hs-li"><span class="hs-lic">${hsIkon(x.nama)}</span><span class="hs-ln">${esc(x.nama)}</span></div>`).join('')}</div></div>` : ''}
+      <div class="hs-why">
+        <div class="hs-wt"><span class="hs-chip red">KENAPA SERVIS DI</span><b>LAPTOP <span class="red">BENGKULU?</span></b></div>
+        ${HS_WHY.map(([ic, a, b]) => `<div class="hs-wi"><span class="hs-wic${ic === 'perisai' ? ' bg' : ''}">${ic === 'perisai' ? HS_IC.perisai : swap(I.FEAT[ic], sw('feat'))}</span><span class="hs-wx"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</span></div>`).join('')}
+      </div>
+${footerHTML(true)}`;
+    // judul: satu baris sebesar mungkin
+    el.querySelectorAll('.hs-head .tx').forEach((t) => {
+      const box = t.parentElement; let fs = parseFloat(getComputedStyle(t).fontSize) || 60;
+      while (fs > 18 && t.scrollWidth > box.clientWidth + 1) { fs--; t.style.fontSize = fs + 'px'; }
+    });
+    const fit = (box, inner, max, min) => { let fs = max; inner.style.fontSize = fs + 'px'; while (fs > min && box.scrollHeight > box.clientHeight + 1) { fs--; inner.style.fontSize = fs + 'px'; } };
+    fit(el.querySelector('.hs-desk'), el.querySelector('.hs-desk .tx'), 27, 16);
+    el.querySelectorAll('.hs-ba .hs-bt').forEach((t) => { let fs = 22; t.style.fontSize = fs + 'px'; while (fs > 13 && t.scrollHeight > 52) { fs--; t.style.fontSize = fs + 'px'; } });
+    const P = el.querySelector('.hs-poin');
+    if (P) fit(P, P, 25, 14);
+    el.querySelectorAll('.hs-ln').forEach((t) => { let fs = 21; t.style.fontSize = fs + 'px'; while (fs > 13 && (t.scrollHeight > fs * 1.12 * 2 + 2 || t.scrollWidth > t.clientWidth + 1)) { fs--; t.style.fontSize = fs + 'px'; } });
+  }
+  const exportHasilPNG = (h, layanan, ft, scale) => exportWith((el) => renderHasil(el, h, layanan, ft), [ft && ft.unit, ft && ft.sebelum, ft && ft.sesudah], scale);
+
   // ======================= PR 12: UKURAN GAMBAR (4:5 feed, 1:1, 9:16 status/story) =======================
   const RASIO = { asli: null, '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('gambar gagal dimuat')); i.src = src; }); }
@@ -681,5 +765,5 @@
   }
 
   window.Poster = { render, exportPNG, renderGrid, exportGridPNG, gridHeight, rupiah, autoTagline, captionOf,
-    TEMA, setOpt, getOpt: () => Object.assign({}, OPT), renderBanding, exportBandingPNG, renderTesti, exportTestiPNG, renderServis, exportServisPNG, svHarga, svIkon, compose, RASIO, singkatRp };
+    TEMA, setOpt, getOpt: () => Object.assign({}, OPT), renderBanding, exportBandingPNG, renderTesti, exportTestiPNG, renderServis, exportServisPNG, renderHasil, exportHasilPNG, svHarga, svIkon, compose, RASIO, singkatRp };
 })();
