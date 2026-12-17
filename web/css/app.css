@@ -1651,3 +1651,15 @@ html[data-theme=dark] .sheet-grip { background: #475569; }
 .k-pick{float:right;border:0;background:none;color:var(--navy, #0A2472);font-weight:700;font-size:12.5px;padding:0 2px;cursor:pointer;line-height:inherit}
 .k-pick.baris{float:none;display:block;margin:4px 0 2px}
 html[data-theme=dark] .k-pick{color:#9DB4FF}
+
+/* tanda tangan di nota */
+.nota .sign .sp { display: flex; align-items: flex-end; justify-content: center; }
+.nota .sign .sp .ttd { max-height: 70px; max-width: 170px; object-fit: contain; margin-bottom: -8px; }
+.ttd-link{display:block;margin:-2px auto 10px;border:0;background:none;color:var(--navy, #0A2472);font-weight:700;font-size:13px;cursor:pointer;padding:4px 6px}
+html[data-theme=dark] .ttd-link{color:#9DB4FF}
+.ttd-pad{position:relative;border:2px dashed #B9C3DE;border-radius:12px;background:#fff;touch-action:none;overflow:hidden}
+.ttd-pad canvas{display:block;width:100%;height:auto;aspect-ratio:900/360;touch-action:none;position:relative;z-index:1}
+.ttd-garis{position:absolute;left:8%;right:8%;bottom:22%;border-top:1px solid #C9D1E6;z-index:0}
+.ttd-skrg{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+.ttd-skrg img{max-height:54px;max-width:60%;background:#fff;border-radius:8px;padding:4px}
+.ttd-link[hidden]{display:none}

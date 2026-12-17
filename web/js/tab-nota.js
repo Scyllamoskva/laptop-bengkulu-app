@@ -218,7 +218,7 @@
       ${n.catatan ? `<div class="gar" style="background:#FFF7E6;color:#7A5200">📝 ${esc(n.catatan)}</div>` : ''}
       <div class="sign">
         <div class="sg"><div class="sl">${sv ? 'Pelanggan' : 'Pembeli'}</div><div class="sp"></div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
-        <div class="sg"><div class="sl">Hormat Kami</div><div class="sp"></div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
+        <div class="sg"><div class="sl">Hormat Kami</div><div class="sp">${App.Ttd ? App.Ttd.html() : ''}</div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
       </div>
       <div class="nf">${sv ? 'Terima kasih telah mempercayakan servis di Laptop Bengkulu 🙏<br>Bawa nota ini saat mengambil unit / klaim garansi servis.<br>Unit yang tidak diambil lebih dari 30 hari di luar tanggung jawab toko.'
     : 'Terima kasih telah berbelanja di Laptop Bengkulu 🙏<br>Simpan nota ini sebagai bukti garansi.<br>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan kecuali klaim garansi.'}</div>`;
@@ -451,6 +451,10 @@
     if (!adaIsi()) { toast('Tambahkan item / keluhan dulu'); return; }
     App.openWA(waText(), n.wa);
   });
+  const ttdBtn = $('#nTtd');
+  const ttdLabel = () => { if (ttdBtn) ttdBtn.textContent = App.Ttd && App.Ttd.aktif() ? '✍️ Ganti tanda tangan di nota' : '✍️ Pasang tanda tangan lu di nota'; };
+  if (ttdBtn && App.Ttd) { ttdBtn.hidden = false; ttdBtn.addEventListener('click', () => App.Ttd.buka()); ttdLabel(); }
+  document.addEventListener('lb-ttd', () => { ttdLabel(); render(); });
   $('#nSimpanGambar').addEventListener('click', async () => {
     App.loading(true, 'Membuat gambar nota...');
     try {
