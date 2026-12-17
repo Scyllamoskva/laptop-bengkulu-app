@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.util.Base64
@@ -100,6 +101,43 @@ class MainActivity : AppCompatActivity() {
     private fun sendVoice(id: String, text: String, err: String) {
         val js = "window.__lbVoice && window.__lbVoice(${JSONObject.quote(id)}, ${JSONObject.quote(text)}, ${JSONObject.quote(err)})"
         runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
+    /**
+     * Pilih kontak pelanggan: layar Kontak bawaan Android, tanpa izin baca kontak
+     * (aplikasi cuma dapat akses sementara ke satu nomor yang dipilih). Hasil ke window.__lbKontak.
+     */
+    private var kontakReqId: String? = null
+    private val kontakLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val id = kontakReqId ?: return@registerForActivityResult
+            kontakReqId = null
+            val uri = res.data?.data
+            if (res.resultCode != android.app.Activity.RESULT_OK || uri == null) {
+                sendKontak(id, "", "", "batal")
+                return@registerForActivityResult
+            }
+            var nama = ""
+            var nomor = ""
+            try {
+                contentResolver.query(
+                    uri,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    null, null, null
+                )?.use { c ->
+                    if (c.moveToFirst()) {
+                        nama = c.getString(0) ?: ""
+                        nomor = c.getString(1) ?: ""
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            sendKontak(id, nama, nomor, if (nama.isBlank() && nomor.isBlank()) "Kontak tidak terbaca" else "")
+        }
+
+    private fun sendKontak(id: String, nama: String, nomor: String, err: String) {
+        val js = "window.__lbKontak && window.__lbKontak(${JSONObject.quote(id)}, ${JSONObject.quote(nama)}, ${JSONObject.quote(nomor)}, ${JSONObject.quote(err)})"
+        runOnUiThread { if (::webView.isInitialized) webView.evaluateJavascript(js, null) }
     }
 
     /** Izin penyimpanan khusus Android 8/9 */
@@ -784,6 +822,20 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: ActivityNotFoundException) {
                     voiceReqId = null
                     sendVoice(id, "", "Pengenal suara Google tidak ada di HP ini")
+                }
+            }
+        }
+
+        /** Ambil nama & nomor pelanggan dari Kontak HP. Hasil: window.__lbKontak(id, nama, nomor, error). */
+        @JavascriptInterface
+        fun pickContact(id: String) {
+            runOnUiThread {
+                try {
+                    kontakReqId = id
+                    kontakLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                } catch (_: ActivityNotFoundException) {
+                    kontakReqId = null
+                    sendKontak(id, "", "", "Aplikasi Kontak tidak ditemukan di HP ini")
                 }
             }
         }

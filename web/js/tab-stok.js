@@ -879,6 +879,7 @@
       root.querySelector('#eKat').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) setKat(b.dataset.k); });
       setKat(App.kat(it));
       cekPasang(root);
+      if (App.Kontak) App.Kontak.pasang(root.querySelector('#eSumberNama'), root.querySelector('#eSumberWa'));
       const specsEl = root.querySelector('#eSpecs');
       it.specs = it.specs || [];
       const drawSpecs = () => {

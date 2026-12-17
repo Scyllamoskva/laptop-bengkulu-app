@@ -424,6 +424,7 @@
   }
 
   // ---------- events ----------
+  if (App.Kontak) App.Kontak.pasang(el.nama, el.wa);
   const bindT = (k) => el[k].addEventListener('input', () => { R[k] = el[k].value; render(); });
   ['nama', 'wa', 'lokasi'].forEach(bindT);
   el.titik.addEventListener('input', () => { R.titikManual = el.titik.value.trim() !== ''; R.titik = parseInt(el.titik.value) || 0; render(); });

@@ -94,6 +94,7 @@ Build lokal: `./gradlew assembleDebug` (butuh JDK 17 + Android SDK).
 - **Testimoni di katalog**: dari Poster → Testimoni tekan 🌐 Tampilkan di katalog; tampil di bagian *Kata pembeli* (nama depan + kota aja, maks 12 terbaru). Kelola/hapus di Opsi → Katalog Online → ⭐ Testimoni di Katalog.
 - **Unit favorit ❤ (katalog online)**: pengunjung bisa nyimpen unit (disimpan di HP mereka) lalu buka lagi lewat chip ❤️ Disimpan. Statistik Pengunjung nampilin unit paling sering disimpan.
 - **Hasil cek unit**: di form edit laptop ada ✅ Hasil Cek Unit (baterai, layar, keyboard, touchpad, port, kamera, speaker, WiFi, charger: Normal / Ada catatan, plus kesehatan baterai % dan catatan). Tampil di detail unit katalog sebagai *Hasil cek toko* dan ikut di Bandingin 2 unit.
+- **Ambil dari kontak HP**: tombol 📇 Kontak di samping kolom No. WA (Nota, RAB CCTV, Catat yang nanya, penjual di form stok) ngisi nama & nomor dari aplikasi Kontak. Di APK tanpa izin baca kontak (cuma nomor yang dipilih yang kebaca); di versi web cuma muncul di Chrome Android.
 - **Paket CCTV 1 klik**: 2 / 4 / 8 kamera.
 - **Serial Number (SN)** di stok & item nota; tampil `SN: xxx` di nota gambar/PDF & WA.
 - **Nomor nota** `LB-YYMMDD-<KODE>-001` (KODE = kode perangkat, mis. HP / PC) agar nota dari dua perangkat tidak bentrok. Riwayat nota hanya bertambah; pembatalan = **VOID** (+ alasan), tidak dihapus. Rekap keuangan hanya menghitung nota aktif & lunas.
