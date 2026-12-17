@@ -368,6 +368,7 @@
     saranBox.hidden = true; render();
     toast(`Data ${c.nama} diisi dari transaksi sebelumnya`);
   });
+  if (App.Kontak) App.Kontak.pasang(F.nama, F.wa);
   bindTxt(F.no, 'no'); bindTxt(F.nama, 'nama'); bindTxt(F.wa, 'wa'); bindTxt(F.alamat, 'alamat'); bindTxt(F.catatan, 'catatan');
   bindTxt(F.unit, 'unit'); bindTxt(F.keluhan, 'keluhan'); bindTxt(F.tindakan, 'tindakan');
   F.tanggal.addEventListener('change', () => { n.tanggal = F.tanggal.value; render(); });

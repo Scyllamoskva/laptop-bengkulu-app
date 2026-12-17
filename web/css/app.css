@@ -1646,3 +1646,8 @@ html[data-theme=dark] .sheet-grip { background: #475569; }
 .tk-it p{margin:4px 0;font-size:14px;line-height:1.45}
 .tk-it small{color:var(--muted, #6B7385)}
 .tk-bn{color:#F5A400;font-size:13px}
+
+/* ambil dari kontak HP */
+.k-pick{float:right;border:0;background:none;color:var(--navy, #0A2472);font-weight:700;font-size:12.5px;padding:0 2px;cursor:pointer;line-height:inherit}
+.k-pick.baris{float:none;display:block;margin:4px 0 2px}
+html[data-theme=dark] .k-pick{color:#9DB4FF}

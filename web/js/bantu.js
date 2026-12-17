@@ -139,6 +139,7 @@
       <label>Catatan</label><input id="clCat" type="text" placeholder="mis. nanya bisa nego, mau lihat Sabtu">
       <label>Ingatkan follow up tanggal</label><input id="clIngat" type="date" value="${tglISO(Date.now() + 2 * 864e5)}">
       <div class="action-row"><button type="button" class="btn navy" id="clOk">Simpan</button></div>`, (root, close) => {
+      if (App.Kontak) App.Kontak.pasang(root.querySelector('#clNama'), root.querySelector('#clWa'));
       root.querySelector('#clOk').addEventListener('click', () => {
         const nama = root.querySelector('#clNama').value.trim();
         if (!nama) { toast('Isi nama yang nanya'); return; }
