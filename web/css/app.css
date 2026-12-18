@@ -1735,3 +1735,30 @@ html[data-theme=dark] .sv-edit button { background: #4C1D27; color: #FCA5B4; }
 #pPosisi { width: 100%; }
 #pPosisi button { flex: 1; min-width: 0; padding: 6px 4px; }
 .p-jalur-hint { margin: 8px 0 4px; font-size: calc(12px * var(--fz, 1)); }
+
+/* 1.35.1: rapi lagi.
+   - ikon di tombol gak ikut melebar: aturan ".riwayat-item .i" (info nota) ke-apply juga ke <svg class="i"> di dalam tombol,
+     jadi ikon Link status nempel kiri dan teksnya kedorong ke kanan */
+.btn svg.i { flex: 0 0 auto; min-width: 0; }
+/* kolom cari yang di luar .form dapat gaya kotak isian yang sama (dulu polos, sudutnya tajam) */
+:where(input[type=search]) { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px;
+  background: #fff; color: var(--text); font-size: calc(15px * var(--fz, 1)); outline: none; }
+:where(html[data-theme=dark]) :where(input[type=search]) { background: var(--input); color: var(--text); border-color: #475569; }
+:where(.cari-in) input[type=search] { padding-left: 40px; }
+/* VOID gak semenonjol aksi utama: garis tipis merah, latar transparan */
+html .rw-aksi .btn.danger, html[data-theme=dark] .rw-aksi .btn.danger { background: transparent; color: var(--red); box-shadow: inset 0 0 0 1.5px rgba(220,38,38,.45); }
+html[data-theme=dark] .rw-aksi .btn.danger { color: #FCA5B4; box-shadow: inset 0 0 0 1.5px rgba(252,165,180,.4); }
+/* nota VOID cuma punya tombol Buka: ukuran biasa, gak selebar kartu */
+.riwayat-item.void .rw-aksi .btn { flex: 0 0 auto; min-width: 110px; }
+/* 6 mode poster: di HP jadi 3 kolom x 2 baris, ikon di samping teks */
+@media (max-width: 640px) {
+  .pm-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .pm-seg button { flex-direction: row; gap: 6px; min-height: 42px; padding: 6px 4px; font-size: min(calc(13px * var(--fz, 1)), 14.5px); }
+  .pm-seg button svg, .pm-seg button .i { width: 18px; height: 18px; flex: 0 0 auto; }
+}
+/* Ringkasan Keuangan: pilihan bulan & tahun turun ke bawah judul di HP, biar judul gak kepotong jadi 2 baris */
+@media (max-width: 480px) {
+  #finCard .form-head { flex-wrap: wrap; }
+  #finCard .fin-filter { flex: 1 1 100%; }
+  #finCard .fin-filter select { flex: 1 1 0; min-width: 0; min-height: 40px; }
+}
