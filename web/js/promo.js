@@ -325,7 +325,7 @@
     App.sheet('Label Harga QR (Etalase)', `
       <p class="hint">Label 95 × 59 mm, 8 per lembar A4. Tempel di etalase / di unit. Harga modal gak pernah ikut.</p>
       <label>QR di label membuka</label>
-      <div class="seg lq-mode" id="lqMode"><button type="button" data-m="katalog">🌐 Halaman unit di katalog</button><button type="button" data-m="wa">💬 Chat WhatsApp</button></div>
+      <div class="seg lq-mode" id="lqMode"><button type="button" data-m="katalog">🌐 Katalog</button><button type="button" data-m="wa">💬 WhatsApp</button></div>
       <p class="hint" id="lqModeInfo"></p>
       <div class="action-row"><button type="button" class="btn ghost small" id="lqAll">Pilih semua</button><button type="button" class="btn ghost small" id="lqNone">Kosongkan</button><span class="chip" id="lqN"></span></div>
       <div class="lq-list">${all.map((it) => `<label class="check"><input type="checkbox" value="${it.id}" ${pre.has(it.id) ? 'checked' : ''}> ${esc(it.nama)}${it.kondisi ? ' ' + esc(it.kondisi) : ''} <small class="muted">${rp(it.harga)}</small></label>`).join('')}</div>

@@ -1711,3 +1711,21 @@ html[data-theme=dark] .sv-edit button { background: #4C1D27; color: #FCA5B4; }
 .hs-pick .photo-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 #svHasil label.sub { margin-top: 8px; font-size: calc(12.5px * var(--fz, 1)); }
 #hsBanding { margin-bottom: 4px; }
+
+/* 1.34.1: riwayat nota & servis — info nota selebar kartu, tombol di bawahnya 2 per baris.
+   Kalau jumlah tombolnya ganjil, tombol pertama (aksi utama) selebar baris, jadi Buka + VOID selalu sepasang di bawah. */
+.riwayat-item { flex-wrap: wrap; }
+.riwayat-item .i { flex: 1 1 100%; }
+.rw-aksi { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 2px; }
+.rw-aksi .btn { flex: 1 1 40%; max-width: 100%; min-width: 0; margin: 0; justify-content: center; white-space: nowrap; }
+.rw-aksi .btn:first-child:nth-last-child(odd) { flex-basis: 100%; }
+.rw-cari input { flex: 1; width: 100%; min-width: 0; }
+/* tagihan belum lunas: info selebar kartu, tombol di bawahnya */
+.gs-row.tg-row { flex-wrap: wrap; }
+.tg-row > div:first-child { flex: 1 1 100%; min-width: 0; }
+.tg-row .tg-aksi { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; flex-shrink: 1; }
+.tg-row .tg-aksi .btn { flex: 1 1 40%; min-width: 0; margin: 0; justify-content: center; white-space: nowrap; }
+.action-row > .sl-wa { flex-basis: 100%; }
+.lk-cepat span { flex: 1 1 auto; min-width: 0; }
+/* 1.34.2: pilihan bulan di kartu Laptop Paling Laku ikut gaya isian (sebelumnya abu terang di tema gelap) */
+.laku-card .rekap-h select { border-radius: 9px; border: 1.5px solid var(--line); background: var(--input, #fff); color: var(--text); font-size: calc(14px * var(--fz, 1)); max-width: 100%; }

@@ -180,6 +180,7 @@ h1{margin:0;font-size:24px;line-height:1.2}.sub{margin:8px 0 0;color:var(--muted
 .langkah{list-style:none;margin:20px 0 18px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
 .langkah:before{content:'';position:absolute;left:12.5%;right:12.5%;top:17px;height:3px;background:var(--line)}
 .langkah li{position:relative;text-align:center;font-size:13px;color:var(--muted);font-weight:700}
+@media(max-width:350px){.langkah li{font-size:11.5px}}
 .langkah i{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 auto 6px;border-radius:50%;background:var(--soft);border:3px solid var(--line);font-style:normal;position:relative}
 .langkah li.lewat i{background:var(--navy);border-color:var(--navy);color:#fff}
 .langkah li.kini{color:var(--text)}.langkah li.kini i{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 5px rgba(217,4,41,.18)}
