@@ -261,11 +261,12 @@
     throw new Error('Data harus berupa daftar (array)');
   }
 
-  // ---------------- Baca foto dengan AI: Gemini (utama) → Groq (cadangan) ----------------
+  // ---------------- Baca foto dengan AI: AI utama (default Gemini) → yang satunya sebagai cadangan ----------------
   // Kunci API disimpan TERPISAH dari data toko (awalan "sec_", bukan "lb_") sehingga tidak pernah ikut Export Backup.
   const KEY_GEMINI = 'sec_gemini_key';
   const KEY_GROQ = 'sec_groq_key';
   const KEY_GROQ_MODEL = 'sec_groq_model';
+  const KEY_UTAMA = 'sec_ai_utama'; // 'gemini' | 'groq' (perangkat ini saja, tidak ikut backup)
   const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
   const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // tabel harga CCTV yang padat butuh waktu baca lebih lama sebelum pindah ke Groq
@@ -284,7 +285,32 @@
     groqModel: () => (Store.LS.get(KEY_GROQ_MODEL, '') || '').trim() || GROQ_DEFAULT_MODEL,
     set(kind, v) { const k = { gemini: KEY_GEMINI, groq: KEY_GROQ, groqModel: KEY_GROQ_MODEL }[kind]; if (v) Store.LS.set(k, v); else Store.LS.del(k); },
     any() { return !!(this.gemini() || this.groq()); },
+    utama: () => (Store.LS.get(KEY_UTAMA, 'gemini') === 'groq' ? 'groq' : 'gemini'),
+    setUtama(v) { if (v === 'groq') Store.LS.set(KEY_UTAMA, 'groq'); else Store.LS.del(KEY_UTAMA); },
   };
+  const NAMA_AI = { gemini: 'Gemini', groq: 'Groq' };
+  /** urutan provider yang punya kunci: AI utama dulu, lalu yang satunya */
+  function urutanAI() {
+    const o = AIKeys.utama() === 'groq' ? ['groq', 'gemini'] : ['gemini', 'groq'];
+    return o.filter((p) => (p === 'gemini' ? AIKeys.gemini() : AIKeys.groq()));
+  }
+  /** jalankan run(provider) sesuai urutan; gagal → pindah ke provider berikutnya */
+  async function cobaUrut(loadTx, run, saran) {
+    const ps = urutanAI();
+    let note = '';
+    for (let i = 0; i < ps.length; i++) {
+      const pv = ps[i];
+      try { App.loading(true, loadTx(NAMA_AI[pv])); return { provider: NAMA_AI[pv], list: await run(pv), note }; }
+      catch (e) {
+        if (i === ps.length - 1) {
+          const tip = saran ? saran(e, ps.length) : '';
+          throw new Error((note ? note.replace(/, otomatis pakai .*$/, '') + '. ' : '') + NAMA_AI[pv] + ': ' + e.message + tip);
+        }
+        note = `${NAMA_AI[pv]} gagal (${e.message}), otomatis pakai ${NAMA_AI[ps[i + 1]]}`;
+      }
+    }
+    throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
+  }
 
   const PROMPTS = {
     sn: `Foto ini berisi stiker/label/layar perangkat (laptop, printer, kamera, dll.). Cari NOMOR SERI (Serial Number / S/N / SN / Service Tag / Serial No.). Kembalikan HANYA JSON array tanpa penjelasan: [{"sn":"NOMOR SERI PERSIS SEPERTI TERTULIS","model":"merek & tipe bila terlihat, boleh kosong"}]. Jika ada beberapa nomor, taruh yang paling mungkin nomor seri di urutan pertama. Jika tidak ada nomor seri, kembalikan [].`,
@@ -373,25 +399,18 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return toList(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
   }
 
-  /** Pertanyaan teks (tanpa foto) → { provider, list }. Urutan sama: Gemini dulu, cadangan Groq. */
+  /** Pertanyaan teks (tanpa foto) → { provider, list, note }. Urutan: AI utama dulu, lalu yang satunya. */
   async function askAI(prompt) {
-    const gk = AIKeys.gemini(), qk = AIKeys.groq();
     curTimeout = TIMEOUT_MS.sn;
-    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
-    let note = '';
-    if (gk) {
-      try { App.loading(true, 'Bertanya ke Gemini...'); return { provider: 'Gemini', list: await readGemini(gk, '', '', prompt), note }; }
-      catch (e) { if (!qk) throw new Error('Gemini: ' + e.message); note = 'Gemini gagal (' + e.message + '), otomatis pakai Groq'; }
-    }
-    App.loading(true, 'Bertanya ke Groq...');
-    return { provider: 'Groq', list: await readGroq(qk, AIKeys.groqModel(), '', prompt), note };
+    if (!AIKeys.any()) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
+    return cobaUrut((nm) => `Bertanya ke ${nm}...`,
+      (pv) => (pv === 'gemini' ? readGemini(AIKeys.gemini(), '', '', prompt) : readGroq(AIKeys.groq(), AIKeys.groqModel(), '', prompt)));
   }
 
-  /** Baca foto → { provider, list, note }. Urutan: Gemini dulu, lalu Groq bila Gemini kosong/gagal. */
+  /** Baca foto → { provider, list, note }. Urutan: AI utama dulu, lalu yang satunya bila gagal. */
   async function readPhoto(kind, file) {
-    const gk = AIKeys.gemini(), qk = AIKeys.groq();
     curTimeout = TIMEOUT_MS[kind] || TIMEOUT_MS.stok;
-    if (!gk && !qk) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
+    if (!AIKeys.any()) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
     // kompres foto di HP; kalau gagal (foto rusak/terlalu besar) JANGAN lanjut ke provider mana pun
     let dataUrl;
     try { dataUrl = await Store.compressImage(file, 1600, 0.85); }
@@ -399,17 +418,9 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     if (dataUrl.length > 4 * 1024 * 1024 * 1.33) throw new FatalErr('Foto terlalu besar setelah dikompres, coba foto lain');
     const media = dataUrl.slice(5, dataUrl.indexOf(';'));
     const b64 = dataUrl.split(',')[1];
-    let note = '';
-    if (gk) {
-      try { App.loading(true, 'Membaca foto dengan Gemini...'); return { provider: 'Gemini', list: await readGemini(gk, media, b64, PROMPTS[kind]), note }; }
-      catch (e) {
-        if (!qk) throw new Error('Gemini: ' + e.message + (/(429|kuota)/.test(e.message) ? '. Tambahkan Groq API Key sebagai cadangan.' : '') + (/timeout/.test(e.message) ? '. Tips: potong foto tabel panjang jadi 25–30 baris per foto.' : ''));
-        note = 'Gemini gagal (' + e.message + '), otomatis pakai Groq';
-      }
-    }
-    App.loading(true, 'Membaca foto dengan Groq...');
-    const list = await readGroq(qk, AIKeys.groqModel(), dataUrl, PROMPTS[kind]);
-    return { provider: 'Groq', list, note };
+    return cobaUrut((nm) => `Membaca foto dengan ${nm}...`,
+      (pv) => (pv === 'gemini' ? readGemini(AIKeys.gemini(), media, b64, PROMPTS[kind]) : readGroq(AIKeys.groq(), AIKeys.groqModel(), dataUrl, PROMPTS[kind])),
+      (e, n) => (/(429|kuota)/.test(e.message) && n < 2 ? '. Tambahkan API Key AI satunya sebagai cadangan.' : '') + (/timeout/.test(e.message) ? '. Tips: potong foto tabel panjang jadi 25–30 baris per foto.' : ''));
   }
 
   // ---------------- Deteksi duplikat Stok (berbeda dari Database CCTV) ----------------
@@ -604,7 +615,7 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return {
       html: `<details class="card import-box" id="${id}">
         <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="sum-t">Impor Cepat <small>JSON, Excel, CSV, Foto</small></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
-        <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini, cadangan Groq; atur API Key di tab Opsi). Bisa juga <b>blok tabel di Excel / Google Sheets → Salin → Tempel</b> di sini (baris pertama = judul kolom), atau pilih file <b>.csv</b>. Hasil muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
+        <p class="hint">Tempel data JSON (boleh langsung dari chat AI mana pun, termasuk pagar \`\`\`json) di bawah, atau tekan <b>Baca dari Foto</b> (Gemini atau Groq, urutannya diatur di tab Opsi). Bisa juga <b>blok tabel di Excel / Google Sheets → Salin → Tempel</b> di sini (baris pertama = judul kolom), atau pilih file <b>.csv</b>. Hasil muncul sebagai pratinjau yang bisa diedit sebelum disimpan.${kind === 'cctv' ? ' <b>Tips:</b> tabel harga panjang lebih akurat & cepat bila difoto per 25–30 baris.' : ' Harga di foto dianggap <b>harga modal</b>; harga jual diisi sendiri.'}</p>
         <textarea rows="6" class="imp-text" placeholder="[ { ... } ]"></textarea>
         <div class="action-row mt">
           <button type="button" class="btn navy small imp-go">Impor Data</button>

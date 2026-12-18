@@ -177,6 +177,7 @@
     const lineGar = (x) => (perLine && x.garansiHari != null ? `<div class="snl">${Number(x.garansiHari) ? `Garansi ${Math.round(Number(x.garansiHari) / 30)} Bulan` : 'Non Garansi'}</div>` : '');
     const rows = n.items.map((x) => `<tr><td>${esc(x.nama || '-')}${(x.sn || '').trim() ? `<div class="snl">SN: ${esc(x.sn.trim())}</div>` : ''}${lineGar(x)}<div style="color:#66708F;font-size:12px">${rp(num(x.harga))}</div></td><td class="c">${Number(x.qty) || 0}</td><td class="r">${rp((Number(x.qty) || 0) * num(x.harga))}</td></tr>`);
     if (sv && num(n.jasa)) rows.push(`<tr><td>Biaya Jasa Servis</td><td class="c">1</td><td class="r">${rp(num(n.jasa))}</td></tr>`);
+    const capH = App.Cap ? App.Cap.html() : '';
     $('#notaPreview').innerHTML = `
       <div class="nh">
         <div class="lg">${ICONS.LOGO_FULL}</div>
@@ -216,9 +217,9 @@
       ${showSK(n) ? `<div class="sk"><b>Syarat &amp; Ketentuan Garansi</b><ol>${SK_GARANSI.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
       ${kb ? `<div class="gar kel">${kb.kel.length ? `📦 <b>Kelengkapan:</b> ${esc(kb.kel.join(', '))}` : ''}${kb.kel.length && kb.bon.length ? '<br>' : ''}${kb.bon.length ? `🎁 <b>Bonus:</b> ${esc(kb.bon.join(', '))} <i>(bonus tidak termasuk garansi unit)</i>` : ''}</div>` : ''}
       ${n.catatan ? `<div class="gar" style="background:#FFF7E6;color:#7A5200">📝 ${esc(n.catatan)}</div>` : ''}
-      <div class="sign">
+      <div class="sign${capH ? ' ber-cap' : ''}">
         <div class="sg"><div class="sl">${sv ? 'Pelanggan' : 'Pembeli'}</div><div class="sp"></div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
-        <div class="sg"><div class="sl">Hormat Kami</div><div class="sp">${App.Ttd ? App.Ttd.html() : ''}</div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
+        <div class="sg"><div class="sl">Hormat Kami</div>${capH}<div class="sp">${App.Ttd ? App.Ttd.html() : ''}</div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
       </div>
       <div class="nf">${sv ? 'Terima kasih telah mempercayakan servis di Laptop Bengkulu 🙏<br>Bawa nota ini saat mengambil unit / klaim garansi servis.<br>Unit yang tidak diambil lebih dari 30 hari di luar tanggung jawab toko.'
     : 'Terima kasih telah berbelanja di Laptop Bengkulu 🙏<br>Simpan nota ini sebagai bukti garansi.<br>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan kecuali klaim garansi.'}</div>`;
@@ -454,10 +455,18 @@
   const ttdBtn = $('#nTtd');
   const ttdLabel = () => { if (ttdBtn) ttdBtn.textContent = App.Ttd && App.Ttd.aktif() ? '✍️ Ganti tanda tangan di nota' : '✍️ Pasang tanda tangan lu di nota'; };
   if (ttdBtn && App.Ttd) { ttdBtn.hidden = false; ttdBtn.addEventListener('click', () => App.Ttd.buka()); ttdLabel(); }
-  document.addEventListener('lb-ttd', () => { ttdLabel(); render(); });
+  const capCb = $('#nCap');
+  if (capCb && App.Cap) {
+    $('#nCapRow').hidden = false; capCb.checked = App.Cap.aktif();
+    capCb.addEventListener('change', () => { App.Cap.set(capCb.checked); toast(capCb.checked ? 'Cap toko dipasang di nota' : 'Cap toko dilepas dari nota'); });
+  }
+  document.addEventListener('lb-ttd', () => { ttdLabel(); if (capCb && App.Cap) capCb.checked = App.Cap.aktif(); render(); });
+  // pastikan gambar cap sudah jadi sebelum nota dijadikan gambar/PDF
+  async function capDulu() { if (App.Cap && App.Cap.aktif() && !App.Cap.html()) { await Promise.race([App.Cap.siap(), new Promise((r) => setTimeout(r, 3000))]); render(); } }
   $('#nSimpanGambar').addEventListener('click', async () => {
     App.loading(true, 'Membuat gambar nota...');
     try {
+      await capDulu();
       const url = await App.elementToPNG($('#notaPreview'));
       await App.saveImage(url, `Nota_${App.slug(n.no)}.png`);
     } catch (e) { toast('Gagal: ' + e.message); }
@@ -681,6 +690,7 @@
 
   async function notaPDF() {
     if (!window.jspdf) throw new Error('Pustaka PDF belum termuat');
+    await capDulu();
     const canvas = await App.elementToPNG($('#notaPreview'), 3, 'canvas');
     const W = 148, M = 6; // lebar kertas A5 (mm) & margin
     const w = W - M * 2, h = (canvas.height / canvas.width) * w;

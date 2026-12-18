@@ -22,13 +22,25 @@
   document.addEventListener('fzchange', syncFz);
   syncFz();
 
-  // ---------- tab Opsi: ingat bagian mana yang terbuka (default: Backup & Penyimpanan) ----------
+  // ---------- tab Opsi: satu bagian terbuka sekaligus (biar gak panjang), bagian terakhir diingat ----------
   const OPSI_KEY = 'lb_opsi_buka';
   const opsiG = [...document.querySelectorAll('#tab-setelan details.opsi-g')];
-  // disimpan per nama bagian (data-o); simpanan lama berupa nomor urut diabaikan karena urutan Opsi sudah berubah
   const buka = Store.LS.get(OPSI_KEY, null);
-  if (Array.isArray(buka) && buka.every((x) => typeof x === 'string')) opsiG.forEach((d) => { d.open = buka.includes(d.dataset.o); });
-  opsiG.forEach((d) => d.addEventListener('toggle', () => Store.LS.set(OPSI_KEY, opsiG.filter((x) => x.open).map((x) => x.dataset.o))));
+  // simpanan lama bisa berisi beberapa bagian: cukup buka satu (yang paling bawah)
+  const terakhir = Array.isArray(buka) ? buka.filter((x) => typeof x === 'string' && opsiG.some((d) => d.dataset.o === x)).slice(-1) : [];
+  opsiG.forEach((d) => { d.open = terakhir.includes(d.dataset.o); });
+  let diketuk = null; // bagian yang dibuka dengan ketukan (bukan saat memulihkan)
+  opsiG.forEach((d) => {
+    d.querySelector('summary').addEventListener('click', () => { diketuk = d; });
+    d.addEventListener('toggle', () => {
+      if (d.open) {
+        opsiG.forEach((x) => { if (x !== d && x.open) x.open = false; });
+        if (diketuk === d) requestAnimationFrame(() => { const r = d.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * 0.55) d.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      }
+      if (diketuk === d) diketuk = null;
+      Store.LS.set(OPSI_KEY, opsiG.filter((x) => x.open).map((x) => x.dataset.o));
+    });
+  });
 
   // ---------- akun & keamanan ----------
   function renderAkun() {
@@ -202,6 +214,18 @@
     st($('#stGroq'), kQ.value.trim(), App.isGroqKey(kQ.value), 'Groq');
   }
   kG.addEventListener('input', aiState); kQ.addEventListener('input', aiState);
+  // AI yang dipakai duluan (perangkat ini saja)
+  function aiUtamaSync() {
+    const u = App.AIKeys.utama();
+    document.querySelectorAll('#aiUtama button').forEach((b) => { b.classList.toggle('active', b.dataset.ai === u); b.setAttribute('aria-pressed', b.dataset.ai === u); });
+  }
+  document.querySelectorAll('#aiUtama button').forEach((b) => b.addEventListener('click', () => {
+    App.AIKeys.setUtama(b.dataset.ai); aiUtamaSync();
+    const u = b.dataset.ai === 'groq' ? 'Groq' : 'Gemini', lain = u === 'Groq' ? 'Gemini' : 'Groq';
+    const adaKey = b.dataset.ai === 'groq' ? App.AIKeys.groq() : App.AIKeys.gemini();
+    toast(adaKey ? `${u} dipakai duluan, ${lain} jadi cadangan` : `${u} dipakai duluan, tapi API Key ${u} belum diisi`);
+  }));
+  aiUtamaSync();
   $('#aiSave').addEventListener('click', () => {
     const g = kG.value.trim(), q = kQ.value.trim(), m = mQ.value.trim();
     if (g && !App.isGeminiKey(g)) { toast('Gemini API Key harus diawali AQ. atau AIza'); return; }
@@ -209,7 +233,8 @@
     App.AIKeys.set('gemini', g); App.AIKeys.set('groq', q);
     App.AIKeys.set('groqModel', m && m !== App.GROQ_DEFAULT_MODEL ? m : '');
     aiFill();
-    toast(g && q ? 'Gemini (utama) & Groq (cadangan) disimpan' : g ? 'Gemini disimpan (tanpa cadangan Groq)' : q ? 'Groq disimpan' : 'Kunci API kosong');
+    const u = App.AIKeys.utama() === 'groq' ? 'Groq' : 'Gemini', lain = u === 'Groq' ? 'Gemini' : 'Groq';
+    toast(g && q ? `Gemini & Groq disimpan • ${u} duluan, ${lain} cadangan` : g ? 'Gemini disimpan (tanpa cadangan Groq)' : q ? 'Groq disimpan (tanpa cadangan Gemini)' : 'Kunci API kosong');
   });
   $('#aiShow').addEventListener('click', () => { const t = kG.type === 'password' ? 'text' : 'password'; kG.type = t; kQ.type = t; });
   $('#aiDel').addEventListener('click', () => { App.AIKeys.set('gemini', ''); App.AIKeys.set('groq', ''); aiFill(); toast('Kunci API dihapus dari HP'); });

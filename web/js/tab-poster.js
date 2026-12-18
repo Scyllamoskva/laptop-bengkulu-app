@@ -268,12 +268,20 @@
   const bisaBalik = () => !!(bgAsli && photo && photo === bgHasil);
   function updateThumb() {
     const t = $('#photoThumb');
-    $('#btnHapusBg').textContent = bisaBalik() ? '↩️ Kembalikan Foto Asli' : '✂️ Hapus Background';
-    if (photo) { t.style.backgroundImage = `url('${photo}')`; t.innerHTML = ''; }
-    else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada foto</span>'; }
+    const bb = $('#btnHapusBg'), balik = bisaBalik();
+    bb.innerHTML = balik ? `${App.ikon('sync')}<span>Foto Asli</span>` : `${App.ikon('scissors')}<span>Hapus BG</span>`;
+    bb.title = balik ? 'Kembalikan foto asli' : 'Hapus background foto';
+    $('#btnHapusFoto').disabled = bb.disabled = !photo;
+    t.classList.toggle('ada', !!photo);
+    if (photo) { t.style.backgroundImage = `url('${photo}')`; t.innerHTML = ''; t.removeAttribute('role'); t.tabIndex = -1; }
+    else { t.style.backgroundImage = ''; t.innerHTML = '<span>Belum ada foto<small>Ketuk untuk pilih foto</small></span>'; t.setAttribute('role', 'button'); t.tabIndex = 0; }
     // catatan kecil di form (tidak di poster): foto referensi dari internet → ganti foto unit asli
     $('#fRefNote').hidden = !(photo && state.fotoReferensi);
   }
+  // kotak foto kosong bisa diketuk langsung untuk memilih foto
+  const pilihFoto = () => { if (!photo) F.foto.click(); };
+  $('#photoThumb').addEventListener('click', pilihFoto);
+  $('#photoThumb').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pilihFoto(); } });
   $('#btnCariFoto').addEventListener('click', () => App.ImgSearch.open({
     nama: state.nama,
     onPick: async (d) => {
@@ -576,9 +584,10 @@
     banding: '2 laptop berdampingan, A lawan B.', testi: 'Poster ulasan dari pembeli.', servis: 'Hasil servis pelanggan, atau daftar jasa & harga.' };
   function setMode(m) {
     mode = m;
-    $('#pmHintTx').textContent = PM_HINT[m] || '';
+    const nm = { satuan: 'Satuan', grid: 'Katalog', batch: 'Sekaligus', banding: 'Banding', testi: 'Testimoni', servis: 'Servis' }[m] || '';
+    $('#pmHintTx').innerHTML = `<b>${nm}</b>: ${PM_HINT[m] || ''}`;
     Promise.resolve().then(renderHariIni);
-    document.querySelectorAll('#posterMode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+    document.querySelectorAll('#posterMode button').forEach((b) => { b.classList.toggle('active', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
     $('#singlePanel').hidden = m !== 'satuan';
     $('#gridPanel').hidden = m !== 'grid';
     $('#batchPanel').hidden = m !== 'batch';

@@ -136,7 +136,7 @@ Data unit (JSON):
 ${JSON.stringify(data)}
 Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti di data","ulasan":"..."}]`;
   }
-  /** minta draf ke AI (Gemini, cadangan Groq) per 8 unit → { kode: teks } */
+  /** minta draf ke AI (urutan sesuai Opsi) per 8 unit → { kode: teks } */
   async function bikinUlasan(list) {
     const hasil = {};
     for (let i = 0; i < list.length; i += 8) {
@@ -678,7 +678,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       const gambar = () => {
         const list = ids.map((id) => App.Stok.get(id)).filter(Boolean);
         const kosong = list.filter((it) => !ulasanStatus(it)).length;
-        let h = '<p class="hint">Label <b>Cocok buat</b> dihitung otomatis dari spek dan langsung tampil. Paragraf ulasan ditulis AI (Gemini, cadangan Groq) sebagai draf, dan baru tampil di katalog setelah lu cek lalu tekan <b>Setujui</b>. Keterangan unit tetap tampil di bawahnya.</p>';
+        let h = '<p class="hint">Label <b>Cocok buat</b> dihitung otomatis dari spek dan langsung tampil. Paragraf ulasan ditulis AI (Gemini atau Groq, sesuai pilihan di Opsi) sebagai draf, dan baru tampil di katalog setelah lu cek lalu tekan <b>Setujui</b>. Keterangan unit tetap tampil di bawahnya.</p>';
         if (!list.length) h += '<p class="hint">Belum ada unit laptop ready di katalog.</p>';
         else if (kosong) h += `<div class="action-row"><button class="btn green" id="ulSemua" type="button"${adaAI ? '' : ' disabled'}>✨ Bikin draf ${kosong} unit yang belum ada</button></div>`;
         if (list.length && !adaAI) h += '<p class="hint">Draf otomatis butuh API Key Gemini atau Groq di tab Opsi. Tanpa itu, ulasan bisa ditulis sendiri.</p>';
