@@ -1800,3 +1800,10 @@ html[data-theme=dark] .ttd-row .cap-chk { color: #9DB4FF; }
 #tab-setelan details.opsi-g > summary { padding: 11px 0; }
 #tab-setelan .opsi-grp { margin: 14px 4px 6px; }
 #tab-setelan .opsi-tip { margin-bottom: 4px; }
+
+/* 1.37.0: tanda tangan pembeli / pelanggan per nota */
+.ttd-pb-btn { display: block; width: 100%; margin: 0 0 8px; min-height: 44px; font-weight: 700; }
+.ttd-pb-btn[hidden] { display: none; }
+.ttd-pb-btn.sudah { color: #15803D; border-color: #86EFAC; }
+html[data-theme=dark] .ttd-pb-btn.sudah { color: #86EFAC; border-color: #166534; }
+.nota .sign .sp .ttd-pb { max-height: 64px; max-width: 160px; }

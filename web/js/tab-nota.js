@@ -218,11 +218,12 @@
       ${kb ? `<div class="gar kel">${kb.kel.length ? `📦 <b>Kelengkapan:</b> ${esc(kb.kel.join(', '))}` : ''}${kb.kel.length && kb.bon.length ? '<br>' : ''}${kb.bon.length ? `🎁 <b>Bonus:</b> ${esc(kb.bon.join(', '))} <i>(bonus tidak termasuk garansi unit)</i>` : ''}</div>` : ''}
       ${n.catatan ? `<div class="gar" style="background:#FFF7E6;color:#7A5200">📝 ${esc(n.catatan)}</div>` : ''}
       <div class="sign${capH ? ' ber-cap' : ''}">
-        <div class="sg"><div class="sl">${sv ? 'Pelanggan' : 'Pembeli'}</div><div class="sp"></div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
+        <div class="sg"><div class="sl">${sv ? 'Pelanggan' : 'Pembeli'}</div><div class="sp">${App.TtdPembeli ? App.TtdPembeli.html(n.ttdPembeli) : ''}</div><div class="ln"></div><div class="sn">${n.nama ? esc(n.nama) : '(..............................)'}</div></div>
         <div class="sg"><div class="sl">Hormat Kami</div>${capH}<div class="sp">${App.Ttd ? App.Ttd.html() : ''}</div><div class="ln"></div><div class="sn">Laptop Bengkulu</div></div>
       </div>
       <div class="nf">${sv ? 'Terima kasih telah mempercayakan servis di Laptop Bengkulu 🙏<br>Bawa nota ini saat mengambil unit / klaim garansi servis.<br>Unit yang tidak diambil lebih dari 30 hari di luar tanggung jawab toko.'
     : 'Terima kasih telah berbelanja di Laptop Bengkulu 🙏<br>Simpan nota ini sebagai bukti garansi.<br>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan kecuali klaim garansi.'}</div>`;
+    pbLabel();
     Store.LS.set(DRAFT_KEY, n);
   }
 
@@ -455,6 +456,24 @@
   const ttdBtn = $('#nTtd');
   const ttdLabel = () => { if (ttdBtn) ttdBtn.textContent = App.Ttd && App.Ttd.aktif() ? '✍️ Ganti tanda tangan di nota' : '✍️ Pasang tanda tangan lu di nota'; };
   if (ttdBtn && App.Ttd) { ttdBtn.hidden = false; ttdBtn.addEventListener('click', () => App.Ttd.buka()); ttdLabel(); }
+  // tanda tangan pembeli/pelanggan: per nota (ikut tersimpan di riwayat nota)
+  const pbBtn = $('#nTtdPb');
+  function pbLabel() {
+    const pbBtn = document.getElementById('nTtdPb'); // dipanggil dari render(), bisa sebelum baris ini jalan
+    if (!pbBtn || !App.TtdPembeli) return;
+    const siapa = isServis(n) ? 'pelanggan' : 'pembeli';
+    pbBtn.hidden = false;
+    const sudah = App.TtdPembeli.valid(n.ttdPembeli);
+    const lbl = sudah ? `✍️ Ganti tanda tangan ${siapa}` : `✍️ Minta tanda tangan ${siapa}`;
+    if (pbBtn.dataset.lbl !== lbl) { pbBtn.dataset.lbl = lbl; pbBtn.textContent = lbl; } // render() sering dipanggil: jangan bikin ikon kedip
+    pbBtn.classList.toggle('sudah', sudah);
+  }
+  if (pbBtn && App.TtdPembeli) pbBtn.addEventListener('click', () => {
+    App.TtdPembeli.minta(isServis(n) ? 'Pelanggan' : 'Pembeli', n.ttdPembeli, (img) => {
+      if (img) { n.ttdPembeli = img; n.ttdPembeliAt = new Date().toISOString(); } else { delete n.ttdPembeli; delete n.ttdPembeliAt; }
+      render();
+    });
+  });
   const capCb = $('#nCap');
   if (capCb && App.Cap) {
     $('#nCapRow').hidden = false; capCb.checked = App.Cap.aktif();
@@ -1145,7 +1164,7 @@
     if (b.dataset.a === 'buka') {
       n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
       // nota penjualan dibuka sebagai salinan (simpan = nota baru); servis aktif tetap record yang sama (simpan = update status)
-      if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; if (isServis(x)) n.no = nextNo('servis'); }
+      if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; delete n.ttdPembeli; delete n.ttdPembeliAt; if (isServis(x)) n.no = nextNo('servis'); }
       fill(); window.scrollTo(0, 0);
       toast(notaVoid(x) ? 'Nota VOID dibuka (simpan ulang = nota baru)' : isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
     } else voidSheet(x);
@@ -1213,7 +1232,7 @@
   }
   function bukaNota(x) {
     n = normalize(Object.assign(blank(x.jenis), JSON.parse(JSON.stringify(x))));
-    if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; if (isServis(x)) n.no = nextNo('servis'); }
+    if (!isServis(x) || notaVoid(x)) { delete n.id; delete n.voidedAt; delete n.voidReason; delete n.cekKode; delete n.lunasAt; delete n.ttdPembeli; delete n.ttdPembeliAt; if (isServis(x)) n.no = nextNo('servis'); }
     fill(); window.scrollTo(0, 0);
     toast(notaVoid(x) ? 'Nota VOID dibuka (simpan ulang = nota baru)' : isServis(x) ? 'Servis dibuka: ubah status lalu tekan Simpan' : 'Nota dibuka');
   }
