@@ -300,7 +300,7 @@
     let note = '';
     for (let i = 0; i < ps.length; i++) {
       const pv = ps[i];
-      try { App.loading(true, loadTx(NAMA_AI[pv])); return { provider: NAMA_AI[pv], list: await run(pv), note }; }
+      try { if (loadTx) App.loading(true, loadTx(NAMA_AI[pv])); return { provider: NAMA_AI[pv], list: await run(pv), note }; }
       catch (e) {
         if (i === ps.length - 1) {
           const tip = saran ? saran(e, ps.length) : '';
@@ -399,11 +399,12 @@ Harga ditulis sebagai angka rupiah utuh tanpa titik (jika tertulis dalam ribuan,
     return toList(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
   }
 
-  /** Pertanyaan teks (tanpa foto) → { provider, list, note }. Urutan: AI utama dulu, lalu yang satunya. */
-  async function askAI(prompt) {
+  /** Pertanyaan teks (tanpa foto) → { provider, list, note }. Urutan: AI utama dulu, lalu yang satunya.
+   *  opt.diam = true → tanpa layar loading (dipakai buat kerjaan latar, mis. kalimat poster) */
+  async function askAI(prompt, opt) {
     curTimeout = TIMEOUT_MS.sn;
     if (!AIKeys.any()) throw new FatalErr('Isi API Key Gemini atau Groq dulu di tab Opsi');
-    return cobaUrut((nm) => `Bertanya ke ${nm}...`,
+    return cobaUrut(opt && opt.diam ? null : (nm) => `Bertanya ke ${nm}...`,
       (pv) => (pv === 'gemini' ? readGemini(AIKeys.gemini(), '', '', prompt) : readGroq(AIKeys.groq(), AIKeys.groqModel(), '', prompt)));
   }
 

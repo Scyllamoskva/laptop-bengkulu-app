@@ -73,7 +73,7 @@
     const moved = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (!k || !k.startsWith('lb_') || k === 'lb_theme') continue;
+      if (!k || !k.startsWith('lb_') || k === 'lb_theme' || k === 'lb_fz') continue;
       if (!cache.has(k)) { const v = localStorage.getItem(k); cache.set(k, v); persist(k, v); }
       moved.push(k);
     }

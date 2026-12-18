@@ -47,9 +47,29 @@
   }
   applyFz();
 
+  // ---------- jenis huruf aplikasi (tidak mengubah poster, nota & RAB) ----------
+  // cermin cepat pakai kunci di luar awalan lb_ supaya gak ikut dipindah ke IndexedDB saat aplikasi dibuka
+  const FONT_MIRROR = 'lbm_font', FONTS = ['barlow', 'condensed', 'oswald', 'sistem'];
+  let font = 'barlow';
+  try { font = localStorage.getItem(FONT_MIRROR) || 'barlow'; } catch (e) { /* abaikan */ }
+  function applyFont() {
+    const r = document.documentElement;
+    if (font === 'barlow' || !FONTS.includes(font)) r.removeAttribute('data-font'); else r.setAttribute('data-font', font);
+  }
+  function setFont(v, simpan) {
+    font = FONTS.includes(v) ? v : 'barlow';
+    try { localStorage.setItem(FONT_MIRROR, font); } catch (e) { /* abaikan */ }
+    if (simpan !== false && window.Store && Store.LS) Store.LS.set('lb_jenis_huruf', font);
+    applyFont();
+    document.dispatchEvent(new CustomEvent('fontchange', { detail: font }));
+  }
+  applyFont();
+
   window.Theme = {
     get fz() { return fz; },
     setFz,
+    get font() { return font; },
+    setFont,
     get pref() { return pref; },
     get current() { return effective(); },
     set, apply,
@@ -58,6 +78,7 @@
     sync() {
       const p = window.Store && Store.LS.get('lb_tema', null); if (p && p !== pref) { pref = p; try { localStorage.setItem(MIRROR, p); } catch (e) { /* abaikan */ } } apply();
       const f = window.Store && Store.LS.get('lb_ukuran_huruf', null); if (f && f !== fz) setFz(f, false);
+      const jh = window.Store && Store.LS.get('lb_jenis_huruf', null); if (jh && jh !== font) setFont(jh, false);
     },
   };
   apply();

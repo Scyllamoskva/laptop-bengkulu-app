@@ -21,6 +21,10 @@
   document.querySelectorAll('#fzSeg button').forEach((b) => b.addEventListener('click', () => { Theme.setFz(b.dataset.fz); toast('Ukuran huruf: ' + b.textContent); }));
   document.addEventListener('fzchange', syncFz);
   syncFz();
+  const syncFont = () => document.querySelectorAll('#fontSeg button').forEach((b) => b.classList.toggle('active', b.dataset.font === Theme.font));
+  document.querySelectorAll('#fontSeg button').forEach((b) => b.addEventListener('click', () => { Theme.setFont(b.dataset.font); toast('Jenis huruf: ' + b.textContent); }));
+  document.addEventListener('fontchange', syncFont);
+  syncFont();
 
   // ---------- tab Opsi: satu bagian terbuka sekaligus (biar gak panjang), bagian terakhir diingat ----------
   const OPSI_KEY = 'lb_opsi_buka';
