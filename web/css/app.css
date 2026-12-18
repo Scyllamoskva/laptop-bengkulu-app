@@ -1807,3 +1807,7 @@ html[data-theme=dark] .ttd-row .cap-chk { color: #9DB4FF; }
 .ttd-pb-btn.sudah { color: #15803D; border-color: #86EFAC; }
 html[data-theme=dark] .ttd-pb-btn.sudah { color: #86EFAC; border-color: #166534; }
 .nota .sign .sp .ttd-pb { max-height: 64px; max-width: 160px; }
+
+/* 1.38.0: bahasa nota */
+.nota-bhs { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.nota-bhs > span { white-space: nowrap; font-weight: 700; font-size: calc(14px * var(--fz, 1)); color: var(--muted); }
