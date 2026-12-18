@@ -183,15 +183,17 @@ function halamanServis(toko, r, origin, en) {
 <style>
 @font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Oswald';font-weight:700;font-display:swap;src:url(/fonts/oswald-latin-700-normal.woff2) format('woff2')}
 :root{--navy:#0A2472;--red:#D90429;--wa:#1DA851;--bg:#F1F4FA;--card:#fff;--line:#DCE2EF;--text:#15183A;--muted:#69718C;--soft:#E9EEF8;--ok:#15803D}
 @media(prefers-color-scheme:dark){:root{--bg:#0B1023;--card:#141B36;--line:#26305A;--text:#E8ECFA;--muted:#9AA3C4;--soft:#1C2548;--ok:#4ADE80}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.45 'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
 .top{background:linear-gradient(160deg,#0A2472,#13318F);color:#fff;padding:16px;display:flex;align-items:center;gap:10px}
-.top img{width:40px;height:40px;border-radius:10px;background:#fff}.top b{font-size:18px}.top small{display:block;opacity:.8;font-size:13px}
+.top{padding:14px;gap:12px}.top img{width:46px;height:36px;object-fit:contain;flex:none}.top b{display:block;font:700 21px/1.1 'Oswald','Barlow Condensed',sans-serif;letter-spacing:.4px;text-transform:uppercase}.top small{display:block;opacity:.85;font-size:13.5px;margin-top:3px}
 main{max-width:560px;margin:0 auto;padding:16px}
 .kartu{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px}
 .unit{margin:0 0 4px;color:var(--muted);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.03em}
-h1{margin:0;font-size:24px;line-height:1.2}.sub{margin:8px 0 0;color:var(--muted)}
+h1{margin:0;font:700 27px/1.12 'Barlow Condensed','Barlow',sans-serif;text-transform:uppercase;letter-spacing:.2px}.sub{margin:8px 0 0;color:var(--muted)}
 .langkah{list-style:none;margin:20px 0 18px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
 .langkah:before{content:'';position:absolute;left:12.5%;right:12.5%;top:17px;height:3px;background:var(--line)}
 .langkah li{position:relative;text-align:center;font-size:13px;color:var(--muted);font-weight:700}
@@ -256,15 +258,17 @@ function halamanJual(toko, origin, en) {
 <style>
 @font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Oswald';font-weight:700;font-display:swap;src:url(/fonts/oswald-latin-700-normal.woff2) format('woff2')}
 :root{--navy:#0A2472;--red:#D90429;--wa:#1DA851;--bg:#F1F4FA;--card:#fff;--line:#DCE2EF;--text:#15183A;--muted:#69718C;--soft:#E9EEF8;--ok:#15803D;--in:#fff;--pilih:#E6ECFA;--navy-tx:#0A2472}
 @media(prefers-color-scheme:dark){:root{--bg:#0B1023;--card:#141B36;--line:#26305A;--text:#E8ECFA;--muted:#9AA3C4;--soft:#1C2548;--ok:#4ADE80;--in:#0F1630;--pilih:#1F2B52;--navy-tx:#9DB4FF}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.45 'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
 .top{background:linear-gradient(160deg,#0A2472,#13318F);color:#fff;padding:16px;display:flex;align-items:center;gap:10px}
-.top img{width:40px;height:40px;border-radius:10px;background:#fff}.top b{font-size:18px}.top small{display:block;opacity:.8;font-size:13px}
+.top{padding:14px;gap:12px}.top img{width:46px;height:36px;object-fit:contain;flex:none}.top b{display:block;font:700 21px/1.1 'Oswald','Barlow Condensed',sans-serif;letter-spacing:.4px;text-transform:uppercase}.top small{display:block;opacity:.85;font-size:13.5px;margin-top:3px}
 .top div{flex:1;min-width:0}.bhs{flex:none;min-width:44px;height:38px;padding:0 10px;border-radius:19px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:14px;letter-spacing:.04em;text-decoration:none;display:flex;align-items:center;justify-content:center}
 main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
 .kartu{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px}
-h1{margin:0;font-size:24px;line-height:1.2}.sub{margin:6px 0 0;color:var(--muted)}
+h1{margin:0;font:700 28px/1.1 'Barlow Condensed','Barlow',sans-serif;text-transform:uppercase;letter-spacing:.2px}.sub{margin:6px 0 0;color:var(--muted)}
 .langkah{margin:14px 0 4px;padding:0;list-style:none;display:grid;gap:6px;font-size:14.5px;color:var(--muted)}
 .langkah li{display:flex;gap:9px;align-items:flex-start}.langkah b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--pilih);color:var(--navy-tx);font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
 fieldset{border:0;margin:18px 0 0;padding:0;min-width:0}legend,label.l{display:block;font-weight:700;font-size:15px;margin:0 0 6px;padding:0}
@@ -280,7 +284,7 @@ textarea{min-height:76px;resize:vertical}input:focus,textarea:focus{border-color
 .cek label{white-space:nowrap}.cek input{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:#0A2472}.cek label:has(input:checked){border-color:#3D5BD9;background:var(--pilih)}
 .rp{position:relative}.rp span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}.rp input{padding-left:42px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.kirim{width:100%;min-height:52px;margin-top:20px;border:0;border-radius:14px;background:var(--navy);color:#fff;font:700 17px 'Barlow',system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.kirim{width:100%;min-height:52px;margin-top:20px;border:0;border-radius:14px;background:var(--navy);color:#fff;font:700 19px 'Barlow Condensed','Barlow',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 html .kirim:disabled{opacity:.6}
 .err{margin:12px 0 0;color:var(--red);font-weight:700;font-size:15px}
 .priv{margin:12px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
@@ -288,7 +292,7 @@ html .kirim:disabled{opacity:.6}
 .ok-ic{width:56px;height:56px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 0 12px}
 .kode{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:8px;background:var(--soft);font-weight:700;letter-spacing:.06em}
 .kat{display:block;text-align:center;margin:18px 0 8px;color:var(--muted);font-size:14px}.kat a{color:inherit;font-weight:700}
-@media(max-width:360px){.dua{grid-template-columns:1fr}h1{font-size:22px}}
+@media(max-width:360px){.dua{grid-template-columns:1fr}h1{font-size:25px}}
 </style></head><body>
 <header class="top"><img src="/img/logo-lb.png" alt=""><div><b>${esc(nama)}</b><small>${L('Jual laptop kamu ke kami', 'Sell your laptop to us')}</small></div><a class="bhs" href="?lang=${en ? 'id' : 'en'}" aria-label="${en ? 'Ganti ke Bahasa Indonesia' : 'Switch to English'}">${en ? 'ID' : 'EN'}</a></header>
 <main><div class="kartu" id="kartu">

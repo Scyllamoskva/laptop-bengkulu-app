@@ -158,7 +158,7 @@
     toggleGaransiFields();
     renderSpecEditor();
     updateThumb();
-    F.deskripsi.placeholder = 'kosong = otomatis: ' + (Poster.autoTagline(state) || 'kalimat dari seri + RAM/SSD');
+    updDeskHint(); mintaDeskAI();
     const chip = $('#editingChip');
     if (state.editingId && App.Stok.get(state.editingId)) { chip.hidden = false; chip.textContent = 'Mengedit stok'; }
     else { chip.hidden = true; state.editingId = null; }
@@ -205,8 +205,39 @@
   bind(F.nama, 'nama');
   bind(F.kondisi, 'kondisi');
   bind(F.deskripsi, 'deskripsi');
-  const updDeskHint = () => { F.deskripsi.placeholder = 'kosong = otomatis: ' + (Poster.autoTagline(state) || 'kalimat dari seri + RAM/SSD'); };
+  // ---------- kalimat keunggulan dari AI (kotak deskripsi dikosongkan) ----------
+  function deskKosong() { return !String(state.deskripsi || '').trim(); }
+  function updDeskHint() {
+    const T = window.TaglineAI, ai = T && T.get(state);
+    if (ai) F.deskripsi.placeholder = 'kosong = kalimat AI: ' + ai;
+    else if (T && T.sibuk(state)) F.deskripsi.placeholder = 'kosong = otomatis (lagi minta kalimat ke AI…)';
+    else F.deskripsi.placeholder = 'kosong = otomatis: ' + (Poster.autoTagline(state) || 'kalimat dari seri + RAM/SSD');
+    const btn = $('#btnDeskAI');
+    btn.hidden = !(T && App.AIKeys.any() && deskKosong() && T.kunci(state));
+    btn.disabled = !!(T && T.sibuk(state));
+  }
+  /** kotak kosong + ada API Key → minta kalimat AI buat tipe ini (diam-diam, sekali per tipe) */
+  function mintaDeskAI() {
+    const T = window.TaglineAI;
+    if (!T || !deskKosong() || !App.AIKeys.any() || !T.kunci(state) || T.get(state)) return;
+    const k = T.kunci(state);
+    const p = T.pastikan(state); updDeskHint();
+    p.then(() => { if (T.kunci(state) === k) { updDeskHint(); if (deskKosong()) refresh(); } });
+  }
+  $('#btnDeskAI').addEventListener('click', () => {
+    const T = window.TaglineAI; if (!T) return;
+    const k = T.kunci(state), sebelum = T.get(state);
+    const p = T.lain(state); updDeskHint();
+    p.then((t) => {
+      if (T.kunci(state) !== k) return;
+      updDeskHint();
+      if (t && t !== sebelum) { if (deskKosong()) refresh(); }
+      else toast('AI lagi gak bisa bikin kalimat baru. Coba lagi nanti, atau tulis sendiri.');
+    });
+  });
   F.nama.addEventListener('input', updDeskHint);
+  F.nama.addEventListener('change', mintaDeskAI);
+  F.deskripsi.addEventListener('input', () => { updDeskHint(); if (deskKosong()) mintaDeskAI(); });
   bind(F.part, 'part');
   F.warna.addEventListener('change', () => { state.warnaJudul = F.warna.value; refresh(); });
   F.status.addEventListener('change', () => { state.status = F.status.value; refresh(); });

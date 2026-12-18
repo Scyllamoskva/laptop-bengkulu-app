@@ -212,11 +212,12 @@
     const out = kap ? `${head}, ${kap} ${tail}` : `${head}, ${tail}`;
     return out.split(/\s+/).slice(0, 12).join(' ');
   }
-  /** deskripsi kapsul: manual bila ada (selain kata "second/2nd/bekas" saja), selain itu kalimat otomatis */
+  /** deskripsi kapsul: manual bila ada (selain kata "second/2nd/bekas" saja), lalu kalimat AI per tipe laptop, terakhir kalimat otomatis */
   function captionOf(s) {
     const d = String(s.deskripsi || '').trim();
     if (d && !/^(\(?\s*(second|2nd|seken|bekas)\s*\)?[.!]?)$/i.test(d)) return d;
-    return autoTagline(s);
+    const ai = window.TaglineAI && TaglineAI.get(s);
+    return ai || autoTagline(s);
   }
 
   /** pita skor performa (opsional per unit): "PERFORMA 7/10 • Kerja & Multitasking" */

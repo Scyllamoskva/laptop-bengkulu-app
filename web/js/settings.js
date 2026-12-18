@@ -21,6 +21,30 @@
   document.querySelectorAll('#fzSeg button').forEach((b) => b.addEventListener('click', () => { Theme.setFz(b.dataset.fz); toast('Ukuran huruf: ' + b.textContent); }));
   document.addEventListener('fzchange', syncFz);
   syncFz();
+  const syncFont = () => {
+    document.querySelectorAll('#fontSeg button').forEach((b) => b.classList.toggle('active', b.dataset.font === Theme.font));
+    const nama = Theme.fontSendiri, pil = document.getElementById('fsPilih');
+    if (!pil) return;
+    pil.hidden = !nama; document.getElementById('fsHapus').hidden = !nama;
+    pil.classList.toggle('active', !!nama && Theme.font === 'sendiri');
+    if (nama) { document.getElementById('fsNama').textContent = nama; pil.querySelector('.fs-aa').style.fontFamily = "'" + Theme.familySendiri + "', 'Barlow', sans-serif"; document.getElementById('fsNama').style.fontFamily = pil.querySelector('.fs-aa').style.fontFamily; }
+    document.getElementById('fsPasangTx').textContent = nama ? '🔤 Ganti font' : '🔤 Pasang font sendiri';
+  };
+  document.getElementById('fsPilih')?.addEventListener('click', () => { Theme.setFont('sendiri'); toast('Jenis huruf: ' + (Theme.fontSendiri || '')); });
+  document.getElementById('fontFile')?.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const r = await Theme.pasangFont(f);
+    if (r.ok) toast('Font ' + r.nama + ' dipasang'); else toast(r.pesan);
+    syncFont();
+  });
+  document.getElementById('fsHapus')?.addEventListener('click', () => {
+    if (!confirm('Hapus font ' + (Theme.fontSendiri || '') + ' dari HP ini? Kalau lagi dipakai, tampilan balik ke Barlow.')) return;
+    Theme.hapusFontSendiri(); toast('Font sendiri dihapus'); syncFont();
+  });
+  document.querySelectorAll('#fontSeg button').forEach((b) => b.addEventListener('click', () => { Theme.setFont(b.dataset.font); toast('Jenis huruf: ' + b.textContent); }));
+  document.addEventListener('fontchange', syncFont);
+  syncFont();
 
   // ---------- tab Opsi: satu bagian terbuka sekaligus (biar gak panjang), bagian terakhir diingat ----------
   const OPSI_KEY = 'lb_opsi_buka';

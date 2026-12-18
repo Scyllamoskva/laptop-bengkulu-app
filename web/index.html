@@ -300,7 +300,7 @@
           </div>
         </div>
 
-        <label>Deskripsi Keunggulan (kapsul biru)</label>
+        <div class="desk-lbl"><label for="fDeskripsi">Deskripsi Keunggulan (kapsul biru)</label><button type="button" class="desk-ai" id="btnDeskAI" hidden>✨ Kalimat lain</button></div>
         <textarea id="fDeskripsi" rows="2" placeholder="kosong = kalimat otomatis dari seri + RAM/SSD"></textarea>
 
         <label>Foto Laptop</label>
@@ -726,7 +726,20 @@
           <button type="button" data-fz="besar">Besar</button>
           <button type="button" data-fz="jumbo">Sangat Besar</button>
         </div>
-        <p class="hint">Cuma buat tampilan aplikasi. Poster, nota, dan RAB yang dikirim tetap terang dan ukurannya tetap.</p>
+        <label class="fz-lbl">Jenis huruf aplikasi</label>
+        <div class="seg font-seg" id="fontSeg">
+          <button type="button" data-font="barlow" style="font-family:'Barlow',sans-serif">Barlow</button>
+          <button type="button" data-font="condensed" style="font-family:'Barlow Condensed',sans-serif">Condensed</button>
+          <button type="button" data-font="oswald" style="font-family:'Oswald',sans-serif">Oswald</button>
+          <button type="button" data-font="sistem" style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">Bawaan HP</button>
+        </div>
+        <div class="font-sendiri" id="fontSendiri">
+          <button type="button" class="fs-pilih" id="fsPilih" data-font="sendiri" hidden><span class="fs-aa">Aa</span><span class="fs-tx"><b id="fsNama">Font sendiri</b><small>Font yang kamu pasang</small></span></button>
+          <label class="btn ghost small file-btn fs-pasang" id="fsPasang"><span id="fsPasangTx">🔤 Pasang font sendiri</span><input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/octet-stream" hidden></label>
+          <button type="button" class="btn ghost small fs-hapus" id="fsHapus" hidden>Hapus</button>
+        </div>
+        <p class="hint" id="fsHint">Bebas pakai font apa aja: download file .ttf atau .otf (misalnya dari Google Fonts), lalu pasang di sini. Kalau masih .zip, ekstrak dulu.</p>
+        <p class="hint">Cuma buat tampilan aplikasi. Poster, nota, dan RAB yang dikirim tetap terang, huruf dan ukurannya tetap.</p>
         <label class="switch-row"><span><b>Geser layar untuk pindah menu</b><small>Usap kiri/kanan di layar untuk pindah Poster, Stok, CCTV, Nota, Opsi (perangkat ini saja)</small></span>
           <input type="checkbox" id="setGeserTab" class="tgl" checked></label>
       </details>

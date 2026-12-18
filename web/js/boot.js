@@ -1,6 +1,6 @@
 /* Urutan start aplikasi: buka database IndexedDB dulu, baru muat modul-modul aplikasi. */
 (function () {
-  const SCRIPTS = ['js/poster-fx.js', 'js/poster.js', 'js/app.js', 'js/i18n-en.js', 'js/i18n.js', 'js/ikon.js', 'js/common.js', 'js/kontak.js', 'js/imgsearch.js', 'js/stok-bos.js', 'js/hapus-bg.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/stok-plus.js', 'js/promo.js', 'js/tab-cctv.js', 'js/ttd.js', 'js/tab-nota.js', 'js/settings.js', 'js/sync.js', 'js/auth.js', 'js/pengaman.js', 'js/cari.js', 'js/bantu.js', 'js/brosur.js', 'js/katalog.js', 'js/tawaran.js', 'js/balas.js', 'js/tukar.js'];
+  const SCRIPTS = ['js/poster-fx.js', 'js/poster.js', 'js/app.js', 'js/i18n-en.js', 'js/i18n.js', 'js/ikon.js', 'js/common.js', 'js/tagline-ai.js', 'js/kontak.js', 'js/imgsearch.js', 'js/stok-bos.js', 'js/hapus-bg.js', 'js/tab-poster.js', 'js/tab-stok.js', 'js/stok-plus.js', 'js/promo.js', 'js/tab-cctv.js', 'js/ttd.js', 'js/tab-nota.js', 'js/settings.js', 'js/sync.js', 'js/auth.js', 'js/pengaman.js', 'js/cari.js', 'js/bantu.js', 'js/brosur.js', 'js/katalog.js', 'js/tawaran.js', 'js/balas.js', 'js/tukar.js'];
   function load(src) {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
