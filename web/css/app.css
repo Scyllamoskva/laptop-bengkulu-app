@@ -1750,15 +1750,53 @@ html .rw-aksi .btn.danger, html[data-theme=dark] .rw-aksi .btn.danger { backgrou
 html[data-theme=dark] .rw-aksi .btn.danger { color: #FCA5B4; box-shadow: inset 0 0 0 1.5px rgba(252,165,180,.4); }
 /* nota VOID cuma punya tombol Buka: ukuran biasa, gak selebar kartu */
 .riwayat-item.void .rw-aksi .btn { flex: 0 0 auto; min-width: 110px; }
-/* 6 mode poster: di HP jadi 3 kolom x 2 baris, ikon di samping teks */
-@media (max-width: 640px) {
-  .pm-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .pm-seg button { flex-direction: row; gap: 6px; min-height: 42px; padding: 6px 4px; font-size: min(calc(13px * var(--fz, 1)), 14.5px); }
-  .pm-seg button svg, .pm-seg button .i { width: 18px; height: 18px; flex: 0 0 auto; }
-}
 /* Ringkasan Keuangan: pilihan bulan & tahun turun ke bawah judul di HP, biar judul gak kepotong jadi 2 baris */
 @media (max-width: 480px) {
   #finCard .form-head { flex-wrap: wrap; }
   #finCard .fin-filter { flex: 1 1 100%; }
   #finCard .fin-filter select { flex: 1 1 0; min-width: 0; min-height: 40px; }
 }
+
+/* ===== 1.36.0: foto lebih lega, mode poster ikon, tombol modal ringkas, cap toko di nota, Opsi lebih pendek ===== */
+/* Foto Laptop: preview selebar kartu, 4 tombol kecil sebaris di bawahnya */
+.foto-pick .thumb { width: 100%; aspect-ratio: 4 / 3; max-height: 300px; border-radius: 12px; border: 1.5px dashed var(--line); background: #F5F7FC center/contain no-repeat; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: calc(14px * var(--fz, 1)); cursor: pointer; }
+.foto-pick .thumb span { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.foto-pick .thumb small { font-weight: 500; font-size: calc(12px * var(--fz, 1)); opacity: .85; }
+.foto-pick .thumb.ada { border-style: solid; cursor: default; }
+html[data-theme=dark] .foto-pick .thumb { background-color: #273449; }
+.foto-tools { margin-top: 8px; }
+.foto-tools .qb { min-height: 50px; font-size: min(calc(11.5px * var(--fz, 1)), 13px); }
+.form .foto-tools label.qb { display: flex; margin: 0; font-size: min(calc(11.5px * var(--fz, 1)), 13px); font-weight: 700; color: var(--ink); cursor: pointer; }
+html[data-theme=dark] .form .foto-tools label.qb { color: #E2E8F0; }
+.foto-tools .qb:disabled { opacity: .45; cursor: default; }
+/* Mode poster: 6 ikon sebaris, nama mode tampil di petunjuk bawahnya */
+#posterMode.pm-seg { display: flex; gap: 4px; }
+#posterMode.pm-seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 0; flex-direction: row; gap: 0; }
+#posterMode.pm-seg button svg, #posterMode.pm-seg button .i { width: 22px; height: 22px; margin: 0; flex: 0 0 auto; }
+#posterMode .pm-tx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#posterMode button.active { color: #1D4ED8; }
+html[data-theme=dark] #posterMode button.active { color: #93C5FD; }
+.pm-hint b { color: var(--ink); }
+html[data-theme=dark] .pm-hint b { color: #E2E8F0; }
+/* CCTV: tombol modal jadi ikon di ujung baris RAB / Database */
+.cctv-top { display: flex; gap: 6px; align-items: stretch; margin-bottom: 10px; }
+.cctv-top .seg { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.cctv-top .seg button { padding-left: 4px; padding-right: 4px; line-height: 1.15; }
+.btn-eye.ico { flex: 0 0 46px; width: 46px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 0; background: #DCE3F4; color: var(--ink); cursor: pointer; }
+.btn-eye.ico svg.i { width: 22px; height: 22px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme=dark] .btn-eye.ico { background: #1E293B; color: #E2E8F0; }
+/* Nota: cap toko (gambar stempel tinta) menimpa kolom tanda tangan */
+.nota .sign .sg { position: relative; }
+.nota .sign .cap-lb { position: absolute; width: 112px; height: 112px; left: 50%; top: 12px; margin-left: -70px; pointer-events: none; z-index: 1; }
+.nota .sign.ber-cap { margin-bottom: 16px; }
+.nota .sign.ber-cap .sp { height: 78px; }
+.ttd-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: -2px 0 10px; }
+.ttd-row .ttd-link { margin: 0; }
+.ttd-row .cap-chk { white-space: nowrap; font-size: 13px !important; font-weight: 700; color: var(--navy, #0A2472); }
+html[data-theme=dark] .ttd-row .cap-chk { color: #9DB4FF; }
+.ttd-row .cap-chk[hidden] { display: none !important; }
+/* Opsi: baris judul lebih rapat, jarak antar bagian lebih kecil */
+#tab-setelan details.opsi-g { margin-bottom: 8px; scroll-margin-top: 76px; }
+#tab-setelan details.opsi-g > summary { padding: 11px 0; }
+#tab-setelan .opsi-grp { margin: 14px 4px 6px; }
+#tab-setelan .opsi-tip { margin-bottom: 4px; }

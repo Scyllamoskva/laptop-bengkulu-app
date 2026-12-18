@@ -41,14 +41,14 @@
     <section class="tab active dk-split" id="tab-poster">
       <div class="dk-left">
       <div class="seg pm-seg" id="posterMode">
-        <button type="button" class="active" data-mode="satuan" aria-label="Poster 1 unit">🖼️ Satuan</button>
-        <button type="button" data-mode="grid" aria-label="Katalog beberapa unit dalam 1 gambar">🗂️ Katalog</button>
-        <button type="button" data-mode="batch" aria-label="Banyak poster satuan sekaligus">📚 Sekaligus</button>
-        <button type="button" data-mode="banding" aria-label="Bandingkan 2 unit">⚖️ Banding</button>
-        <button type="button" data-mode="testi" aria-label="Poster testimoni pelanggan">⭐ Testimoni</button>
-        <button type="button" data-mode="servis" aria-label="Poster servis: hasil servis atau daftar harga">🛠️ Servis</button>
+        <button type="button" class="active" data-mode="satuan" aria-label="Poster 1 unit" title="Satuan">🖼️ <span class="pm-tx">Satuan</span></button>
+        <button type="button" data-mode="grid" aria-label="Katalog beberapa unit dalam 1 gambar" title="Katalog">🗂️ <span class="pm-tx">Katalog</span></button>
+        <button type="button" data-mode="batch" aria-label="Banyak poster satuan sekaligus" title="Sekaligus">📚 <span class="pm-tx">Sekaligus</span></button>
+        <button type="button" data-mode="banding" aria-label="Bandingkan 2 unit" title="Banding">⚖️ <span class="pm-tx">Banding</span></button>
+        <button type="button" data-mode="testi" aria-label="Poster testimoni pelanggan" title="Testimoni">⭐ <span class="pm-tx">Testimoni</span></button>
+        <button type="button" data-mode="servis" aria-label="Poster servis: hasil servis atau daftar harga" title="Servis">🛠️ <span class="pm-tx">Servis</span></button>
       </div>
-      <p class="pm-hint" id="pmHint"><span id="pmHintTx">1 poster untuk 1 laptop.</span> <button type="button" class="tanya" data-tanya="poster" aria-label="Penjelasan mode poster">?</button></p>
+      <p class="pm-hint" id="pmHint"><span id="pmHintTx"><b>Satuan</b>: 1 poster untuk 1 laptop.</span> <button type="button" class="tanya" data-tanya="poster" aria-label="Penjelasan mode poster">?</button></p>
       <div class="card hari-ini" id="hariIni" hidden></div>
       <div class="card preview-card">
         <div class="preview-wrap" id="previewWrap">
@@ -304,15 +304,13 @@
         <textarea id="fDeskripsi" rows="2" placeholder="kosong = kalimat otomatis dari seri + RAM/SSD"></textarea>
 
         <label>Foto Laptop</label>
-        <div class="photo-pick">
-          <div class="thumb" id="photoThumb"><span>Belum ada foto</span></div>
-          <div class="photo-btns">
-            <label class="btn navy file-btn">📷 Pilih Foto
-              <input id="fFoto" type="file" accept="image/*" hidden>
-            </label>
-            <button class="btn ghost" id="btnCariFoto" type="button">🔎 Cari Foto Produk</button>
-            <button class="btn ghost" id="btnHapusBg" type="button">✂️ Hapus Background</button>
-            <button class="btn ghost" id="btnHapusFoto" type="button">Hapus Foto</button>
+        <div class="foto-pick">
+          <div class="thumb" id="photoThumb" role="button" tabindex="0" aria-label="Pilih foto laptop"><span>Belum ada foto<small>Ketuk untuk pilih foto</small></span></div>
+          <div class="quick-row foto-tools">
+            <label class="qb" title="Pilih foto dari galeri atau kamera"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Pilih Foto</span><input id="fFoto" type="file" accept="image/*" hidden></label>
+            <button class="qb" id="btnCariFoto" type="button" title="Cari foto produk di internet"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Cari Foto</span></button>
+            <button class="qb" id="btnHapusBg" type="button" title="Hapus background foto"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span>Hapus BG</span></button>
+            <button class="qb" id="btnHapusFoto" type="button" title="Hapus foto"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus</span></button>
           </div>
         </div>
         <p class="ref-note" id="fRefNote" hidden>📌 Foto referensi dari internet. Ganti dengan foto unit asli bila sudah ada (catatan ini tidak tampil di poster).</p>
@@ -458,11 +456,13 @@
 
     <!-- ======================= TAB CCTV ======================= -->
     <section class="tab" id="tab-cctv">
+      <div class="cctv-top">
       <div class="seg" id="cctvMode">
         <button type="button" class="active" data-mode="rab">Kalkulator RAB</button>
         <button type="button" data-mode="db">Database Produk</button>
       </div>
-      <div class="eye-row"><button class="btn ghost small btn-eye" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Modal Tampil</button></div>
+      <button class="btn-eye ico" type="button" aria-label="Modal tampil" title="Modal tampil"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
 
       <!-- ---------- KALKULATOR RAB ---------- -->
       <div id="cctvRab" class="dk-split">
@@ -644,7 +644,7 @@
       </div>
       <div class="dk-right dk-sticky">
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
-      <button type="button" class="ttd-link" id="nTtd" hidden>✍️ Pasang tanda tangan lu di nota</button>
+      <div class="ttd-row"><button type="button" class="ttd-link" id="nTtd" hidden>✍️ Pasang tanda tangan lu di nota</button><label class="check cap-chk" id="nCapRow" hidden><input type="checkbox" id="nCap"> Cap toko</label></div>
       <div class="action-row">
         <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
         <button class="btn green" id="nKirimWa">Kirim ke WA</button>
@@ -691,7 +691,7 @@
 
     <!-- ======================= PENGATURAN ======================= -->
     <section class="tab" id="tab-setelan">
-      <p class="hint opsi-tip">Ketuk judul untuk membuka atau menutup bagian.</p>
+      <p class="hint opsi-tip">Ketuk judul untuk buka. Bagian lain otomatis ketutup biar gak panjang.</p>
 
       <h4 class="opsi-grp pos-ok">Pemakaian</h4>
       <details class="card form opsi-g pos-ok" data-o="mode" id="modeCard">
@@ -711,7 +711,6 @@
           <button type="button" data-t="dark">🌙 Gelap</button>
           <button type="button" data-t="system">📱 Ikuti HP</button>
         </div>
-        <p class="hint">Poster, nota, dan RAB tetap berlatar terang agar gambar/PDF yang dikirim ke pembeli selalu bersih.</p>
         <label class="fz-lbl">Ukuran huruf aplikasi</label>
         <div class="seg" id="fzSeg">
           <button type="button" data-fz="kecil">Kecil</button>
@@ -719,7 +718,7 @@
           <button type="button" data-fz="besar">Besar</button>
           <button type="button" data-fz="jumbo">Sangat Besar</button>
         </div>
-        <p class="hint">Hanya tulisan di aplikasi. Poster, nota, dan RAB yang dikirim tetap ukuran aslinya.</p>
+        <p class="hint">Cuma buat tampilan aplikasi. Poster, nota, dan RAB yang dikirim tetap terang dan ukurannya tetap.</p>
         <label class="switch-row"><span><b>Geser layar untuk pindah menu</b><small>Usap kiri/kanan di layar untuk pindah Poster, Stok, CCTV, Nota, Opsi (perangkat ini saja)</small></span>
           <input type="checkbox" id="setGeserTab" class="tgl" checked></label>
       </details>
@@ -771,7 +770,7 @@
       </details>
 
       <h4 class="opsi-grp pos-ok">Data &amp; Sinkron</h4>
-      <details class="card form opsi-g" data-o="simpan" open>
+      <details class="card form opsi-g" data-o="simpan">
         <summary><h3>💾 Penyimpanan Data di HP</h3><span class="chev" aria-hidden="true">›</span></summary>
         <div id="storageInfo" class="storage-info">Menghitung...</div>
         <p class="hint">Semua data (akun, stok + foto, database CCTV, nota, API Key, pengaturan) tersimpan 100% offline di perangkat ini (IndexedDB). Foto dikompres otomatis ke WebP. Export Backup berisi semua data toko + foto, <b>tanpa</b> akun login & API Key. Rutin backup agar data aman jika HP hilang/rusak.</p>
@@ -853,10 +852,15 @@
       <details class="card form opsi-g" data-o="ai">
         <summary><h3>🤖 Impor via Foto (AI)</h3><span class="chev" aria-hidden="true">›</span></summary>
         <p class="tanya-row"><button type="button" class="linkbtn" data-tanya="ai">❓ Ini buat apa?</button></p>
-        <p class="hint">Urutan otomatis: <b>Gemini</b> dulu, jika gagal/kuota habis lanjut ke <b>Groq</b>. Kunci hanya disimpan di HP ini, terpisah dari data toko, dan <b>tidak pernah ikut</b> file Export Backup.</p>
-        <label>Gemini API Key (utama)</label>
+        <label>AI yang dipakai duluan</label>
+        <div class="seg" id="aiUtama">
+          <button type="button" data-ai="gemini">Gemini</button>
+          <button type="button" data-ai="groq">Groq</button>
+        </div>
+        <p class="hint" id="aiUtamaInfo">Kalau AI pertama gagal atau kuotanya habis, otomatis pindah ke yang satunya. Kunci hanya disimpan di HP ini, terpisah dari data toko, dan <b>tidak pernah ikut</b> file Export Backup.</p>
+        <label>Gemini API Key</label>
         <div class="key-row"><input id="keyGemini" type="password" placeholder="AQ.... atau AIza..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGemini"></span></div>
-        <label>Groq API Key (cadangan)</label>
+        <label>Groq API Key</label>
         <div class="key-row"><input id="keyGroq" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false"><span class="key-st" id="stGroq"></span></div>
         <label>Model Vision Groq</label>
         <input id="groqModel" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
