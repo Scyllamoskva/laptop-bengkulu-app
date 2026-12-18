@@ -63,6 +63,12 @@
     coding: 'enak buat multitasking Office, Canva dan coding', kantor: 'lancar buat Word, Excel, Zoom dan YouTube',
     sekolah: 'cukup buat ngetik tugas, browsing dan video call', harian: 'cukup buat browsing, YouTube dan ngetik ringan',
   };
+  const BISA_EN = {
+    gaming: 'runs games, video editing and heavy work smoothly', desain: 'runs Photoshop, photo and light video editing, plus heavy multitasking smoothly',
+    coding: 'handles Office, Canva multitasking and coding well', kantor: 'runs Word, Excel, Zoom and YouTube smoothly',
+    sekolah: 'is enough for typing assignments, browsing and video calls', harian: 'is enough for browsing, YouTube and light typing',
+  };
+  const KURANG_EN = { desain: 'heavy games', coding: 'heavy design work or games', kantor: 'heavy design work or games', sekolah: 'heavy multitasking, design or games', harian: 'heavy work and multitasking' };
   const KURANG = { desain: 'game berat', coding: 'desain berat atau game', kantor: 'desain berat atau game', sekolah: 'multitasking berat, desain atau game', harian: 'kerja berat dan multitasking' };
   function cpuNama(it) {
     const raw = App.specVal(it, 'prosesor') || it.nama || '';
@@ -95,7 +101,10 @@
     const bagian = [cpuNama(it), ram ? 'RAM ' + (ram >= 1024 ? ram / 1024 + 'TB' : ram + 'GB') : '', ssd ? 'SSD' : ''].filter(Boolean).join(' + ');
     let tx = (bagian ? bagian + ', ' : 'Spek ini ') + BISA[top] + '.';
     if (KURANG[top]) tx += ' Kurang pas buat ' + KURANG[top] + '.';
-    return { keys, tx };
+    // versi English buat katalog mode EN
+    let txEn = (bagian ? bagian + ' ' : 'These specs ') + BISA_EN[top] + '.';
+    if (KURANG_EN[top]) txEn += ' Not ideal for ' + KURANG_EN[top] + '.';
+    return { keys, tx, txEn };
   }
 
   // ---------- ulasan unit: draf ditulis AI, tampil di katalog hanya setelah disetujui ----------
@@ -226,7 +235,7 @@ Kembalikan HANYA JSON array tanpa penjelasan: [{"kode":"kode unit persis seperti
       if (st === 'sold') { u.soldAt = new Date(it.terjualAt).toISOString(); u.mirip = mirip(it, ready); }
       else {
         const c = cocokBuat(it);
-        if (c) { u.cocok = c.keys; u.cocokTx = c.tx; }
+        if (c) { u.cocok = c.keys; u.cocokTx = c.tx; u.cocokTxEn = c.txEn; }
         if (ulasanStatus(it) === 'ok') u.ulasan = String(it.ulasan).trim();
         const masuk = it.tglMasuk || (it.created ? tglWIB(Number(it.created)) : '');
         if (/^\d{4}-\d{2}-\d{2}$/.test(masuk)) u.masuk = masuk;

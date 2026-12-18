@@ -1800,3 +1800,58 @@ html[data-theme=dark] .ttd-row .cap-chk { color: #9DB4FF; }
 #tab-setelan details.opsi-g > summary { padding: 11px 0; }
 #tab-setelan .opsi-grp { margin: 14px 4px 6px; }
 #tab-setelan .opsi-tip { margin-bottom: 4px; }
+
+/* 1.37.0: tanda tangan pembeli / pelanggan per nota */
+.ttd-pb-btn { display: block; width: 100%; margin: 0 0 8px; min-height: 44px; font-weight: 700; }
+.ttd-pb-btn[hidden] { display: none; }
+.ttd-pb-btn.sudah { color: #15803D; border-color: #86EFAC; }
+html[data-theme=dark] .ttd-pb-btn.sudah { color: #86EFAC; border-color: #166534; }
+.nota .sign .sp .ttd-pb { max-height: 64px; max-width: 160px; }
+
+/* 1.38.0: bahasa nota */
+.nota-bhs { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.nota-bhs > span { white-space: nowrap; font-weight: 700; font-size: calc(14px * var(--fz, 1)); color: var(--muted); }
+
+/* ---------- penawaran jual laptop (1.38.0) ---------- */
+.tj-banner { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 11px 14px; border: 1.5px solid #F5C542; border-radius: 14px; background: #FFF8E1; color: #7A5300; font: inherit; font-weight: 700; font-size: calc(14.5px * var(--fz, 1)); text-align: left; cursor: pointer; }
+.tj-banner[hidden] { display: none; }
+.tj-bn-ic { font-size: 20px; flex: none; }
+.tj-bn-t { flex: 1; min-width: 0; }
+.tj-bn-c { flex: none; font-size: 22px; line-height: 1; }
+html[data-theme=dark] .tj-banner { background: #3A2E0B; border-color: #8A6A12; color: #FDE68A; }
+.tj-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.tj-head .chips { margin: 0; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.tj-head .chips::-webkit-scrollbar { display: none; }
+.tj-head .chip-btn { flex: none; white-space: nowrap; }
+.tj-head #twCek { flex: none; white-space: nowrap; }
+.tj-list { display: flex; flex-direction: column; gap: 10px; }
+.tj-it { border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 12px; background: var(--card, #fff); min-width: 0; }
+.tj-it.st-batal { opacity: .65; }
+.tj-top { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
+.tj-nm { font-size: calc(15.5px * var(--fz, 1)); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.tj-st { flex: none; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #FEF3C7; color: #92400E; }
+.st-ditawar .tj-st { background: #DBEAFE; color: #1E40AF; }
+.st-dibeli .tj-st { background: #DCFCE7; color: #166534; }
+.st-batal .tj-st { background: rgba(120,130,150,.2); color: var(--muted); }
+html[data-theme=dark] .tj-st { background: #4A3A0E; color: #FDE68A; }
+html[data-theme=dark] .st-ditawar .tj-st { background: #1E3A8A; color: #DBEAFE; }
+html[data-theme=dark] .st-dibeli .tj-st { background: #14532D; color: #DCFCE7; }
+.tj-sp { margin-top: 2px; font-size: calc(13.5px * var(--fz, 1)); color: var(--muted); overflow-wrap: anywhere; }
+.tj-ds { margin-top: 4px; font-size: calc(13.5px * var(--fz, 1)); overflow-wrap: anywhere; }
+.tj-minus { color: #B45309; }
+html[data-theme=dark] .tj-minus { color: #FBBF24; }
+.tj-hg { margin-top: 6px; font-size: calc(14.5px * var(--fz, 1)); }
+.tj-pj { margin-top: 2px; font-size: calc(12.5px * var(--fz, 1)); color: var(--muted); overflow-wrap: anywhere; }
+.tj-seg { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 9px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tj-seg button { border: 0; background: transparent; padding: 7px 2px; font: inherit; font-size: calc(12.5px * var(--fz, 1)); font-weight: 700; color: var(--muted); cursor: pointer; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-seg button + button { border-left: 1px solid var(--line); }
+.tj-seg button.on { background: var(--navy, #0A2472); color: #fff; }
+html[data-theme=dark] .tj-seg button.on { background: #3D5BD9; }
+.form .tj-tw { display: block; margin: 8px 0 0; font-size: calc(13.5px * var(--fz, 1)); font-weight: 600; }
+.form .tj-tw input { display: block; width: 100%; margin: 4px 0 0; }
+.tj-bt { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.tj-bt .btn { flex: 1 1 auto; }
+.tj-bt .tj-del { flex: 0 0 auto; min-width: 44px; }
+.tj-kosong { text-align: center; padding: 14px 6px; }
+.tj-link { margin-top: 12px; }
+.tj-url { overflow-wrap: anywhere; }

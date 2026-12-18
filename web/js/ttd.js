@@ -13,7 +13,7 @@
   const html = () => { const s = aktif(); return s ? `<img class="ttd" src="${s}" alt="Tanda tangan">` : ''; };
 
   /** potong ke area bertinta + sedikit jarak; null kalau kosong */
-  function potong(cv) {
+  function potong(cv, mw, mh) {
     const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     let d; try { d = ctx.getImageData(0, 0, W, H).data; } catch (e) { return null; }
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -22,7 +22,7 @@
     }
     if (x1 < 0) return null;
     const p = 6; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 600 / w, 240 / h);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, (mw || 600) / w, (mh || 240) / h);
     const out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(w * k)); out.height = Math.max(1, Math.round(h * k));
     out.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, out.width, out.height);
@@ -49,6 +49,27 @@
     ctx.putImageData(id, 0, 0);
   }
 
+  /** kanvas jadi tempat coret pakai jari/stylus; balikin { ulang, ada } */
+  function pasangPad(cv, tinta) {
+    const ctx = cv.getContext('2d');
+    let coret = false, ada = false, lx = 0, ly = 0;
+    const titik = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * (cv.width / (r.width || cv.width)), (e.clientY - r.top) * (cv.height / (r.height || cv.height))]; };
+    const pena = () => { ctx.strokeStyle = tinta; ctx.fillStyle = tinta; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
+    cv.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); coret = true; ada = true;
+      try { cv.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ }
+      [lx, ly] = titik(e); pena(); ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!coret) return; e.preventDefault();
+      const [x, y] = titik(e); pena();
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(x, y); ctx.stroke(); lx = x; ly = y;
+    });
+    const stop = () => { coret = false; };
+    cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop); cv.addEventListener('pointerleave', stop);
+    return { ulang() { ctx.clearRect(0, 0, cv.width, cv.height); ada = false; }, ada: () => ada };
+  }
+
   function buka() {
     const t = get();
     App.sheet('Tanda tangan di nota', `
@@ -66,22 +87,10 @@
         <button type="button" class="btn navy" id="ttdOk">Simpan</button>
       </div>`, (root, close) => {
       const cv = root.querySelector('#ttdCv'), ctx = cv.getContext('2d');
-      let ada = false, coret = false, lx = 0, ly = 0;
-      const titik = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * (cv.width / (r.width || cv.width)), (e.clientY - r.top) * (cv.height / (r.height || cv.height))]; };
-      const pena = () => { ctx.strokeStyle = TINTA; ctx.fillStyle = TINTA; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
-      cv.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); coret = true; ada = true;
-        try { cv.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ }
-        [lx, ly] = titik(e); pena(); ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
-      });
-      cv.addEventListener('pointermove', (e) => {
-        if (!coret) return; e.preventDefault();
-        const [x, y] = titik(e); pena();
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(x, y); ctx.stroke(); lx = x; ly = y;
-      });
-      const stop = () => { coret = false; };
-      cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop); cv.addEventListener('pointerleave', stop);
-      root.querySelector('#ttdUlang').addEventListener('click', () => { ctx.clearRect(0, 0, cv.width, cv.height); ada = false; });
+      const pd = pasangPad(cv, TINTA);
+      let ada = false;
+      cv.addEventListener('pointerdown', () => { ada = true; });
+      root.querySelector('#ttdUlang').addEventListener('click', () => { pd.ulang(); ada = false; });
       root.querySelector('#ttdFoto').addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0]; if (!f) return;
         const url = URL.createObjectURL(f), img = new Image();
@@ -107,7 +116,46 @@
     });
   }
 
-  App.Ttd = { html, buka, aktif, KEY, dariFoto, potong };
+  App.Ttd = { html, buka, aktif, KEY, dariFoto, potong, pasangPad };
+
+  // ---------- Tanda tangan pembeli / pelanggan: per nota, digambar langsung di HP toko ----------
+  // Disimpan di nota itu sendiri (n.ttdPembeli), bukan di pengaturan. Tidak pernah ikut ke katalog/link status.
+  const TINTA_PB = '#1F2937';
+  const PNG_OK = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+  const pbValid = (s) => typeof s === 'string' && s.length < 400000 && PNG_OK.test(s);
+  /** <img> tanda tangan pembeli buat kolom kiri nota, atau '' */
+  const pbHtml = (s) => (pbValid(s) ? `<img class="ttd ttd-pb" src="${s}" alt="Tanda tangan">` : '');
+  /** buka kotak tanda tangan. siapa: 'Pembeli' | 'Pelanggan'. cb(dataURL | '') dipanggil saat Simpan/Hapus */
+  function mintaPembeli(siapa, sekarang, cb) {
+    const ada0 = pbValid(sekarang);
+    App.sheet(`Tanda tangan ${siapa.toLowerCase()}`, `
+      <p class="hint">Kasih HP-nya ke ${siapa.toLowerCase()}, minta tanda tangan di kotak pakai jari. Tanda tangan ini cuma buat nota ini.</p>
+      ${ada0 ? `<div class="ttd-skrg"><span class="muted">Sekarang:</span><img src="${sekarang}" alt="Tanda tangan sekarang"></div>` : ''}
+      <div class="ttd-pad no-tarik"><canvas id="pbCv" class="no-tarik" width="900" height="360"></canvas><span class="ttd-garis"></span></div>
+      <div class="action-row" style="margin-top:8px">
+        <button type="button" class="btn ghost small" id="pbUlang">↺ Ulang</button>
+        ${ada0 ? '<button type="button" class="btn ghost small" id="pbHapus" style="color:var(--red)">Hapus</button>' : ''}
+      </div>
+      <div class="action-row" style="margin-top:10px">
+        <button type="button" class="btn navy" id="pbOk">Simpan</button>
+      </div>`, (root, close) => {
+      const cv = root.querySelector('#pbCv');
+      const pd = pasangPad(cv, TINTA_PB);
+      root.querySelector('#pbUlang').addEventListener('click', () => pd.ulang());
+      const hapus = root.querySelector('#pbHapus');
+      if (hapus) hapus.addEventListener('click', () => {
+        if (!confirm(`Hapus tanda tangan ${siapa.toLowerCase()} dari nota ini?`)) return;
+        cb(''); close(); App.toast('Tanda tangan dihapus');
+      });
+      root.querySelector('#pbOk').addEventListener('click', () => {
+        if (!pd.ada()) { if (ada0) { close(); return; } App.toast('Kotaknya masih kosong'); return; }
+        const p = potong(cv, 480, 190);
+        if (!p) { App.toast('Kotaknya masih kosong'); return; }
+        cb(p); close(); App.toast(`Tanda tangan ${siapa.toLowerCase()} masuk nota`);
+      });
+    });
+  }
+  App.TtdPembeli = { html: pbHtml, valid: pbValid, minta: mintaPembeli };
 
   // ---------- Cap toko: logo LB dibuat seperti bekas stempel tinta (bukan logo ditempel) ----------
   // Digambar sekali ke kanvas: lingkaran ganda + tulisan melingkar + logo LB, semua pakai warna logo (biru & pink),

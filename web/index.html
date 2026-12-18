@@ -405,6 +405,7 @@
         </div>
         <div class="chips fchips" id="stokFChips" role="tablist" aria-label="Saring stok"></div>
       </div>
+      <button type="button" class="tj-banner pos-no" id="twBanner" hidden><span class="tj-bn-ic" aria-hidden="true">📥</span><span class="tj-bn-t">Penawaran jual laptop</span><span class="tj-bn-c" aria-hidden="true">›</span></button>
       <div class="card stok-head">
         <div class="stok-summary" id="stokSummary"></div>
         <div class="chips kat-chips" id="stokKat">
@@ -643,7 +644,9 @@
 
       </div>
       <div class="dk-right dk-sticky">
+      <div class="nota-bhs"><span>Bahasa nota</span><div class="seg mini" id="nBhs" role="group" aria-label="Bahasa nota"><button type="button" data-v="">Indonesia</button><button type="button" data-v="en">English</button></div></div>
       <div class="nota-preview-wrap"><div class="nota" id="notaPreview"></div></div>
+      <button type="button" class="btn ghost ttd-pb-btn" id="nTtdPb" hidden>✍️ Minta tanda tangan pembeli</button>
       <div class="ttd-row"><button type="button" class="ttd-link" id="nTtd" hidden>✍️ Pasang tanda tangan lu di nota</button><label class="check cap-chk" id="nCapRow" hidden><input type="checkbox" id="nCap"> Cap toko</label></div>
       <div class="action-row">
         <button class="btn navy" id="nSimpan">💾 Simpan Nota</button>
@@ -710,6 +713,11 @@
           <button type="button" data-t="light">☀️ Terang</button>
           <button type="button" data-t="dark">🌙 Gelap</button>
           <button type="button" data-t="system">📱 Ikuti HP</button>
+        </div>
+        <label class="fz-lbl">Bahasa aplikasi</label>
+        <div class="seg no-i18n" id="bhsSeg" role="group" aria-label="Bahasa aplikasi / App language">
+          <button type="button" data-b="">Indonesia</button>
+          <button type="button" data-b="en">English</button>
         </div>
         <label class="fz-lbl">Ukuran huruf aplikasi</label>
         <div class="seg" id="fzSeg">
@@ -818,6 +826,8 @@
         <p class="hint">Kunjungan, asal pengunjung (IG, TikTok, WA), unit paling sering dilihat, klik WhatsApp, kata yang dicari, dan yang dicari tapi stoknya kosong. Anonim, tanpa data pribadi pengunjung. <b>Link Siap Kirim</b> bikin link katalog yang langsung kesaring kebutuhan, budget, atau merek, buat dibales ke DM / WA.</p>
         <div class="action-row"><button class="btn navy" id="ktUlasan" type="button">✍️ Ulasan Unit (AI)</button><button class="btn ghost" id="ktTesti" type="button">⭐ Testimoni di Katalog</button></div>
         <p class="hint">Tiap unit otomatis dapet label <b>Cocok buat</b> (Kuliah, Kantor, Desain, dll.) dari speknya. Di sini AI bikinin draf penjelasan unit, lu cek dan setujui dulu sebelum tampil. <span id="ktUlasInfo"></span></p>
+        <div class="action-row"><button class="btn navy" id="twBuka" type="button">📥 Penawaran Jual Laptop</button><button class="btn ghost" id="twSalin" type="button">🔗 Salin Link Form Jual</button></div>
+        <p class="hint">Orang yang mau jual laptopnya ke lu ngisi form di link ini (ada juga di bawah katalog). Penawarannya masuk ke aplikasi, fotonya dikirim lewat WA.</p>
         <div class="kt-app" id="ktApp" hidden>
           <p class="hint">Alamat utama katalog cuma nampilin katalog. Aplikasi web lu (versi browser) pindah ke alamat rahasia ini, jangan dibagikan: <b id="ktAppUrl"></b></p>
           <div class="action-row"><button class="btn small ghost" id="ktSalinApp" type="button">🔒 Salin Alamat Aplikasi</button></div>
