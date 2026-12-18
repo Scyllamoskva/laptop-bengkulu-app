@@ -66,7 +66,7 @@ function bersihkan(d) {
       o.harga = angka(u.harga); if (angka(u.hargaCoret) > o.harga) o.hargaCoret = angka(u.hargaCoret); if (u.promo) o.promo = s(u.promo, 30);
       // "Cocok buat" (dihitung aplikasi dari spek) dan ulasan yang sudah disetujui pemilik
       const ck = [...new Set((Array.isArray(u.cocok) ? u.cocok : []).filter((x) => KEB.includes(x)))];
-      if (ck.length) { o.cocok = ck; if (u.cocokTx) o.cocokTx = s(u.cocokTx, 220); }
+      if (ck.length) { o.cocok = ck; if (u.cocokTx) o.cocokTx = s(u.cocokTx, 220); if (u.cocokTxEn) o.cocokTxEn = s(u.cocokTxEn, 220); }
       if (u.ulasan) o.ulasan = s(u.ulasan, 600);
       // hasil cek toko: daftar bagian yang normal / ada catatan, kesehatan baterai, catatan bebas
       const c = u.cek && typeof u.cek === 'object' ? u.cek : null;
@@ -125,6 +125,13 @@ function bersihkanServis(d) {
 }
 
 const SV_LANGKAH = [['ANTRI', 'Diterima'], ['PROSES', 'Dikerjakan'], ['SELESAI', 'Selesai'], ['DIAMBIL', 'Diambil']];
+const SV_LANGKAH_EN = { ANTRI: 'Received', PROSES: 'In progress', SELESAI: 'Done', DIAMBIL: 'Picked up' };
+const SV_PESAN_EN = {
+  ANTRI: ['We have received your unit', 'It is in the queue to be checked and repaired. We will let you know when there is progress.'],
+  PROSES: ['Your unit is being repaired', 'Our technician is working on it. This page updates as soon as the repair is done.'],
+  SELESAI: ['Repair done, ready for pick up', 'Please pick up your unit at the store. If you have questions first, chat with us on WhatsApp.'],
+  DIAMBIL: ['Unit picked up', 'Thank you for choosing us for your repair. We hope it keeps running well for a long time.'],
+};
 const SV_PESAN = {
   ANTRI: ['Unit Kakak sudah kami terima', 'Lagi antre buat dicek dan dikerjakan. Kami kabari lagi kalau ada perkembangan.'],
   PROSES: ['Unit Kakak lagi dikerjakan', 'Teknisi kami sedang menangani unitnya. Halaman ini ikut berubah begitu servisnya selesai.'],
@@ -132,39 +139,45 @@ const SV_PESAN = {
   DIAMBIL: ['Unit sudah diambil', 'Terima kasih sudah servis di tempat kami. Semoga laptopnya awet dan lancar dipakai.'],
 };
 const rpTx = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-const tglTx = (t) => {
+const tglTx = (t, en) => {
   if (!TGL.test(String(t || ''))) return '';
-  const B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const B = en ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const [y, m, d] = t.split('-').map(Number); return `${d} ${B[m - 1]} ${y}`;
 };
-function halamanServis(toko, r, origin) {
+/** halaman cek status servis buat pelanggan. en = versi English (link ?lang=en, ada tombol ganti bahasa) */
+function halamanServis(toko, r, origin, en) {
+  const L = (id, e) => (en ? e : id);
   const nama = (toko && toko.nama) || 'Laptop Bengkulu', wa = (toko && toko.wa) || '';
-  const unit = r ? [r.perangkat, r.unit].filter(Boolean).join(' ') || 'Unit servis' : '';
-  const tanya = r ? `Halo ${nama}, saya mau tanya status servis ${r.no || unit}.` : `Halo ${nama}, saya mau tanya status servis saya.`;
-  const waBtn = wa ? `<a class="wa" href="https://wa.me/${esc(wa)}?text=${esc(encodeURIComponent(tanya))}" target="_blank" rel="noopener">Tanya via WhatsApp</a>` : '';
+  const unit = r ? [r.perangkat, r.unit].filter(Boolean).join(' ') || L('Unit servis', 'Service unit') : '';
+  const tanya = r ? L(`Halo ${nama}, saya mau tanya status servis ${r.no || unit}.`, `Hello ${nama}, I would like to ask about the status of my repair ${r.no || unit}.`)
+    : L(`Halo ${nama}, saya mau tanya status servis saya.`, `Hello ${nama}, I would like to ask about the status of my repair.`);
+  const waBtn = wa ? `<a class="wa" href="https://wa.me/${esc(wa)}?text=${esc(encodeURIComponent(tanya))}" target="_blank" rel="noopener">${L('Tanya via WhatsApp', 'Ask on WhatsApp')}</a>` : '';
   let isi;
   if (!r) {
-    isi = `<div class="kartu"><h1>Status servis gak ketemu</h1><p class="sub">Link ini mungkin salah ketik, atau servisnya sudah lama selesai. Tanyakan langsung ke kami ya.</p>${waBtn}</div>`;
+    isi = `<div class="kartu"><h1>${L('Status servis gak ketemu', 'Repair status not found')}</h1><p class="sub">${L('Link ini mungkin salah ketik, atau servisnya sudah lama selesai. Tanyakan langsung ke kami ya.', 'This link may be mistyped, or the repair was finished a long time ago. Please ask us directly.')}</p>${waBtn}</div>`;
   } else {
     const idx = SV_LANGKAH.findIndex((x) => x[0] === r.status);
-    const [judul, ket] = SV_PESAN[r.status] || SV_PESAN.ANTRI;
-    const langkah = SV_LANGKAH.map(([k, l], i) => `<li class="${i < idx ? 'lewat' : i === idx ? 'kini' : ''}"><i>${i < idx ? '✓' : i + 1}</i><span>${l}</span></li>`).join('');
+    const P = en ? SV_PESAN_EN : SV_PESAN;
+    const [judul, ket] = P[r.status] || P.ANTRI;
+    const langkah = SV_LANGKAH.map(([k, l], i) => `<li class="${i < idx ? 'lewat' : i === idx ? 'kini' : ''}"><i>${i < idx ? '✓' : i + 1}</i><span>${en ? SV_LANGKAH_EN[k] : l}</span></li>`).join('');
     const baris = [];
-    if (r.keluhan) baris.push(['Keluhan', esc(r.keluhan)]);
-    if (r.tindakan) baris.push(['Pengerjaan', esc(r.tindakan)]);
-    if (r.masuk) baris.push(['Masuk', tglTx(r.masuk)]);
-    if (r.selesai) baris.push(['Selesai', tglTx(r.selesai)]);
-    if (r.diambil) baris.push(['Diambil', tglTx(r.diambil)]);
-    if (r.total) baris.push(['Biaya', r.dibayar >= r.total ? `${rpTx(r.total)} <b class="ok">LUNAS</b>` : `${rpTx(r.total)}${r.dibayar ? `<br><small>sudah dibayar ${rpTx(r.dibayar)}, sisa <b>${rpTx(r.total - r.dibayar)}</b></small>` : ''}`]);
-    else if (r.status === 'ANTRI' || r.status === 'PROSES') baris.push(['Biaya', 'Dikabari setelah dicek']);
-    if (r.garansi) baris.push(['Garansi servis', `${r.garansi} hari, mulai saat unit diambil`]);
-    if (r.no) baris.push(['No. servis', esc(r.no)]);
+    if (r.keluhan) baris.push([L('Keluhan', 'Problem'), esc(r.keluhan)]);
+    if (r.tindakan) baris.push([L('Pengerjaan', 'Work done'), esc(r.tindakan)]);
+    if (r.masuk) baris.push([L('Masuk', 'Received'), tglTx(r.masuk, en)]);
+    if (r.selesai) baris.push([L('Selesai', 'Finished'), tglTx(r.selesai, en)]);
+    if (r.diambil) baris.push([L('Diambil', 'Picked up'), tglTx(r.diambil, en)]);
+    const biaya = L('Biaya', 'Cost');
+    if (r.total) baris.push([biaya, r.dibayar >= r.total ? `${rpTx(r.total)} <b class="ok">${L('LUNAS', 'PAID')}</b>` : `${rpTx(r.total)}${r.dibayar ? `<br><small>${L(`sudah dibayar ${rpTx(r.dibayar)}, sisa <b>${rpTx(r.total - r.dibayar)}</b>`, `paid ${rpTx(r.dibayar)}, remaining <b>${rpTx(r.total - r.dibayar)}</b>`)}</small>` : ''}`]);
+    else if (r.status === 'ANTRI' || r.status === 'PROSES') baris.push([biaya, L('Dikabari setelah dicek', 'We will tell you after checking')]);
+    if (r.garansi) baris.push([L('Garansi servis', 'Repair warranty'), L(`${r.garansi} hari, mulai saat unit diambil`, `${r.garansi} days, starting when the unit is picked up`)]);
+    if (r.no) baris.push([L('No. servis', 'Service no.'), esc(r.no)]);
     isi = `<div class="kartu"><p class="unit">${esc(unit)}</p><h1>${judul}</h1><p class="sub">${ket}</p>
       <ol class="langkah">${langkah}</ol>
       <table>${baris.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${waBtn}</div>`;
   }
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Status Servis | ${esc(nama)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0A2472">
+  return `<!doctype html><html lang="${en ? 'en' : 'id'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${L('Status Servis', 'Repair Status')} | ${esc(nama)}</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0A2472">
 <style>
 @font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(/fonts/barlow-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(/fonts/barlow-latin-700-normal.woff2) format('woff2')}
@@ -188,9 +201,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:9px 0;border
 td:first-child{color:var(--muted);width:40%;padding-right:10px}.ok{color:var(--ok)}small{color:var(--muted)}
 .wa{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:18px;border-radius:14px;background:var(--wa);color:#fff;font-weight:700;text-decoration:none;font-size:17px}
 .kat{display:block;text-align:center;margin:18px 0 8px;color:var(--muted);font-size:14px}.kat a{color:inherit;font-weight:700}
+.top div{flex:1;min-width:0}.bhs{flex:none;min-width:44px;height:38px;padding:0 10px;border-radius:19px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:14px;letter-spacing:.04em;text-decoration:none;display:flex;align-items:center;justify-content:center}
 </style></head><body>
-<header class="top"><img src="/img/logo-lb.png" alt=""><div><b>${esc(nama)}</b><small>Cek status servis</small></div></header>
-<main>${isi}<p class="kat">Lagi cari laptop? <a href="${esc(origin)}/k">Lihat katalog kami</a></p></main>
+<header class="top"><img src="/img/logo-lb.png" alt=""><div><b>${esc(nama)}</b><small>${L('Cek status servis', 'Check repair status')}</small></div><a class="bhs" href="?lang=${en ? 'id' : 'en'}" aria-label="${en ? 'Ganti ke Bahasa Indonesia' : 'Switch to English'}">${en ? 'ID' : 'EN'}</a></header>
+<main>${isi}<p class="kat">${L('Lagi cari laptop?', 'Looking for a laptop?')} <a href="${esc(origin)}/k${en ? '?lang=en' : ''}">${L('Lihat katalog kami', 'See our catalog')}</a></p></main>
 </body></html>`;
 }
 
@@ -286,20 +300,23 @@ async function bukaAset(req, env, path, awalan) {
 
 async function bacaData(env) { return (await env.KATALOG.get('data', 'json')) || null; }
 
-function halaman(data, origin, kode) {
+const KEB_NAMA_EN = { gaming: 'Gaming', desain: 'Design & Editing', coding: 'Coding', kantor: 'Office', sekolah: 'School & College', harian: 'Browsing & Streaming' };
+function halaman(data, origin, kode, en) {
   const d = data || { toko: { nama: 'Laptop Bengkulu' }, units: [], arsip: [] };
   const u = kode ? d.units.find((x) => x.kode === kode) : null;
   const a = kode && !u ? d.arsip.find((x) => x.kode === kode) : null;
   const toko = d.toko.nama || 'Laptop Bengkulu';
   const nReady = d.units.filter((x) => x.status !== 'sold').length;
-  let title = `Katalog ${toko}`, desc = `${nReady} unit laptop ready. Pilih unitnya, langsung tanya via WhatsApp.`, img = `${origin}/img/logo-full.png`;
+  const L = (id, e) => (en ? e : id);
+  let title = L(`Katalog ${toko}`, `${toko} Catalog`), desc = L(`${nReady} unit laptop ready. Pilih unitnya, langsung tanya via WhatsApp.`, `${nReady} laptops in stock. Pick one and ask us on WhatsApp.`), img = `${origin}/img/logo-full.png`;
   if (u) {
     title = `${u.status === 'sold' ? 'SOLD • ' : ''}${u.nama} | ${toko}`;
-    const ck = u.status !== 'sold' && u.cocok && u.cocok.length ? 'Cocok buat ' + u.cocok.slice(0, 3).map((k) => KEB_NAMA[k] || k).join(', ') : '';
-    desc = [u.spek, ck, u.status === 'sold' ? 'Unit ini udah laku, lihat unit mirip yang masih ada.' : u.harga ? 'Rp ' + u.harga.toLocaleString('id-ID') : ''].filter(Boolean).join(' • ');
+    const KN = en ? KEB_NAMA_EN : KEB_NAMA;
+    const ck = u.status !== 'sold' && u.cocok && u.cocok.length ? L('Cocok buat ', 'Good for ') + u.cocok.slice(0, 3).map((k) => KN[k] || k).join(', ') : '';
+    desc = [u.spek, ck, u.status === 'sold' ? L('Unit ini udah laku, lihat unit mirip yang masih ada.', 'This unit is sold, see similar units still available.') : u.harga ? 'Rp ' + u.harga.toLocaleString('id-ID') : ''].filter(Boolean).join(' • ');
     if (u.imgs[0]) img = `${origin}/img/${u.imgs[0]}`;
-  } else if (a) { title = `${a.nama} (udah laku) | ${toko}`; desc = 'Unit ini udah laku. Lihat unit mirip yang masih ada.'; }
-  const url = `${origin}${kode ? '/u/' + kode : '/k'}`;
+  } else if (a) { title = `${a.nama} ${L('(udah laku)', '(sold)')} | ${toko}`; desc = L('Unit ini udah laku. Lihat unit mirip yang masih ada.', 'This unit is sold. See similar units still available.'); }
+  const url = `${origin}${kode ? '/u/' + kode : '/k'}${en ? '?lang=en' : ''}`;
   const og = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}">
@@ -322,7 +339,7 @@ export default {
       const kode = p.startsWith('/u/') ? decodeURIComponent(p.slice(3)).replace(/\/$/, '').toLowerCase() : '';
       if (kode && !KODE.test(kode)) return Response.redirect(`${url.origin}/k`, 302);
       const data = siap ? await bacaData(env) : null;
-      return new Response(halaman(data, url.origin, kode), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+      return new Response(halaman(data, url.origin, kode, url.searchParams.get('lang') === 'en'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
     }
     if (p.startsWith('/s/')) {
       const kode = decodeURIComponent(p.slice(3)).replace(/\/$/, '').toLowerCase();
@@ -332,7 +349,7 @@ export default {
         rec = (sv && sv.list && sv.list[kode]) || null;
       }
       if (siap) { const d = await bacaData(env); toko = d && d.toko; }
-      return new Response(halamanServis(toko, rec, url.origin), { status: rec ? 200 : 404,
+      return new Response(halamanServis(toko, rec, url.origin, url.searchParams.get('lang') === 'en'), { status: rec ? 200 : 404,
         headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
     }
     if (p.startsWith('/img/ph_')) {
