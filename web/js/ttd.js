@@ -110,12 +110,12 @@
   App.Ttd = { html, buka, aktif, KEY, dariFoto, potong };
 
   // ---------- Cap toko: logo LB dibuat seperti bekas stempel tinta (bukan logo ditempel) ----------
-  // Digambar sekali ke kanvas: lingkaran ganda + tulisan melingkar + logo LB satu warna tinta,
+  // Digambar sekali ke kanvas: lingkaran ganda + tulisan melingkar + logo LB, semua pakai warna logo (biru & pink),
   // lalu diberi tekstur (tinta tidak rata, bintik kosong) dan dimiringkan. Hasilnya PNG transparan,
   // jadi ikut sama persis di Gambar Nota & PDF. Teksturnya pakai angka acak bertetap (seed),
   // jadi bentuk cap selalu sama di setiap nota.
   const CAP_KEY = 'lb_cap';
-  const CAP_TINTA = [36, 56, 150]; // biru-ungu tinta stempel
+  const CAP_BIRU = 'rgb(36,140,180)', CAP_PINK = 'rgb(218,81,103)'; // warna logo LB
   let capUrl = '', capJanji = null;
   const capAktif = () => { const c = Store.LS.get(CAP_KEY, null); return !c || c.on !== false; };
   const capSet = (on) => { Store.LS.set(CAP_KEY, { on: !!on }); kabari(); };
@@ -148,36 +148,31 @@
   function bikinCap(logo) {
     const S = 440, c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d'), cx = S / 2, cy = S / 2, R = S / 2 - 16;
-    const [r0, g0, b0] = CAP_TINTA, tinta = `rgb(${r0},${g0},${b0})`;
-    g.strokeStyle = tinta; g.fillStyle = tinta;
-    g.lineWidth = 10; g.beginPath(); g.arc(cx, cy, R - 5, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 3.5; g.beginPath(); g.arc(cx, cy, R - 20, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 3.5; g.beginPath(); g.arc(cx, cy, R - 82, 0, Math.PI * 2); g.stroke();
+    const warna = (w) => { g.strokeStyle = w; g.fillStyle = w; };
+    warna(CAP_BIRU); g.lineWidth = 10; g.beginPath(); g.arc(cx, cy, R - 5, 0, Math.PI * 2); g.stroke();
+    warna(CAP_PINK); g.lineWidth = 3.5; g.beginPath(); g.arc(cx, cy, R - 20, 0, Math.PI * 2); g.stroke();
+    warna(CAP_BIRU); g.lineWidth = 3.5; g.beginPath(); g.arc(cx, cy, R - 82, 0, Math.PI * 2); g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = "800 37px 'Barlow', Arial, sans-serif";
     tulisMelingkar(g, 'LAPTOP BENGKULU', cx, cy, R - 51, -Math.PI / 2, true);
-    g.font = "700 27px 'Barlow', Arial, sans-serif";
+    warna(CAP_PINK); g.font = "700 27px 'Barlow', Arial, sans-serif";
     tulisMelingkar(g, 'JUAL • SERVIS • CCTV', cx, cy, R - 51, Math.PI / 2, false);
     g.font = "700 30px Arial, sans-serif";
     [Math.PI, 0].forEach((a) => g.fillText('★', cx + (R - 51) * Math.cos(a), cy + (R - 51) * Math.sin(a) + 2));
     if (logo) {
       const ri = R - 96, lw = ri * 1.52, lh = lw * (logo.height / logo.width);
-      const t = document.createElement('canvas'); t.width = Math.round(lw); t.height = Math.round(lh);
-      const tg = t.getContext('2d'); tg.drawImage(logo, 0, 0, t.width, t.height);
-      tg.globalCompositeOperation = 'source-in'; tg.fillStyle = tinta; tg.fillRect(0, 0, t.width, t.height);
-      g.drawImage(t, cx - lw / 2, cy - lh / 2 + 2);
+      g.drawImage(logo, cx - lw / 2, cy - lh / 2 + 2, lw, lh); // warna asli logo
     }
     // tekstur tinta: tekanan tidak rata, bercak tipis, bintik kosong
     const rnd = acak(215), tekan = noise(S, S, 120, rnd), bercak = noise(S, S, 16, rnd), pasir = noise(S, S, 3, rnd);
     const id = g.getImageData(0, 0, S, S), d = id.data;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = (y * S + x) * 4; if (!d[i + 3]) continue;
-      let k = 0.7 + 0.3 * tekan(x, y);             // tekanan cap
+      let k = 0.76 + 0.24 * tekan(x, y);            // tekanan cap
       k *= 0.86 + 0.14 * (1 - (x + y) / (2 * S));    // sisi kanan bawah lebih tipis
       const b = bercak(x, y); if (b < 0.3) k *= 0.35 + b * 1.6;
       const p = pasir(x, y); if (p < 0.17) k *= p * 2.6;
-      d[i] = r0; d[i + 1] = g0; d[i + 2] = b0;
-      d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, k)) * 0.9);
+      d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, k)) * 0.94);
     }
     g.putImageData(id, 0, 0);
     // miring sedikit seperti dicap tangan
