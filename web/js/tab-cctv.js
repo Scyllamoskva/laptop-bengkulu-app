@@ -210,7 +210,7 @@
     const sel = e.target.closest('select[data-ph]'); if (!sel) return;
     const p = DB.get(sel.value); if (!p) return;
     const r = R.rows[+sel.dataset.ph];
-    R.rows[+sel.dataset.ph] = { dbId: p.id, tipe: p.tipe || 'Lainnya', nama: p.nama, qty: r.qty, satuan: p.satuan || r.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 };
+    R.rows[+sel.dataset.ph] = { dbId: p.id, tipe: r.tipe === 'Kamera' ? 'Kamera' : (p.tipe || 'Lainnya'), nama: p.nama, qty: r.qty, satuan: p.satuan || r.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 };
     renderRows(); render();
   });
   $('#cRows').addEventListener('input', (e) => {
@@ -256,13 +256,25 @@
 
   // ======================= PRESET PAKET (Analog | IP / PoE) =======================
   const txt = (x) => (' ' + [x.tipe, x.merek, x.kode, x.nama].join(' ') + ' ').toUpperCase();
-  // kamera Wi-Fi / 4G / Solar tidak dipakai di paket kabel
+  // kamera Wi-Fi / 4G / Solar tidak dipakai di paket kabel (WiFi punya jalur sendiri)
   const RE_WIFI = /WI-?FI|\b4G\b|SOLAR|EZVIZ|\bC6N\b|\bH8C\b|\bH9C\b|\bC3W\b|\bC5W\b|\bPC3W\b|\bPC5W\b|LIDWF/;
   // barang non-CCTV di database (jangan pernah dicomot preset)
   const RE_NONCCTV = /SPEAKER|AMPLI|\bUPS\b|MONITOR|\bTV\b|MESIN ABSEN|ABSENSI|FINGERPRINT|ROUTER|\bMODEM\b|ACCESS POINT|PRINTER|LAPTOP/;
   const isCctvItem = (x) => !RE_NONCCTV.test(txt(x)) && x.tipe !== 'Monitor';
   const isIPCam = (x) => /IP\s?CAM|\bIPC\b|\bIPC-|\bIP\b|\bPOE\b|DS-2CD|NETWORK CAM/.test(txt(x));
   const isCam = (x) => x.tipe === 'Kamera' && !RE_WIFI.test(txt(x)) && isCctvItem(x);
+  // kamera WiFi (jalur WiFi): bukan 4G/Solar (butuh kartu SIM), bukan bracket/memory/adaptor yang kebetulan bernama Ezviz/WiFi
+  const isWifiCam = (x) => {
+    const t = txt(x);
+    return isCctvItem(x) && RE_WIFI.test(t) && !/\b4G\b|SOLAR|\bLTE\b/.test(t) && !/BRACKET|MEMOR|ADAPTOR|ADAPTER|HOUSING|ROUTER/.test(t)
+      && (x.tipe === 'Kamera' || /KAMERA|CAMERA|\bCAM\b/.test(t));
+  };
+  const posisiOf = (x) => {
+    const t = txt(x);
+    if (/OUT(DOOR)?\b|\bPC[35]W\b|\bH[89]C\b|BULLET/.test(t)) return 'out';
+    if (/\bIN(DOOR)?\b|\bC6N\b|\bC[35]W\b|\b360\b|DOME|\bT22/.test(t)) return 'in';
+    return '';
+  };
   /** jumlah channel DVR/NVR dari nama/kode (mis. "4CH", "8 Channel", DS-7204 → 4, XVR1B08 → 8) */
   function chOf(x) {
     const t = txt(x);
@@ -279,14 +291,26 @@
   }
   const meteran = (x) => /METER|\bM\b/i.test(String(x.satuan || '')) || /METERAN|PER\s*M(ETER)?\b|\/M\b/.test(txt(x));
   let jalur = 'analog';
+  const JALUR_NAMA = { analog: 'Analog', ip: 'IP / PoE', wifi: 'WiFi' };
   function syncJalur() {
-    jalur = R.jalur === 'ip' ? 'ip' : 'analog';
+    jalur = R.jalur === 'ip' || R.jalur === 'wifi' ? R.jalur : 'analog';
+    const posisi = R.posisi === 'out' ? 'out' : 'in';
     document.querySelectorAll('#pJalur button').forEach((b) => b.classList.toggle('active', b.dataset.j === jalur));
-    $('#pJalurHint').textContent = jalur === 'ip'
-      ? 'IP CAM + NVR + switch PoE + HDD + kabel UTP/CAT6 + RJ45 (tanpa DVR, BNC, RG59, PSU sentral).'
-      : 'Kamera analog + DVR/XVR + HDD + PSU + kabel RG59 + BNC + DC.';
+    document.querySelectorAll('#pPosisi button').forEach((b) => b.classList.toggle('active', b.dataset.p === posisi));
+    // jalur WiFi: tanpa kabel, ganti isian kabel dengan pilihan posisi kamera
+    $('#pKabelBox').hidden = jalur === 'wifi';
+    $('#pPosisiBox').hidden = jalur !== 'wifi';
+    $('#pJalurHint').textContent = jalur === 'wifi'
+      ? 'Kamera WiFi + memory card 64GB per kamera (+ bracket kalau Ezviz). Tanpa DVR, HDD, PSU, dan kabel. Kamera 4G/Solar gak ikut.'
+      : jalur === 'ip'
+        ? 'IP CAM + NVR + switch PoE + HDD + kabel UTP/CAT6 + RJ45 (tanpa DVR, BNC, RG59, PSU sentral).'
+        : 'Kamera analog + DVR/XVR + HDD + PSU + kabel RG59 + BNC + DC.';
+    $('#pJasaSajaTx').textContent = jalur === 'wifi'
+      ? 'Konsumen beli kamera sendiri (jasa pasang + memory card aja)'
+      : 'Konsumen beli kamera & DVR/NVR sendiri (jasa pasang + harddisk aja)';
   }
   $('#pJalur').addEventListener('click', (e) => { const b = e.target.closest('button[data-j]'); if (!b) return; R.jalur = b.dataset.j; syncJalur(); Store.LS.set(RAB_KEY, R); });
+  $('#pPosisi').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (!b) return; R.posisi = b.dataset.p; syncJalur(); Store.LS.set(RAB_KEY, R); });
   $('#pMerek').addEventListener('change', () => { R.merekUtama = $('#pMerek').value; Store.LS.set(RAB_KEY, R); });
 
   /** pilih 1 produk: utamakan merek (prefer: daftar merek urut prioritas), lalu fungsi urut (default termurah) */
@@ -302,12 +326,29 @@
     const merek = $('#pMerek').value;
     const kabelM = n * Math.max(0, parseInt($('#pKabel').value, 10) || 0);
     const rows = [];
-    const add = (p, qty) => { if (qty > 0) rows.push({ dbId: p.id, tipe: p.tipe || 'Lainnya', nama: p.nama, qty, satuan: p.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 }); };
+    const add = (p, qty, tipe) => { if (qty > 0) rows.push({ dbId: p.id, tipe: tipe || p.tipe || 'Lainnya', nama: p.nama, qty, satuan: p.satuan || 'unit', modal: Number(p.modal) || 0, jual: Number(p.jual) || 0 }); };
     const hole = (tipe, label, qty, satuan) => rows.push({ tipe, nama: `⚠️ Pilih manual: ${label}`, qty, satuan: satuan || 'unit', modal: 0, jual: 0, placeholder: true });
     const chNeed = n <= 4 ? 4 : 8;
     const ip = jalur === 'ip';
     // 14: konsumen beli kamera & DVR/NVR sendiri → toko hanya jasa pasang + hardisk & perlengkapan pasang
     const jasaSaja = $('#pJasaSaja').checked;
+    if (jalur === 'wifi') {
+      // kamera WiFi: tanpa DVR/NVR, HDD, PSU, kabel. Rekaman di memory card, 1 per kamera.
+      const posisi = R.posisi === 'out' ? 'out' : 'in';
+      const wcams = all.filter(isWifiCam);
+      const cocok = wcams.filter((x) => posisiOf(x) === posisi);
+      const cam = jasaSaja ? null : pick(cocok.length ? cocok : wcams.filter((x) => !posisiOf(x)), [merek]);
+      if (jasaSaja) { /* kamera dari konsumen */ } else if (cam) add(cam, n, 'Kamera'); else hole('Kamera', `Kamera WiFi ${posisi === 'out' ? 'outdoor' : 'indoor'}`, n);
+      const pref = [cam && cam.merek, merek];
+      const mems = all.filter((x) => /MEMOR|MICRO\s?-?SD|\bSD\s?CARD/.test(txt(x)) && x.tipe !== 'Kamera');
+      const mem = pick(mems.filter((x) => /\b64\s*GB\b/.test(txt(x))), pref) || pick(mems, pref);
+      if (mem) add(mem, n); else hole('Aksesoris', 'Memory card 64GB (microSD)', n, 'pcs');
+      if (cam && /EZVIZ/.test(txt(cam))) {
+        const br = pick(all.filter((x) => /BRACKET/.test(txt(x)) && /EZVIZ/.test(txt(x))), pref);
+        if (br) add(br, n);
+      }
+      return rows;
+    }
     const cams = all.filter((x) => isCam(x) && (ip ? isIPCam(x) : !isIPCam(x)));
     const cam = jasaSaja ? null : pick(cams, [merek]);
     if (jasaSaja) { /* kamera dari konsumen */ } else if (cam) add(cam, n); else hole('Kamera', ip ? 'IP Camera (PoE)' : 'Kamera analog (bukan IP CAM)', n);
@@ -359,10 +400,11 @@
     R.rows = buildPaket(n);
     if ($('#pJasaSaja').checked) { R.jasaSaja = true; R.titikManual = true; R.titik = n; }
     else { delete R.jasaSaja; R.titikManual = false; }
+    if (jalur === 'wifi') R.wifi = true; else delete R.wifi;
     if (!num(R.jasa)) { R.jasa = 150000; el.jasa.value = fmt(R.jasa); }
     renderRows(); render();
     const miss = R.rows.filter((r) => r.placeholder).length;
-    toast(`Paket ${n} Kamera ${jalur === 'ip' ? 'IP / PoE' : 'Analog'}${R.jasaSaja ? ' (jasa pasang aja)' : ''} siap` + (miss ? ` • ${miss} komponen belum ada di database (baris ⚠️)` : '. Merek & harga bisa diubah.'));
+    toast(`Paket ${n} Kamera ${JALUR_NAMA[jalur]}${R.jasaSaja ? ' (jasa pasang aja)' : ''} siap` + (miss ? ` • ${miss} komponen belum ada di database (baris ⚠️)` : '. Merek & harga bisa diubah.'));
     $('#cRows').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
@@ -400,7 +442,7 @@
           <tr class="grand"><td colspan="3">TOTAL BIAYA</td><td class="r">${rp(h.total)}</td></tr>
         </tfoot>
       </table>
-      <div class="rab-note">${R.jasaSaja ? '• Kamera &amp; DVR/NVR disediakan pelanggan.<br>' : ''}• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>• Garansi unit sesuai garansi distributor, garansi instalasi 1 bulan.</div>
+      <div class="rab-note">${R.jasaSaja ? (R.wifi ? '• Kamera disediakan pelanggan.<br>' : '• Kamera &amp; DVR/NVR disediakan pelanggan.<br>') : ''}• Harga sudah termasuk pemasangan & setting sesuai rincian di atas.<br>${R.wifi ? '• Kamera WiFi butuh jaringan WiFi yang sinyalnya sampai ke titik kamera, rekaman tersimpan di memory card.<br>' : '• Panjang kabel menyesuaikan kondisi lokasi, kelebihan kabel dihitung per meter.<br>'}• Garansi unit sesuai garansi distributor, garansi instalasi 1 bulan.</div>
       <div class="rab-foot"><span>📞 ${App.TOKO.wa}</span><span>TikTok/IG @${App.TOKO.tiktok}</span></div>
     </div>`;
     Store.LS.set(RAB_KEY, R);
@@ -418,8 +460,9 @@
     L.push('', `Subtotal: ${rp(h.subtotal)}`);
     if (h.diskon) L.push(`Diskon: - ${rp(h.diskon)}`);
     L.push(`*TOTAL: ${rp(h.total)}*`, '');
-    if (R.jasaSaja) L.push('_Kamera & DVR/NVR disediakan pelanggan._');
-    L.push('_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._', `📞 Info & order: ${App.TOKO.wa}`);
+    if (R.jasaSaja) L.push(R.wifi ? '_Kamera disediakan pelanggan._' : '_Kamera & DVR/NVR disediakan pelanggan._');
+    L.push(R.wifi ? '_Kamera WiFi butuh jaringan WiFi yang sinyalnya sampai ke titik kamera, rekaman tersimpan di memory card. Garansi instalasi 1 bulan._'
+      : '_Panjang kabel menyesuaikan kondisi lokasi. Garansi instalasi 1 bulan._', `📞 Info & order: ${App.TOKO.wa}`);
     return L.join('\n');
   }
 

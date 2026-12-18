@@ -479,22 +479,22 @@
 
         <div class="card form" id="cPaketBox">
           <div class="form-head"><h3>⚡ Paket Instalasi 1 Klik</h3></div>
+          <label>Jalur Paket</label>
+          <div class="seg mini" id="pJalur"><button type="button" data-j="analog" class="active">Analog</button><button type="button" data-j="ip">IP / PoE</button><button type="button" data-j="wifi">📶 WiFi</button></div>
           <div class="grid2">
-            <div><label>Jalur Paket</label>
-              <div class="seg mini" id="pJalur"><button type="button" data-j="analog" class="active">Analog</button><button type="button" data-j="ip">IP / PoE</button></div></div>
             <div><label>Merek Utama</label><select id="pMerek"></select></div>
+            <div id="pKabelBox"><label>Kabel per Titik (m)</label><input id="pKabel" type="number" min="0" value="20"></div>
+            <div id="pPosisiBox" hidden><label>Posisi Kamera</label>
+              <div class="seg mini" id="pPosisi"><button type="button" data-p="in" class="active">Indoor</button><button type="button" data-p="out">Outdoor</button></div></div>
           </div>
-          <div class="grid2">
-            <div><label>Kabel per Titik (m)</label><input id="pKabel" type="number" min="0" value="20"></div>
-            <div class="p-hint-cell"><p class="hint" id="pJalurHint"></p></div>
-          </div>
-          <label class="check"><input type="checkbox" id="pJasaSaja"> Konsumen beli kamera &amp; DVR/NVR sendiri (jasa pasang + harddisk aja)</label>
+          <p class="hint p-jalur-hint" id="pJalurHint"></p>
+          <label class="check"><input type="checkbox" id="pJasaSaja"> <span id="pJasaSajaTx">Konsumen beli kamera &amp; DVR/NVR sendiri (jasa pasang + harddisk aja)</span></label>
           <div class="preset-row">
             <button type="button" class="btn navy" data-preset="2">Paket<br><b>2 Kamera</b></button>
             <button type="button" class="btn navy" data-preset="4">Paket<br><b>4 Kamera</b></button>
             <button type="button" class="btn navy" data-preset="8">Paket<br><b>8 Kamera</b></button>
           </div>
-          <p class="hint">Komponen dipilih otomatis dari Database (kamera Wi-Fi/4G/Solar & barang non-CCTV dilewati). Komponen yang belum ada di database muncul sebagai baris ⚠️ untuk dipilih manual. Semua baris bisa diubah setelahnya.</p>
+          <p class="hint">Komponen dipilih otomatis dari Database (kamera WiFi cuma dipakai di jalur WiFi, kamera 4G/Solar & barang non-CCTV dilewati). Komponen yang belum ada di database muncul sebagai baris ⚠️ untuk dipilih manual. Semua baris bisa diubah setelahnya.</p>
         </div>
 
         <div class="card form">
