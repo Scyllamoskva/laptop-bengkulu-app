@@ -535,6 +535,26 @@
     const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
     return { dataUrl, ext: /mp4/.test(mime) ? 'mp4' : 'webm', size: blob.size };
   }
+  /** video sudah jadi: pilih mau dikirim ke mana (WA / TikTok / IG / FB / lainnya); bisa ke beberapa tujuan tanpa bikin ulang */
+  function kirimVideo(root, v, name, items) {
+    const M = App.Medsos, wa = listText(items);
+    const cap = M ? M.tanpaFormatWA(wa).trim() + '\n\n#laptopbengkulu #laptopsecond #laptopmurah #bengkulu #jualbelilaptop' : wa;
+    const apps = M ? M.appsDiHP() : null;
+    const T = [['wa', 'WhatsApp'], ['tiktok', 'TikTok'], ['ig', 'Instagram'], ['fb', 'Facebook'], ['lain', 'Lainnya']];
+    const box = document.createElement('div'); box.className = 'vd-kirim'; box.id = 'vdKirim';
+    box.innerHTML = `<label>Kirim video ke</label><div class="vd-kirim-g">${T.map(([k, n]) => `<button type="button" class="btn ghost small${apps && k !== 'lain' && apps[k] === false ? ' md-gak' : ''}" data-k="${k}">${n}</button>`).join('')}</div>
+      <p class="hint">Buat TikTok, Instagram & Facebook, caption otomatis disalin. Di aplikasinya tinggal tekan lama → Tempel.</p>`;
+    root.querySelector('.action-row').after(box);
+    box.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', async () => {
+      const k = b.dataset.k;
+      if (!M) { await App.shareFile(v.dataUrl, name, wa); return; }
+      const sal = k !== 'wa' && k !== 'lain' && await M.salin(cap);
+      let h = await M.kirimKe(k, v.dataUrl, name, k === 'wa' ? wa : k === 'lain' ? cap : '');
+      if (h === 'NOAPP') { toast(`${b.textContent} belum ada di HP ini, pilih aplikasi lain ya`); h = await M.kirimKe('lain', v.dataUrl, name, cap); }
+      else if (sal) toast('Caption udah disalin, tinggal tempel di ' + b.textContent);
+    }));
+    box.scrollIntoView({ block: 'nearest' });
+  }
   function videoSheet() {
     const PT = App.PosterTab;
     const ids = PT.selectedIds().filter((id) => App.Stok.get(id));
@@ -550,7 +570,7 @@
       <div class="vd-prog" id="vdProg" hidden><div class="bar"><i id="vdBar"></i></div><span id="vdTx"></span> <button type="button" class="btn small ghost" id="vdCancel">Batal</button></div>
       <div class="action-row mt">
         <button type="button" class="btn navy" id="vdSave" ${ids.length && mime ? '' : 'disabled'}>⬇ Buat &amp; Simpan</button>
-        <button type="button" class="btn green" id="vdShare" ${ids.length && mime ? '' : 'disabled'}>Buat &amp; Kirim ke WA</button>
+        <button type="button" class="btn green" id="vdShare" ${ids.length && mime ? '' : 'disabled'}>Buat &amp; Kirim</button>
       </div>`, (root) => {
       async function run(kind) {
         if (videoJob) return;
@@ -573,12 +593,12 @@
           const name = `Video_LaptopBengkulu_${App.fileStamp()}.${v.ext}`;
           setP(1, `Selesai (${(v.size / 1048576).toFixed(1)} MB)`);
           if (kind === 'save') await App.saveFile(v.dataUrl, name);
-          else await App.shareFile(v.dataUrl, name, listText(items));
+          else kirimVideo(root, v, name, items);
         } catch (e) { toast('Gagal membuat video: ' + e.message); }
         finally { videoJob = null; document.getElementById('exportStage').innerHTML = ''; }
       }
       root.querySelector('#vdSave').addEventListener('click', () => run('save'));
-      root.querySelector('#vdShare').addEventListener('click', () => run('share'));
+      root.querySelector('#vdShare').addEventListener('click', () => { const k = root.querySelector('#vdKirim'); if (k) k.remove(); run('share'); });
       root.querySelector('#vdCancel').addEventListener('click', () => { if (videoJob) videoJob.cancel = true; });
     });
   }
@@ -596,5 +616,5 @@
   $('#btnKartuNama').addEventListener('click', kartuSheet);
   $('#btnVideo').addEventListener('click', videoSheet);
 
-  App.Promo = { teksSheet, captionText, marketText, marketJudul, fillTpl, listText, qrCanvas, labelSheet, kartuSheet, labelCanvas, kartuCanvas, videoSheet, makeVideo, pickMime };
+  App.Promo = { kirimVideo, teksSheet, captionText, marketText, marketJudul, fillTpl, listText, qrCanvas, labelSheet, kartuSheet, labelCanvas, kartuCanvas, videoSheet, makeVideo, pickMime };
 })();

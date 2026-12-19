@@ -392,6 +392,8 @@
     }
     finally { loading(false); }
   }
+  /** teks WA untuk mode aktif (juga dasar caption medsos) */
+  const waTextFor = () => (mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : mode === 'servis' ? (svHasil() ? hasilWAText() : servisWAText()) : App.stokWAText(state));
   function bandingWAText() {
     const [a, b] = bandingSel.map((id) => App.Stok.get(id));
     if (!a || !b) return '';
@@ -460,7 +462,7 @@
     if (mode === 'batch') { runBatch('share'); return; }
     try {
       const url = await makePNG();
-      await App.shareImage(url, posterName(), mode === 'grid' ? gridWAText() : mode === 'banding' ? bandingWAText() : mode === 'testi' ? testiWAText() : mode === 'servis' ? (svHasil() ? hasilWAText() : servisWAText()) : App.stokWAText(state));
+      await App.shareImage(url, posterName(), waTextFor());
       nudgePosted();
     } catch (e) { toast(e.message); }
   });
@@ -628,6 +630,7 @@
     $('#gPostRow').hidden = m !== 'grid' || !gridSel.length;
     $('#btnSavePoster').textContent = m === 'batch' ? '⬇ Simpan Semua Poster' : '⬇ Simpan Gambar Poster';
     $('#btnSharePoster').textContent = m === 'batch' ? 'Kirim Semua ke WA' : 'Kirim ke WA';
+    $('#medsosRow').hidden = m === 'batch';
     if (m === 'grid') renderGridList();
     if (m === 'batch') renderBatchList();
     if (m === 'banding') renderBandingList();
@@ -1194,6 +1197,6 @@
     /** unit pilihan mode aktif (untuk video / teks jualan) */
     pakaiTema, optFor, testiDariNota, captionSheet,
     selectedIds() { return mode === 'grid' ? gridSel.slice() : mode === 'batch' ? batchSel.slice() : mode === 'banding' ? bandingSel.slice() : (state.editingId ? [state.editingId] : []); },
-    posterStateOf,
+    posterStateOf, makePNG, nudgePosted, waTextFor, posterName, cekBosDulu,
   };
 })();

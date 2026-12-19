@@ -1882,3 +1882,37 @@ html[data-theme=dark] .tj-seg button.on { background: #3D5BD9; }
 html[data-theme=dark] .font-sendiri .fs-pilih { border-color: #334155; color: #E2E8F0; }
 html[data-theme=dark] .font-sendiri .fs-pilih.active { border-color: #93C5FD; background: #1E293B; }
 html[data-theme=dark] .font-sendiri .fs-aa { background: #334155; }
+
+/* Posting ke medsos (1.40.0) */
+.sticky-actions > #medsosRow { flex: 1 1 100%; }
+.sticky-actions > #medsosRow[hidden] { display: none; }
+.medsos-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; border: 0; }
+/* menang dari warna tombol biru bawaan (termasuk tema gelap & saat ditekan) */
+html .btn.medsos-btn.medsos-btn:not(.ghost):not(.red):not(.green):not(.danger) { background: linear-gradient(100deg, #7C3AED 0%, #DB2777 55%, #F59E0B 100%); box-shadow: 0 2px 10px rgba(219,39,119,.25); }
+html .btn.medsos-btn.medsos-btn:not(.ghost):not(.red):not(.green):not(.danger):active { filter: brightness(.9); }
+.medsos-btn svg.i { width: 20px; height: 20px; flex: none; }
+.medsos-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab.medsos { background: linear-gradient(135deg, #7C3AED, #DB2777 60%, #F59E0B); }
+.md-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.md-t { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.md-t:active { background: rgba(10,36,114,.08); }
+.md-ik { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
+.md-ik svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.md-ig .md-ik { background: linear-gradient(135deg, #7C3AED, #DB2777 55%, #F59E0B); }
+.md-tt .md-ik { background: #111827; box-shadow: inset -2px 0 0 #25F4EE, inset 2px 0 0 #FE2C55; }
+.md-fb .md-ik { background: #1877F2; }
+.md-wa .md-ik { background: var(--green-btn); }
+.md-lain .md-ik { background: #64748B; }
+.md-tx { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.md-tx b { font-size: calc(14px * var(--fz, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-tx small { color: var(--muted); font-size: calc(12px * var(--fz, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-gak { opacity: .55; }
+.md-cap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.md-cap-row .muted { font-size: calc(12px * var(--fz, 1)); }
+.md-cap-row .btn { flex: none; white-space: nowrap; margin: 0; }
+.md-cap-row .bad { color: var(--red); font-weight: 600; }
+.vd-kirim { margin-top: 4px; }
+.vd-kirim-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vd-kirim-g .btn { margin: 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+html[data-theme=dark] .md-t:active { background: rgba(255,255,255,.06); }

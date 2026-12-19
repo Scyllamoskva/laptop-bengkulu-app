@@ -3,6 +3,9 @@ package id.laptopbengkulu.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
@@ -638,6 +641,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Paket aplikasi medsos tujuan "Posting ke medsos" (yang pertama terpasang dipakai). */
+    private val medsosPkgs = mapOf(
+        "ig" to listOf("com.instagram.android"),
+        "tiktok" to listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"),
+        "fb" to listOf("com.facebook.katana", "com.facebook.lite"),
+        "wa" to listOf("com.whatsapp", "com.whatsapp.w4b"),
+    )
+
+    private fun medsosTerpasang(): String =
+        medsosPkgs.entries.joinToString(",", "{", "}") { (k, l) -> "\"$k\":${l.any { isInstalled(it) }}" }
+
+    /**
+     * Bagikan 1 file (gambar / video) langsung ke aplikasi medsos [target] (ig, tiktok, fb, wa).
+     * "lain" atau target tak dikenal = menu Bagikan Android. Hasil "NOAPP" kalau aplikasinya gak ada di HP.
+     */
+    private fun shareBase64To(data: String, fileName: String, text: String, target: String): String {
+        val pkg = medsosPkgs[target]?.firstOrNull { isInstalled(it) }
+        if (target in medsosPkgs && pkg == null) return "NOAPP"
+        return try {
+            val bytes = Base64.decode(cleanBase64(data), Base64.DEFAULT)
+            val dir = File(cacheDir, "shared").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val file = File(dir, safeName(fileName, "png"))
+            FileOutputStream(file).use { it.write(bytes) }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val base = Intent(Intent.ACTION_SEND).apply {
+                type = mimeOf(file.name)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread {
+                try {
+                    if (pkg != null) startActivity(Intent(base).setPackage(pkg))
+                    else startActivity(Intent.createChooser(base, "Posting ke"))
+                } catch (_: ActivityNotFoundException) {
+                    startActivity(Intent.createChooser(base, "Posting ke"))
+                }
+            }
+            "OK"
+        } catch (e: Exception) {
+            "Gagal membagikan: ${e.message}"
+        }
+    }
+
     /** Bagikan banyak gambar sekaligus (Batch Poster) lewat ACTION_SEND_MULTIPLE. */
     private fun shareBatchFiles(text: String): String {
         return try {
@@ -838,6 +886,28 @@ class MainActivity : AppCompatActivity() {
                     sendKontak(id, "", "", "Aplikasi Kontak tidak ditemukan di HP ini")
                 }
             }
+        }
+
+        /** Aplikasi medsos yang ada di HP: {"ig":true,"tiktok":false,...} */
+        @JavascriptInterface
+        fun medsosApps(): String = medsosTerpasang()
+
+        /** Posting ke medsos: kirim file langsung ke aplikasi tujuan (ig, tiktok, fb, wa, lain). */
+        @JavascriptInterface
+        fun shareTo(base64: String, fileName: String, text: String, target: String): String {
+            val msg = shareBase64To(base64, fileName, text, target)
+            if (msg != "OK" && msg != "NOAPP") toast(msg)
+            return msg
+        }
+
+        /** Salin teks (caption) ke papan klip, cadangan kalau navigator.clipboard ditolak WebView. */
+        @JavascriptInterface
+        fun copyText(text: String): String = try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Caption", text))
+            "OK"
+        } catch (e: Exception) {
+            "Gagal menyalin: ${e.message}"
         }
 
         /** Backup ke Google Drive dll.: menu Bagikan Android dengan pilihan aplikasi. */
